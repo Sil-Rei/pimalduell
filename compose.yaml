@@ -1,0 +1,19 @@
+services:
+  pi-mal-duell:
+    build: .
+    container_name: pi-mal-duell
+    restart: unless-stopped
+    ports:
+      - "18743:8080"
+    environment:
+      PMD_PHOTO_CACHE_DIR: /app/cache
+    volumes:
+      - pictures:/app/cache
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    cap_drop:
+      - ALL
+volumes:
+  pictures:

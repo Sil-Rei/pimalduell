@@ -1,0 +1,10 @@
+.git
+.gitignore
+.gitattributes
+node_modules
+cache
+.env*
+*.log
+*.zip
+test*.js
+README.md
