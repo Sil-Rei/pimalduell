@@ -9,6 +9,7 @@ export const inWords = n => WORDS[n] || String(n);
 /* Teilstriche wie auf dem Maßband: So viele Fragen hat jemand in diesem Spiel schon gewonnen. */
 export const pips = (n, need) => `<span class="pips" role="img" aria-label="${n} von ${need} Fragen">${Array.from({ length: Math.max(need, n) }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
 export const GAMES = {
+  color:{name:'Farbgefühl',short:'Farbgefühl',rule:'Präge dir die bunte Wolle ein. Nach viereinhalb Sekunden verschwindet die Farbe. Mische sie mit den drei Reglern nach. Der kleinere Farbabstand gewinnt.'},
   dictation:{name:'Diktat',short:'Diktat',rule:'Schreib den Satz samt Satzzeichen auf. Jeder falsche, fehlende oder zusätzliche Buchstabe zählt. Bei zwei perfekten Sätzen gewinnt die schnellere Eingabe.'},
   arcade:{name:'Gametime',short:'Gametime',rule:'Lauf mit A/D, spring mit Leertaste über Kisten und duck dich mit S unter Ästen. Jedes Hindernis bringt 75 Punkte. Sammle Wollknäuel für je 25 Extrapunkte.'},
   estimate: { name: 'Pi mal Daumen', short: 'Schätzen', rule: 'Schätze die Zahl. Wer näher dran ist, gewinnt die Frage.' },

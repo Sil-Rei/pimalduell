@@ -8,6 +8,7 @@ const timeline = require('./time-questions');
 const desk = require('./desk-games');
 const {distance,clean}=require('./studio-questions');
 const {replay}=require('./public/js/run.mjs');
+const colors=require('./color-questions');
 const eye = require('./eye-questions');
 const photos = require('./photos');
 const zlib = require('node:zlib');
@@ -75,7 +76,7 @@ function openRound(room) {
     do { order = shuffled(current.items); error = sorting.inversions(order.map(x=>x.id),current.answer); } while (error<3||error>7);
     room.sortItems = order;
   }
-  setPhase(room, 'guess', current.type==='arcade'?27000:current.type==='dictation'?45000:current.type === 'sort' ? SORT_MS : ROUND_MS); room.opened = Date.now(); room.guessedAt = new Map();
+  setPhase(room, 'guess', current.type==='color'?colors.previewMs+25000:current.type==='arcade'?27000:current.type==='dictation'?45000:current.type === 'sort' ? SORT_MS : ROUND_MS); room.opened = Date.now(); room.guessedAt = new Map();
   if (DESK.has(current.type)) { room.desk = desk.begin(current, room.gameIndex + room.part, Date.now()); room.deadline = room.desk.deadline; }
 }
 /* ---------- Einspruch ---------- */
@@ -135,7 +136,7 @@ function revealDesk(room) {
 /* Utopisch daneben: Zahlen um mehr als das Zehnfache, Jahre um ein Jahrhundert, Orte am anderen Ende der Karte. Dann fliegen Tomaten. */
 const WILD_KM = { germany: 480, europe: 2200, world: 9000, america: 3000 };
 function isWild(type, q, { guess, error }) {
-  if (type==='arcade'||type==='dictation') return false;
+  if (type==='color'||type==='arcade'||type==='dictation') return false;
   if (guess === null || !error) return false;
   if (PINS.has(type)) return error >= WILD_KM[q.region];
   if (type === 'eye') return error >= q.span * .55;
@@ -151,8 +152,8 @@ function reveal(room) {
   const entries = room.players.map(p => {
     const guess = room.guesses.get(p.id) ?? null;
     const hit=isMap&&guess?geo.measure(guess,q):null;
-    const error=guess===null?null:type==='dictation'?distance(guess,q.answer):isMap?hit.km:isSort?sorting.inversions(guess,q.answer):Math.abs(guess-q.answer);
-    const full = type==='dictation'?q.answer.length:isMap?geo.scale[q.region]:isSort?sorting.PAIRS:isTime?60:type==='eye'?q.span:q.answer;
+    const error=guess===null?null:type==='color'?colors.difference(guess,q.answer):type==='dictation'?distance(guess,q.answer):isMap?hit.km:isSort?sorting.inversions(guess,q.answer):Math.abs(guess-q.answer);
+    const full = type==='color'?100:type==='dictation'?q.answer.length:isMap?geo.scale[q.region]:isSort?sorting.PAIRS:isTime?60:type==='eye'?q.span:q.answer;
     return { name:p.name, guess, error, at:hit?.at, time:room.guessedAt?.get(p.id) ?? null, won:false, accuracy:error===null?0:Math.max(0,100*(1-error/full)) };
   });
   const errors = entries.map(e => e.error === null ? Infinity : e.error);
@@ -163,7 +164,7 @@ function reveal(room) {
   entries.forEach((e, i) => { e.tie = tie && quick === null; e.won = quick === null ? near[i] && !tie : i === quick; e.quick = i === quick; e.wild = isWild(type, q, e); });
   const set = settle(room, entries);
   room.result = { type, id:String(q.id), set, question:q.prompt, answer:q.answer, unit:q.unit, note:q.note, category:q.category, voice:voiceOf(q),
-    ...(isMap?{region:q.region,place:q.place,topic:q.topic,shape:q.shape,...(q.svg?{photoId:String(q.id)}:{})}:type==='eye'?{setup:eye.setup(q),span:q.span}:isSort?{items:q.items,low:q.low,high:q.high,pairs:sorting.PAIRS}:{photoId:photoOf(q),imageTitle:q.imageTitle,desc:q.desc,...(isTime?{range:timeline.RANGE}:{})}), entries };
+    ...(type==='color'?{figure:q.figure}:isMap?{region:q.region,place:q.place,topic:q.topic,shape:q.shape,...(q.svg?{photoId:String(q.id)}:{})}:type==='eye'?{setup:eye.setup(q),span:q.span}:isSort?{items:q.items,low:q.low,high:q.high,pairs:sorting.PAIRS}:{photoId:photoOf(q),imageTitle:q.imageTitle,desc:q.desc,...(isTime?{range:timeline.RANGE}:{})}), entries };
   room.history.push(room.result); setPhase(room, 'reveal', REVEAL_MS + (entries.some(e => e.wild) ? 7_000 : 0));
 }
 // Ein Bilderrätsel läuft erst los, wenn der Server das Bild wirklich hat. Fehlt es, kommt das nächste.
@@ -196,6 +197,10 @@ const specOf = q => q.svg ? {svg:q.svg,credit:q.credit} : q.photo ? {id:String(q
 function publicQuestion(room, q) {
   const type = typeOf(q), base = {type, prompt:q.prompt, unit:q.unit, category:q.category, voice:voiceOf(q)};
   if (PINS.has(type)) return {...base,region:q.region,topic:q.topic,photoId:photoOf(q),fast:Boolean(q.shape)};
+  if(type==='color'){
+    const until=room.opened+colors.previewMs;
+    return {type,prompt:q.prompt,figure:q.figure,until,sample:(room.veto?.since??Date.now())<until?q.answer:null};
+  }
   if(type==='dictation')return {...base,clip:q.id};
   if(type==='arcade')return {...base,seed:q.seed};
   if (type==='eye') return {...base,...eye.setup(q),kind:q.kind};
@@ -345,6 +350,10 @@ const server = http.createServer(async (req,res) => {
       }else if(q.type==='sort'){
         if(!sorting.validGuess(b.guess,q))fail('Ordne alle fünf Karten genau einmal an.');
         room.guesses.set(p.id,[...b.guess]);
+      }else if(q.type==='color'){
+        if(Date.now()<room.opened+colors.previewMs)fail('Präge dir zuerst die Farbe ein.');
+        if(typeof b.guess!=='string'||!/^#[0-9a-f]{6}$/i.test(b.guess))fail('Ungültige Farbe.');
+        room.guesses.set(p.id,b.guess.toLowerCase());
       }else if(q.type==='dictation'){
         if(typeof b.guess!=='string'||b.guess.length>160||!clean(b.guess))fail('Bitte trage einen Satz ein.');
         room.guesses.set(p.id,clean(b.guess));
