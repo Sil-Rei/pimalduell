@@ -29,8 +29,8 @@ export function createPost(renderer) {
    if(fx.w>.0001){u+=vec2(sin(u.y*31.+time*5.),cos(u.x*27.-time*4.))*fx.w;}
    vec2 ab=(u-.5)*dot(u-.5,u-.5)*.006;vec3 c=vec3(texture2D(s,u+ab).r,texture2D(s,u).g,texture2D(s,u-ab).b);vec2 g=texture2D(o,u).rg;float e=smoothstep(.04,.62,coc(g.g));if(e>.01){vec2 h=1./vec2(textureSize(f,0));vec3 w=(texture2D(f,u+h*vec2(.75,.35)).rgb+texture2D(f,u+h*vec2(-.35,.75)).rgb+texture2D(f,u+h*vec2(-.75,-.35)).rgb+texture2D(f,u+h*vec2(.35,-.75)).rgb)*.25;c=mix(c,w,e);}c*=c;
    float l0=max(c.r,max(c.g,c.b));vec3 dim=mix(vec3(g.r),vec3(1.),smoothstep(.35,.95,l0)*.75);c*=mix(dim,vec3(1.),vec3(.12,.02,0.));
-   c+=(texture2D(a,u).rgb*.2+texture2D(b,u).rgb*.3)*k;vec2 q=v-.5;c*=1.-dot(q,q)*.62;float l=dot(c,vec3(.3,.55,.15));c=mix(vec3(l),c,mix(.74,.97,smoothstep(0.,.2,l)));
-   c=mix(c*c*(3.-2.*c),c,.6);c*=mix(vec3(1.,.97,1.02),vec3(1.04,1.,.93),smoothstep(0.,.5,l))*tone;
+   c+=(texture2D(a,u).rgb*.2+texture2D(b,u).rgb*.3)*k;vec2 q=v-.5;c*=1.-dot(q,q)*.62;float l=dot(c,vec3(.3,.55,.15));c=mix(vec3(l),c,mix(.88,1.05,smoothstep(0.,.2,l)));
+   c=mix(c*c*(3.-2.*c),c,.6);c*=mix(vec3(.98,.98,1.05),vec3(1.01,1.,.975),smoothstep(0.,.5,l))*tone;
    c=mix(c,vec3(1.,.93,.8),flash);
    if(iris<2.){float an=atan(q.y,q.x*asp),bl=r*(cos(mod(an+iris*1.5,.6981)-.349))/iris;float m=smoothstep(1.,.985,bl);c=mix(vec3(.018,.014,.024)*(1.+.5*sin(an*9.+r*20.)),c,m);}
    float n=fract(sin(dot(gl_FragCoord.xy+fract(time)*61.,vec2(12.9898,78.233)))*43758.5453);gl_FragColor=vec4(sqrt(max(c,0.))+(n-.5)*.012,1.);}`);

@@ -1,6 +1,6 @@
 /* Augenmaß: sieben kleine Proben. Jede liefert am Ende eine Zahl, der Server vergleicht sie mit dem Sollwert. */
 import * as audio from './audio.mjs';
-const TAU = Math.PI * 2, INK = '#33292b', GOLD = '#e3a650', PAPER = '#fff';
+const TAU = Math.PI * 2, INK = '#33292b', GOLD = '#edae48', PAPER = '#fff';
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), polar = (cx, cy, r, deg) => [cx + r * Math.cos(deg * Math.PI / 180), cy - r * Math.sin(deg * Math.PI / 180)];
 const svg = (w, h, body, label) => `<svg class="eye-art" viewBox="0 0 ${w} ${h}" role="img" aria-label="${label}">${body}</svg>`;
 const pinMark = (x, y, h, fill, text = '', low = false) => `<g transform="translate(${x} 0)"><rect x="-3" y="${y}" width="6" height="${h}" rx="2" fill="${fill}" stroke="${INK}" stroke-width="1.5"/>${text ? `<text x="0" y="${low ? y + h + 20 : y - 7}" text-anchor="middle" class="eye-label" fill="${fill === GOLD ? INK : fill}">${text}</text>` : ''}</g>`;

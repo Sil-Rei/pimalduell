@@ -46,7 +46,7 @@ function loadRelief() {
   return relief;
 }
 const LAND = ['#f6d58b', '#f2b9a0', '#cfe0a0', '#e9c1d6', '#b8dcc4', '#f3e3b4', '#cdbfe6', '#f0c98f'];
-export function mountMap(canvas, { region = 'world', marker = null, locked = false, color = '#cd6242', onPick = () => {}, onSound = () => {} } = {}) {
+export function mountMap(canvas, { region = 'world', marker = null, locked = false, color = '#d95c3c', onPick = () => {}, onSound = () => {} } = {}) {
   const spec = REGIONS[region] || REGIONS.world, g = canvas.getContext('2d'); let layers = null, under = null, edge = null, shade = null, grid = null, w = 0, h = 0, dpr = 1, view = { x: 500, y: 400, s: 1 }, home = null, pin = marker, dropAt = 0, entries = [], target = null, targetAt = 0, alive = true, dirty = true, fly = null, hover = null;
   const [x0, y0] = project(spec.box[0], spec.box[3]), [x1, y1] = project(spec.box[1], spec.box[2]), [lx0, ly0] = project(spec.limit[0], spec.limit[3]), [lx1, ly1] = project(spec.limit[1], spec.limit[2]);
   const fit = (a, b, c, d, pad = 1.04) => ({ x: (a + c) / 2, y: (b + d) / 2, s: Math.min(w / ((c - a) * pad), h / ((d - b) * pad)) });
@@ -61,20 +61,20 @@ export function mountMap(canvas, { region = 'world', marker = null, locked = fal
     g.save(); g.fillStyle = 'rgba(20,30,58,.34)'; g.beginPath(); g.ellipse(x + 3, y + 1, 8 * s, 3.4 * s, 0, 0, 7); g.fill(); g.translate(x, y - fall); g.scale(s, s);
     g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(-3, -9, -12.5, -13, -12.5, -24); g.arc(0, -24, 12.5, Math.PI, 0); g.bezierCurveTo(12.5, -13, 3, -9, 0, 0); g.closePath(); g.fillStyle = fill; g.fill(); g.lineWidth = 2.6; g.strokeStyle = '#33292b'; g.stroke();
     g.fillStyle = star ? '#33292b' : '#fff'; if (star) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? 3.2 : 7.4; g.lineTo(Math.cos(a) * q, -24 + Math.sin(a) * q); } g.fill(); } else { g.beginPath(); g.arc(0, -24, 4.8, 0, 7); g.fill(); } g.restore();
-    if (label && since > .3) { g.font = '750 15px Anybody, sans-serif'; const tw = g.measureText(label).width, bx = Math.min(w - tw - 22, Math.max(6, x - tw / 2 - 8)), by = y - 44 * s - 27 < 4 ? y + 10 : y - 44 * s - 27; g.fillStyle = star ? '#e3a650' : fill; g.beginPath(); g.roundRect(bx, by, tw + 16, 25, 5); g.fill(); g.lineWidth = 2; g.strokeStyle = '#33292b'; g.stroke(); g.fillStyle = star ? '#33292b' : '#fff'; g.fillText(label, bx + 8, by + 17.5); }
+    if (label && since > .3) { g.font = '750 15px Anybody, sans-serif'; const tw = g.measureText(label).width, bx = Math.min(w - tw - 22, Math.max(6, x - tw / 2 - 8)), by = y - 44 * s - 27 < 4 ? y + 10 : y - 44 * s - 27; g.fillStyle = star ? '#edae48' : fill; g.beginPath(); g.roundRect(bx, by, tw + 16, 25, 5); g.fill(); g.lineWidth = 2; g.strokeStyle = '#33292b'; g.stroke(); g.fillStyle = star ? '#33292b' : '#fff'; g.fillText(label, bx + 8, by + 17.5); }
   }
   /* Das Ziel leuchtet golden auf: Flächen blenden ein, Flüsse laufen von einem Ende zum anderen. */
   function drawShape(s, px) {
     const k = Math.min(1, (performance.now() - targetAt) / 900); if (k < 1) dirty = true; g.save(); g.lineCap = g.lineJoin = 'round'; g.globalAlpha = k;
-    if (s.closed) { g.fillStyle = 'rgba(246,185,59,.62)'; g.fill(s.path); g.lineWidth = 6 * px; g.strokeStyle = '#33292b'; g.stroke(s.path); g.lineWidth = 3 * px; g.strokeStyle = '#e3a650'; g.stroke(s.path); }
-    else { if (s.band) { g.lineWidth = s.band; g.strokeStyle = 'rgba(246,185,59,.55)'; g.stroke(s.path); } g.lineWidth = 9 * px; g.strokeStyle = '#33292b'; g.stroke(s.path); g.lineWidth = 5 * px; g.strokeStyle = '#e3a650'; g.stroke(s.path); }
+    if (s.closed) { g.fillStyle = 'rgba(246,185,59,.62)'; g.fill(s.path); g.lineWidth = 6 * px; g.strokeStyle = '#33292b'; g.stroke(s.path); g.lineWidth = 3 * px; g.strokeStyle = '#edae48'; g.stroke(s.path); }
+    else { if (s.band) { g.lineWidth = s.band; g.strokeStyle = 'rgba(246,185,59,.55)'; g.stroke(s.path); } g.lineWidth = 9 * px; g.strokeStyle = '#33292b'; g.stroke(s.path); g.lineWidth = 5 * px; g.strokeStyle = '#edae48'; g.stroke(s.path); }
     g.restore();
   }
   // Name des Ziels ohne Nadel, wenn die Form selbst schon groß genug zu sehen ist
-  function tag({ point, label }) { const [x, y] = screen(point); g.save(); g.globalAlpha = Math.min(1, Math.max(0, (performance.now() - targetAt) / 500 - .6)); if (g.globalAlpha < 1) dirty = true; g.font = '800 17px Anybody, sans-serif'; const tw = g.measureText(label).width, bx = Math.min(w - tw - 24, Math.max(6, x - tw / 2 - 9)), by = Math.min(h - 32, Math.max(6, y - 14)); g.fillStyle = '#e3a650'; g.beginPath(); g.roundRect(bx, by, tw + 18, 28, 5); g.fill(); g.lineWidth = 2; g.strokeStyle = '#33292b'; g.stroke(); g.fillStyle = '#33292b'; g.fillText(label, bx + 9, by + 19.5); g.restore(); }
+  function tag({ point, label }) { const [x, y] = screen(point); g.save(); g.globalAlpha = Math.min(1, Math.max(0, (performance.now() - targetAt) / 500 - .6)); if (g.globalAlpha < 1) dirty = true; g.font = '800 17px Anybody, sans-serif'; const tw = g.measureText(label).width, bx = Math.min(w - tw - 24, Math.max(6, x - tw / 2 - 9)), by = Math.min(h - 32, Math.max(6, y - 14)); g.fillStyle = '#edae48'; g.beginPath(); g.roundRect(bx, by, tw + 18, 28, 5); g.fill(); g.lineWidth = 2; g.strokeStyle = '#33292b'; g.stroke(); g.fillStyle = '#33292b'; g.fillText(label, bx + 9, by + 19.5); g.restore(); }
   /* Maßstab als Stück Maßband unten links, passt sich dem Zoom an. */
   function drawScale() {
-    const lat = unproject(view.x, view.y).lat, perPx = 40075 * Math.cos(lat * rad) / W / view.s, want = perPx * Math.min(170, w * .3), p = 10 ** Math.floor(Math.log10(want)), n = [5, 2, 1].find(f => f * p <= want) * p, len = n / perPx, x = 12, y = h - 34; g.save(); g.fillStyle = '#e3a650'; g.beginPath(); g.roundRect(x, y, len, 22, 3); g.fill(); g.fillStyle = '#33292b';
+    const lat = unproject(view.x, view.y).lat, perPx = 40075 * Math.cos(lat * rad) / W / view.s, want = perPx * Math.min(170, w * .3), p = 10 ** Math.floor(Math.log10(want)), n = [5, 2, 1].find(f => f * p <= want) * p, len = n / perPx, x = 12, y = h - 34; g.save(); g.fillStyle = '#edae48'; g.beginPath(); g.roundRect(x, y, len, 22, 3); g.fill(); g.fillStyle = '#33292b';
     for (let i = 0; i <= 10; i++) g.fillRect(x + len * i / 10 - (i === 10 ? 1.5 : 0), y, i % 5 ? 1 : 1.6, i % 5 ? 5 : 9); g.font = '800 12px Anybody, sans-serif'; g.textAlign = 'center'; g.fillText(km(n) + ' km', x + len / 2, y + 19); g.restore();
   }
   function draw() {
@@ -103,7 +103,7 @@ export function mountMap(canvas, { region = 'world', marker = null, locked = fal
       for (const e of entries) { if (!e.point) continue; const k = Math.min(1, Math.max(0, (since - .5) / 1.1)); if (k < 1) dirty = true; const goal = e.goal || target.point, [ax, ay] = screen(e.point), [bx, by] = screen(goal); if (Math.hypot(bx - ax, by - ay) < 2) continue; const ex = ax + (bx - ax) * k, ey = ay + (by - ay) * k; g.lineWidth = 6; g.strokeStyle = '#33292b'; g.beginPath(); g.moveTo(ax, ay); g.lineTo(ex, ey); g.stroke(); g.lineWidth = 3; g.strokeStyle = e.color; g.stroke();
         if (Math.hypot(bx - ax, by - ay) > 70) { const t = km((e.error ?? distance(e.point, goal)) * k) + ' km', part = entries.indexOf(e) ? .68 : .36, mx = ax + (bx - ax) * part * k, my = ay + (by - ay) * part * k; g.font = '750 14px Anybody, sans-serif'; const tw = g.measureText(t).width; g.fillStyle = '#33292b'; g.beginPath(); g.roundRect(mx - tw / 2 - 7, my - 12, tw + 14, 23, 4); g.fill(); g.fillStyle = '#fff'; g.fillText(t, mx - tw / 2, my + 5); } }
     }
-    for (const e of entries) if (e.point) drawPin(e.point, e.color, { label: e.label, at: e.at }); if (target) { const b = target.shape?.box, size = b ? Math.max(b[2] - b[0], b[3] - b[1]) * view.s : 0; if (size > 26) tag(target); else drawPin(target.point, '#e3a650', { label: target.label, at: targetAt, big: true, star: true }); }
+    for (const e of entries) if (e.point) drawPin(e.point, e.color, { label: e.label, at: e.at }); if (target) { const b = target.shape?.box, size = b ? Math.max(b[2] - b[0], b[3] - b[1]) * view.s : 0; if (size > 26) tag(target); else drawPin(target.point, '#edae48', { label: target.label, at: targetAt, big: true, star: true }); }
     if (pin && !entries.length) drawPin(pin, color, { at: dropAt });
     if (hover && !locked && !pin) { g.strokeStyle = 'rgba(20,30,58,.55)'; g.lineWidth = 1.5; g.beginPath(); g.arc(hover[0], hover[1], 11, 0, 7); g.moveTo(hover[0] - 17, hover[1]); g.lineTo(hover[0] + 17, hover[1]); g.moveTo(hover[0], hover[1] - 17); g.lineTo(hover[0], hover[1] + 17); g.stroke(); }
   }

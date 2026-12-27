@@ -60,8 +60,8 @@ export function makeWool(anisotropy = 4) {
 export const BONES = 20;
 /* Gemeinsame Lichtwerte: Ein Objekt für alle Materialien, also ein Wert pro Bild. */
 export const light = {
-  uTime: { value: 0 }, uEarth: { value: 1 }, uKeyDir: { value: new T.Vector3(-.42, .78, .62).normalize() }, uKey: { value: new T.Vector3(.98, .84, .64) }, uSky: { value: new T.Vector3(.155, .15, .2) }, uGround: { value: new T.Vector3(.12, .08, .06) },
-  uSpot: { value: new T.Vector3(.35, .35, .35) }, uSpotX: { value: new T.Vector3(-4.3, 0, 4.3) }, uBack: { value: new T.Vector3(.2, .3, .5) }, uHouse: { value: 1 }, uFog: { value: new T.Vector3(.075, .06, .07) }, uFlash: { value: new T.Vector2(0, 0) }, uChase: { value: 1 },
+  uTime: { value: 0 }, uEarth: { value: 1 }, uKeyDir: { value: new T.Vector3(-.42, .78, .62).normalize() }, uKey: { value: new T.Vector3(.94, .86, .75) }, uSky: { value: new T.Vector3(.14, .155, .23) }, uGround: { value: new T.Vector3(.12, .08, .075) },
+  uSpot: { value: new T.Vector3(.35, .35, .35) }, uSpotX: { value: new T.Vector3(-4.3, 0, 4.3) }, uBack: { value: new T.Vector3(.2, .3, .5) }, uHouse: { value: 1 }, uFog: { value: new T.Vector3(.06, .065, .105) }, uFlash: { value: new T.Vector2(0, 0) }, uChase: { value: 1 },
   // Gegenlicht von hinten links und rechts, vier fahrende Scheinwerfer, Discokugel
   uDirA: { value: new T.Vector3(-.66, .4, -.62).normalize() }, uDirB: { value: new T.Vector3(.66, .4, -.62).normalize() }, uRimA: { value: new T.Vector3(1.1, .36, .16) }, uRimB: { value: new T.Vector3(.14, .48, 1.15) },
   uBeamP: { value: [0, 1, 2, 3].map(() => new T.Vector3(0, 10, 0)) }, uBeamD: { value: [0, 1, 2, 3].map(() => new T.Vector3(0, -1, 0)) }, uBeamC: { value: [0, 1, 2, 3].map(() => new T.Vector3()) }, uDisco: { value: 0 }, uBall: { value: new T.Vector3(-6.3, 8, -3.2) },
@@ -128,7 +128,7 @@ vec3 studio(vec3 r){ float up=smoothstep(-.25,.6,r.y); vec3 c=mix(uGround*.35,uB
  c+=vec3(1.7,1.4,.95)*smoothstep(.55,.95,sin(r.x*11.+r.y*3.)*sin(r.z*9.+1.))*up*1.5; c+=uRimA*smoothstep(.35,.95,-r.x)*.55+uRimB*smoothstep(.35,.95,r.x)*.55; return c; }
 /* Naturgefärbte Wolle: Rot wird Terrakotta, Blau wird Jeans, Gelb wird Senf. Je greller, desto stärker. */
 uniform float uEarth;
-vec3 earth(vec3 c,float k){ float hi=max(c.r,max(c.g,c.b)),s=(hi-min(c.r,min(c.g,c.b)))/(hi+1e-4),l=dot(c,vec3(.3,.55,.15)); c=mix(vec3(l),c,1.-.42*s*k); float w=smoothstep(0.,.45,(c.r-c.b)/(hi+1e-4)); return c*mix(vec3(1.),vec3(1.02,.985,mix(.95,.7,w)),k)*(1.-.24*s*k); }
+vec3 earth(vec3 c,float k){ float hi=max(c.r,max(c.g,c.b)),s=(hi-min(c.r,min(c.g,c.b)))/(hi+1e-4),l=dot(c,vec3(.3,.55,.15)); c=mix(vec3(l),c,1.-.2*s*k); float w=smoothstep(0.,.45,(c.r-c.b)/(hi+1e-4)); return c*mix(vec3(1.),vec3(1.,1.,mix(1.,.86,w*s)),k)*(1.-.2*s*k); }
 void main(){
  int L=int(vLayer+.5); vec4 t=texture(uWool,vec3(vUv,vLayer)); vec3 N=normalize(vN),V=normalize(cameraPosition-vW);
  if(!gl_FrontFacing)N=-N;
@@ -176,8 +176,8 @@ void main(){
  vec3 h=mix(uGround,uSky,N.y*.5+.5)*low;
  vec3 from=abs(vec3(vW.x)-uSpotX-vec3(vW.z*-.05)); vec3 pool=smoothstep(vec3(2.5),vec3(.9),from)*uSpot*smoothstep(-4.2,-1.4,vW.z);
  float beam=dot(pool,vec3(1.));
- vec3 lit=h*uHouse*mix(1.1,1.,stage)+uKey*d*mix(.2*uHouse,sh*(.42+.2*uHouse),stage)+vec3(.74,.62,.45)*beam*d*sh+vec3(.44,.385,.33)*stage*uHouse*(.25+.75*clamp(dot(N,vec3(.06,.2,.978)),0.,1.))+vec3(.34,.29,.27)*uHouse*(1.-stage)*(.2+.8*clamp(dot(N,normalize(vec3(-vW.x,3.,4.-vW.z))),0.,1.))*smoothstep(26.,13.,length(vW.xz));
- float a=clamp(dot(N,uDirA)*.85+.15,0.,1.),b=clamp(dot(N,uDirB)*.85+.15,0.,1.); vec3 kick=(uRimA*a*a+uRimB*b*b); kick=mix(vec3(dot(kick,vec3(.4,.45,.15)))*vec3(1.08,1.,.86),kick,1.-.45*uEarth)*(1.-.22*uEarth);
+ vec3 lit=h*uHouse*mix(1.1,1.,stage)+uKey*d*mix(.2*uHouse,sh*(.42+.2*uHouse),stage)+vec3(.7,.63,.53)*beam*d*sh+vec3(.42,.39,.36)*stage*uHouse*(.25+.75*clamp(dot(N,vec3(.06,.2,.978)),0.,1.))+vec3(.34,.29,.27)*uHouse*(1.-stage)*(.2+.8*clamp(dot(N,normalize(vec3(-vW.x,3.,4.-vW.z))),0.,1.))*smoothstep(26.,13.,length(vW.xz));
+ float a=clamp(dot(N,uDirA)*.85+.15,0.,1.),b=clamp(dot(N,uDirB)*.85+.15,0.,1.); vec3 kick=(uRimA*a*a+uRimB*b*b); kick=mix(vec3(dot(kick,vec3(.4,.45,.15))),kick,1.-.22*uEarth)*(1.-.22*uEarth);
  lit+=kick*.62;
  for(int i=0;i<4;i++){ vec3 q=vW-uBeamP[i]; float along=dot(q,uBeamD[i]),r=sqrt(max(0.,dot(q,q)-along*along)); lit+=uBeamC[i]*smoothstep(1.,.62,r/(along*.105+.12))*max(.2,-dot(N,uBeamD[i])); }
  if(uDisco>.01){ vec3 q=vW-uBall; q/=length(q); float w=uTime*.22; q.xz=mat2(cos(w),sin(w),-sin(w),cos(w))*q.xz; vec2 g=vec2(atan(q.z,q.x)*7.,asin(q.y)*8.5),c=floor(g); g=fract(g)-.5; float k=fract(sin(dot(c,vec2(12.99,78.23)))*43758.5); lit+=mix(vec3(1.,.82,.5),vec3(.6,.85,1.),k)*smoothstep(.05,.012,dot(g,g))*step(.35,k)*uDisco; }
