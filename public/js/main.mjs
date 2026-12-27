@@ -109,12 +109,12 @@ async function listen() {
 function reset() { discardDraft(); pollId++; vetoSeen = ''; $('veto').hidden = true; $('vetoOpen').hidden = true; session = null; state = null; view = ''; seen = {}; store.set(sessionStorage, 'pmd-session', null); games.clear(); audio.hush(); audio.stopTheme(); audio.music('lobby'); $('bug').hidden = true; $('leave').hidden = true; document.body.dataset.phase = 'landing'; history.replaceState(null, '', location.pathname); show().setPlayers([]); show().lobby(); show().wall(innerWidth > 820 ? doorWall : { mode: 'title' }); landing(); raise(); }
 const PINS = ['map', 'plate', 'flag'];
 const VISUAL_GAMES = ['checkout','props','color','dictation','arcade'];
-const keyOf = s => s.phase === 'lobby' ? ['lobby', s.players.length, s.total, s.scoring, s.games.join(), s.themes.join()].join(':') : s.phase === 'guess' ? s.desk ? ['desk', s.round, s.desk.kind === 'name' ? 'n' : s.desk.step + (s.desk.answered || []).join() + (s.veto && s.desk.stage === 'read' ? 'v' : '')].join(':') : ['guess', s.round, s.myGuess !== null].join(':') : [s.phase, s.round].join(':');
+const keyOf = s => s.phase === 'lobby' ? ['lobby', s.players.length, s.total, s.scoring, s.games.join(), s.themes.join()].join(':') : s.phase === 'guess' ? s.desk ? ['desk', s.round, s.desk.stage === 'choose' ? 'choose:' + s.desk.step + ':' + Boolean(s.veto) : s.desk.kind === 'name' ? 'n' : s.desk.step + (s.desk.answered || []).join() + (s.veto && s.desk.stage === 'read' ? 'v' : '')].join(':') : ['guess', s.round, s.myGuess !== null].join(':') : [s.phase, s.round].join(':');
 function commit(s) {
   if (!s || !session || s.code !== session.code || state && s.v < state.v) return; const before = state; offset = s.now - Date.now(); s.offset = offset; state = s; $('leave').hidden = false;
   if(draftJob&&!draftInPlay(draftJob))discardDraft();
   if(draftJob&&before?.veto&&!s.veto)scheduleDraft();
-  const key = keyOf(s), fresh = key !== view; if (fresh) { view = key; document.body.dataset.phase = s.phase; document.body.dataset.side = s.me; bug(s); render(s, before); } else if (s.desk?.kind === 'name') games.renderDesk(s, act, false);
+  const key = keyOf(s), fresh = key !== view; if (fresh) { view = key; document.body.dataset.phase = s.phase; document.body.dataset.side = s.me; bug(s); render(s, before); } else if (s.desk?.kind === 'name' && s.desk.stage === 'play') games.renderDesk(s, act, false);
   games.syncStudio(s);
   const frame = stageState(s);
   if (fresh && (before?.phase !== s.phase || before.round !== s.round || s.phase === 'lobby' || before.myGuess !== s.myGuess)) globalThis.director?.cut(frame);
@@ -152,7 +152,7 @@ function render(s, before) {
   if (s.phase === 'lobby') return lobby(s);
   if (s.phase === 'intro') { app.innerHTML = `<div class="skip-row"><button class="go plain" id="next">Intro überspringen</button></div>`; $('next').onclick = () => act('next', { phase: 'intro', round: s.round }); return; }
   if (s.phase === 'announce') { const g = GAMES[s.announce.type], ball = s.playoff ? '' : s.matchballs.length > 1 ? 'Wer dieses Spiel gewinnt, gewinnt die Show' : s.matchballs.length ? 'Matchball für ' + s.players[s.matchballs[0]].name : ''; app.innerHTML = `<section class="card announce"><div class="tape" aria-hidden="true"><i id="tapeFill"><b id="tapeNo"></b></i></div><p class="round-no">${s.playoff ? 'Es steht unentschieden' : `Spiel ${s.game}, Best of ${s.total}`}</p><h1>${s.playoff ? 'Stechen!' : esc(g.name)}</h1>${ball ? `<p class="matchball ${s.matchballs.length > 1 ? '' : 'side' + s.matchballs[0]}">${esc(ball)}</p>` : ''}<p class="rule">${s.playoff ? 'Eine Schätzfrage. Wer näher dran ist, gewinnt das ganze Duell.' : esc(g.rule)}</p><p class="best" ${s.playoff ? 'hidden' : ''}>Wer zuerst <b>${inWords(s.need)} ${{ checkout:'Körbe', props:'Aufbauten', color:'Farben', arcade:'Läufe', dictation:'Sätze', picture: 'Bilder', name: 'Themen', bid: 'Themen', liar: 'Runden', eye: 'Proben' }[s.type] || 'Fragen'}</b> gewinnt, bekommt <b>${s.points === 1 ? 'einen Punkt' : s.points + ' Punkte'}</b>.</p><button class="go" id="next">Bereit</button></section>`; $('next').onclick = () => act('next', { phase: 'announce', round: s.round }); if (PINS.includes(s.announce.type)) ['europe', 'world'].forEach(r => preload(r).catch(() => {})); return; }
-  if (s.phase === 'guess') return s.desk ? games.renderDesk(s, act, !before?.desk || before.round !== s.round) : games.renderGuess(s, act, saveDraft);
+  if (s.phase === 'guess') return s.desk ? games.renderDesk(s, act, !before?.desk || before.round !== s.round || before.desk.stage === 'choose') : games.renderGuess(s, act, saveDraft);
   if (s.phase === 'reveal') return games.renderReveal(s, act, () => { if (state?.phase === 'reveal' && state.round === s.round && !seen['done' + s.round]) { seen['done' + s.round] = true; finish(state); show().setPlayers(state.players.map((p, i) => ({ ...p, locked: false, wins: state.wins[i], need: state.need }))); bugPatch(state); } });
   finale(s);
 }
@@ -171,7 +171,18 @@ function direct(s, late, before) {
 // Kurz vor Schluss sagt Rudi, worum es gerade geht.
 const pressure = s => s.redo ? [host('veto-yes')] : s.playoff ? [] : s.part > s.max ? [host('decider')] : s.part > 1 && s.wins[0] === s.wins[1] && s.part === s.max ? [host('last-question')] : [];
 function directDesk(s, before) {
-  const st = show(), d = s.desk, b = before?.desk && before.round === s.round ? before.desk : null; if (!b) { st.wall(wallFor(s)); audio.music('desk'); st.cut('duel', 1.2); st.actAll('idle'); }
+  const st = show(), d = s.desk, prior = before?.desk && before.round === s.round ? before.desk : null;
+  if (!prior) { st.wall(wallFor(s)); audio.music('desk'); st.cut('duel', 1.2); st.actAll('idle'); }
+  if (d.stage === 'choose') {
+    if (!prior) { st.wall({ mode: 'title', top: GAMES[d.kind].name, title: 'Themenwahl' }); st.focus(d.turn); st.act(d.turn, 'think'); }
+    return;
+  }
+  const picked = prior?.stage === 'choose', b = picked ? null : prior;
+  if (picked) {
+    st.wall({ mode: 'title', top: GAMES[d.kind].name, title: d.title, size: d.title.length > 18 ? 200 : 270 });
+    audio.play('flip', { gain: .7 });
+    st.flash(d.turn, 1);
+  }
   if (d.kind === 'buzzer') {
     if (d.stage === 'read' && (!b || b.stage !== 'read')) { st.focus(null); st.actAll('think'); if (b) st.cut('duel', .9); audio.say([!b && s.redo ? host('veto-yes') : null, { key: 'q-' + d.voice, text: d.prompt }], { cut: true }); }
     if (d.stage === 'answer' && b?.stage !== 'answer') { audio.play(d.by ? 'buzz-blue' : 'buzz-red', { gain: .8 }); st.press(d.by); st.flash(d.by); st.focus(d.by); st.cut('p' + d.by, .35); audio.say(host('buzz-' + d.by), { cut: true }); }
@@ -194,18 +205,18 @@ function directDesk(s, before) {
       else { st.actAll('facepalm'); st.mood('laugh', 2.8); audio.play('laugh', { gain: .7 }); if (chance(.5)) heckle('disaster', { patience: 2500 }); }
     }
   } else if (d.kind === 'bid') {
-    if (!b) { audio.say([...pressure(s), { key: 'q-' + d.voice, text: d.spokenPrompt || d.prompt }, host('bid-open')], { cut: true }); st.focus(d.turn); st.actAll('think'); return; }
+    if (!b) { audio.say([...pressure(s), { key: 'q-' + d.voice, text: d.prompt }, host('bid-open')], { cut: true }); st.focus(d.turn); st.actAll('think'); return; }
     if (d.bids.length > b.bids.length) { const l = d.bids.at(-1); audio.play('lock', { gain: .8, rate: 1 + Math.min(.5, d.high * .02) }); st.press(l.by); st.flash(l.by, 1); st.act(l.by, 'point'); st.wall({ mode: 'title', top: d.title, title: String(d.high), color: l.by, titleColor: '#ffffff', size: 420 }); st.focus(1 - l.by); if (d.bids.length > 2) audio.music('tense'); if (d.stage === 'bid' && d.bids.length % 2 === 0) audio.say(host('bid-more'), { cut: true }); }
     if (d.stage === 'proof' && b.stage !== 'proof') { st.focus(d.holder); st.cut('p' + d.holder, .7); st.mood('tense', 9); audio.music('tense'); audio.play('gavel', { gain: .7 }); if (d.called !== null) st.act(d.called, 'point'); audio.say(host(d.called === null ? 'bid-time' : 'bid-call-' + d.called), { cut: true }); }
     if (d.said.length > b.said.length) { audio.play('right', { gain: .4, rate: .9 + d.said.length / d.high * .4 }); st.act(d.holder, 'point'); st.wall({ mode: 'title', top: d.title, title: d.said.length + ' von ' + d.high, titleColor: '#ffffff', size: 330 }); if (d.high - d.said.length === 1) audio.say(host('bid-last'), { cut: true }); }
     else if (d.reject && d.step !== b.step && !before.veto) { audio.play('wrong', { gain: .5 }); st.hostAct('shrug', 1.4); audio.say(host('reject-' + d.reject.why), { cut: true }); }
-  } else if (d.kind === 'name') { if (!b) { audio.say([...pressure(s), { key: 'q-' + d.voice, text: d.spokenPrompt || d.prompt }], { cut: true }); st.focus(d.turn); } }
+  } else if (d.kind === 'name') { if (!b) { audio.say([...pressure(s), { key: 'q-' + d.voice, text: d.prompt }], { cut: true }); st.focus(d.turn); } }
 }
 /* Kleine Ereignisse innerhalb einer Runde: Einloggen, abgelehnte Antwort, neuer Begriff. */
 function notice(s, before) {
   if (!before || before.round !== s.round || before.phase !== s.phase || before.veto) return; const st = show();
   if (s.phase === 'guess' && !s.desk && !VISUAL_GAMES.includes(s.type)) s.players.forEach((p, i) => { if (p.locked && !before.players[i].locked) { audio.play('lock', { gain: .8, rate: i ? 1.06 : 1 }); st.press(i); st.flash(i, 1); setTimeout(() => st.act(i, 'locked'), 420); audio.say(host('lock-' + i)); if (chance(.35)) heckle('locked', { patience: 3500 }); } });
-  if (s.desk?.kind === 'name' && before.desk) { const a = before.desk, d = s.desk; if (d.said.length > a.said.length) { const l = d.said.at(-1); audio.play('right', { gain: .4, rate: .95 + (d.said.length % 6) * .05 }); st.act(l.by, 'point'); st.focus(d.turn); if (d.said.length % 7 === 0) { st.mood('clap', 2.5); audio.play('applause', { gain: .5 }); } } else if (d.reject && d.step !== a.step) { audio.play('wrong', { gain: .5 }); st.hostAct('shrug', 1.6); audio.say(host('reject-' + d.reject.why), { cut: true }); } }
+  if (s.desk?.kind === 'name' && s.desk.stage === 'play' && before.desk?.stage === 'play') { const a = before.desk, d = s.desk; if (d.said.length > a.said.length) { const l = d.said.at(-1); audio.play('right', { gain: .4, rate: .95 + (d.said.length % 6) * .05 }); st.act(l.by, 'point'); st.focus(d.turn); if (d.said.length % 7 === 0) { st.mood('clap', 2.5); audio.play('applause', { gain: .5 }); } } else if (d.reject && d.step !== a.step) { audio.play('wrong', { gain: .5 }); st.hostAct('shrug', 1.6); audio.say(host('reject-' + d.reject.why), { cut: true }); } }
 }
 const badness = { map: { germany: 220, europe: 1100, world: 4500, america: 1600 } };
 export function judge(r) {

@@ -21,13 +21,13 @@ const propGames=require('./prop-questions');
 const RULES={checkout:BEST,props:BEST,color:BEST,dictation:BEST,arcade:SHORT,estimate:BEST,price:BEST,time:BEST,map:BEST,plate:BEST,flag:BEST,sort:BEST,eye:BEST,liar:SHORT,name:SHORT,bid:SHORT,buzzer:{...BEST,single:true},picture:{...BEST,single:true}};
 const GAMES=Object.keys(RULES);
 const drawn=type=>{const r=RULES[type];return r.max+r.extra+(type==='picture'?desk.SPARE:0);};
-const groupOf={props:q=>q.layout.id,name:q=>q.prompts?'duo':'single',bid:q=>q.prompts?'duo':'single',dictation:q=>q.difficulty,color:q=>q.figure,estimate:q=>q.category,price:q=>q.unit,time:q=>Math.floor((q.answer-1820)/35),map:q=>q.region,plate:q=>q.topic,flag:q=>q.region,eye:q=>q.kind,sort:q=>q.group,picture:q=>q.kind};
+const groupOf={props:q=>q.layout.id,name:q=>q.choices?'duo':'single',bid:q=>q.choices?'duo':'single',dictation:q=>q.difficulty,color:q=>q.figure,estimate:q=>q.category,price:q=>q.unit,time:q=>Math.floor((q.answer-1820)/35),map:q=>q.region,plate:q=>q.topic,flag:q=>q.region,eye:q=>q.kind,sort:q=>q.group,picture:q=>q.kind};
 const pools={checkout:()=>propGames.checkout,props:()=>propGames.props,color:()=>require('./color-questions').questions,dictation:()=>studio.dictation,arcade:()=>studio.arcade,
   estimate:()=>bank,price:()=>PRICES,time:()=>TIMES,map:()=>geo.questions,sort:()=>sorting.questions,plate:()=>plates,flag:()=>flags,eye:()=>eye.questions,name:()=>names,bid:()=>BIDS,buzzer:()=>buzzer,liar:()=>topics,
   picture:()=>[...PICTURES,...themed(pictures.own(),forPicture)],
 };
 // Fürs Reizen braucht ein Thema genug Einträge, sonst ist nach zwei Geboten Schluss.
-const BIDS=names.filter(n=>n.entries.length>=14);
+const BIDS=names.filter(n=>(n.choices||[n]).every(topic=>topic.entries.length>=14));
 const PRICES=themed(prices.questions,forPrice),TIMES=themed(timeline.questions,forTime),PICTURES=themed(pictures.questions,forPicture);
 // Zwei Fragen mit derselben Lösung sollen nicht im selben Spiel landen.
 const subjectOf=q=>q.type==='color'?q.answer:q.answer?.lat!==undefined?q.answer.lat.toFixed(1)+','+q.answer.lon.toFixed(1):q.imageTitle||q.title||q.claim||(q.accept?q.answer:q.id);

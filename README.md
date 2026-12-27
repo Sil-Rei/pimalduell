@@ -1,6 +1,6 @@
 # Pi mal Duell
 
-Browserbasierte 1v1-Gameshow zum Selfhosting: 18 Spiele mit 9.187 Fragen und Aufgaben. Keine npm-Abhängigkeiten. Die Spielmechanik läuft vollständig lokal.
+Browserbasierte 1v1-Gameshow zum Selfhosting: 18 Spiele mit 8.556 Fragen und Aufgaben. Keine npm-Abhängigkeiten. Die Spielmechanik läuft vollständig lokal.
 
 ## Studio ansehen
 
@@ -56,8 +56,8 @@ Lokal läuft der Server auf Port 8080, im Compose-Setup auf 18743. Änderbar üb
 | Flagge zeigen | 195 Flaggen dem richtigen Land zuordnen. |
 | Augenmaß | 69 Proben ohne Wissen: Uhr blind stoppen, Maß zapfen, Winkel öffnen, Kreise angleichen, Tomaten zählen. |
 | Ordnung muss sein | 48 Themen in 1.067 Zusammenstellungen, fünf Karten, 35 Sekunden. |
-| Nenn mir was | 2.225 spielbare Themenrunden. Einzelthemen wechseln sich mit Runden ab, in denen Antworten aus jeweils zwei Listen zählen. Wem in 16 Sekunden nichts einfällt, der verliert. |
-| Große Klappe | 2.196 Themenrunden. Längere Einzellisten und die kombinierten Listen stehen auch hier zur Auswahl. Überbietet euch, wie viele Begriffe ihr schafft, bis einer „Zeig’s mir!“ sagt. Dann muss der andere liefern. |
+| Nenn mir was | 2.225 spielbare Themenrunden. Bei zwei Themen wählt der Startspieler eines für beide aus. Wem in 16 Sekunden nichts einfällt, der verliert. |
+| Große Klappe | 1.565 Themenrunden. Bei zwei Themen wählt, wer das Bieten eröffnet. Jedes Thema hat mindestens 14 Einträge. Überbietet euch, wie viele Begriffe ihr schafft, bis einer „Zeig’s mir!“ sagt. Dann muss der andere liefern. |
 | Buzzer-Duell | 550 Fragen. Bei falscher Antwort geht die Frage an das andere Pult. |
 | Was seh ich da? | 154 Bilder, die langsam erkennbar werden: unscharf, verdeckt, verpixelt oder ganz nah dran. Wer falsch buzzert, ist bei diesem Bild raus. |
 | Wer lügt? | 119 Behauptungen mit je bis zu zehn Namen. Beide sagen verdeckt Stimmt oder Lügt. Alle Namen werden durchgespielt, wer öfter recht hat, gewinnt. |

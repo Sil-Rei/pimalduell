@@ -4,7 +4,7 @@
 const crypto=require('node:crypto');
 const {checkBuzzer,findEntry}=require('./desk-questions');
 const pictures=require('./picture-questions');
-const T={read:20_000,answer:10_000,show:4_500,name:16_000,load:15_000,lead:1_800,reveal:26_000,hold:7_000,picture:5_500,claim:4_500,vote:9_000,rush:6_500,truth:3_600,open:20_000,bid:14_000,proof:n=>Math.min(90_000,8_000+4_500*n)};
+const T={read:20_000,answer:10_000,show:4_500,name:16_000,choose:12_000,load:15_000,lead:1_800,reveal:26_000,hold:7_000,picture:5_500,claim:4_500,vote:9_000,rush:6_500,truth:3_600,open:20_000,bid:14_000,proof:n=>Math.min(90_000,8_000+4_500*n)};
 // Wer zuerst drei Fragen hat, gewinnt. Wer nicht mehr einzuholen ist, auch. Steht es nach fünf gleich, kommt ein Stechen mit bis zu zwei Fragen.
 const NEED=3,MAX=5,EXTRA=2,MAX_NAMES=40,SPARE=3,MAX_CARDS=10,EFFECTS=['blur','tiles','zoom','pixel'];
 const mixed=list=>{const a=[...list];for(let i=a.length-1;i>0;i--){const j=crypto.randomInt(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;};
@@ -24,14 +24,22 @@ function dealCards(topic){
 }
 function begin(q,turn,now){
   const first=turn%2;
-  if(q.type==='bid')return {kind:'bid',step:0,turn:first,stage:'bid',high:0,holder:null,passed:0,bids:[],said:[],taken:new Set(),since:now,deadline:now+T.open,reject:null};
   if(q.type==='picture')return {kind:'picture',step:0,index:0,round:0,stage:'load',since:now,deadline:now+T.load,by:null,wins:[0,0],out:[false,false],shown:0,wrong:null,last:null};
   if(q.type==='liar')return {kind:'liar',step:0,index:0,stage:'claim',since:now,deadline:now+T.claim,picks:[null,null],hits:[0,0],trail:[]};
   if(q.type==='buzzer')return {kind:'buzzer',step:0,index:0,stage:'read',since:now,deadline:now+T.read,by:null,wins:[0,0],last:null};
-  return {kind:'name',step:0,turn:first,said:[],taken:new Set(),stage:'play',since:now,deadline:now+T.name,reject:null};
+  const bidding=q.type==='bid',choose=Boolean(q.items[0].choices);
+  const stage=choose?'choose':bidding?'bid':'play',duration=choose?T.choose:bidding?T.open:T.name;
+  const listRound={kind:q.type,step:0,turn:first,choice:null,said:[],taken:new Set(),stage,since:now,deadline:now+duration,reject:null};
+  return bidding?{...listRound,high:0,holder:null,passed:0,bids:[]}:listRound;
 }
 // Jede Änderung zählt step hoch, damit verspätete Klicks ins Leere laufen.
 function set(d,stage,ms,now){d.stage=stage;d.since=now;d.deadline=now+ms;d.step++;}
+const listFor=(d,q)=>q.items[0].choices?.[d.choice]??q.items[0];
+function chooseTopic(d,choice,now){
+  d.choice=choice;
+  if(d.kind==='bid')set(d,'bid',T.open,now);
+  else set(d,'play',T.name,now);
+}
 const decided=(wins,played)=>{const lead=Math.abs(wins[0]-wins[1]);return lead>0&&(Math.max(...wins)>=NEED||lead>MAX-played)||played>=MAX&&!wins[0]&&!wins[1]||played>=MAX+EXTRA;};
 function finish(d,winner,reason){d.done={winner,reason};d.step++;}
 function settleBuzzer(d,q,right,text,now){
@@ -85,7 +93,7 @@ function tickBid(d,now){
   d.turn=1-d.turn;set(d,'bid',T.open,now);
 }
 function playBid(d,q,who,b,text,now,fail){
-  const list=q.items[0];if(d.turn!==who)fail('Du bist gerade nicht dran.',409);
+  const list=listFor(d,q);if(d.turn!==who)fail('Du bist gerade nicht dran.',409);
   if(d.stage==='bid'){
     if(b.move==='call'){if(d.holder===null)fail('Noch hat niemand geboten.');return showMe(d,who,now);}
     if(b.move!=='raise')fail('Das geht gerade nicht.');
@@ -110,6 +118,7 @@ function redo(d,q,item,now){
 function pause(d,ms){d.since+=ms;d.deadline+=ms;d.step++;}
 function tick(d,q,now){
   if(d.done||now<d.deadline)return false;
+  if(d.stage==='choose'){chooseTopic(d,crypto.randomInt(q.items[0].choices.length),now);return true;}
   if(d.kind==='liar'){tickLiar(d,q,now);return true;}
   if(d.kind==='bid'){tickBid(d,now);return true;}
   if(d.kind==='picture'){tickPicture(d,q,now);return true;}
@@ -125,6 +134,14 @@ function tick(d,q,now){
 }
 function play(d,q,who,b,now,fail){
   if(d.done)fail('Diese Runde ist vorbei.',409);
+  if(d.stage==='choose'){
+    if(b.move!=='choose')fail('Zuerst muss ein Thema gewählt werden.',409);
+    if(who!==d.turn)fail('Du bist gerade nicht dran.',409);
+    if(b.step!==d.step)fail('Zu spät für die Themenwahl.',409);
+    if(!Number.isInteger(b.choice)||!q.items[0].choices[b.choice])fail('Wähle eines der angezeigten Themen.');
+    return chooseTopic(d,b.choice,now);
+  }
+  if(b.move==='choose')fail('Das Thema steht schon fest.',409);
   const text=typeof b.text==='string'?b.text.trim().slice(0,60):'';
   if(d.kind==='buzzer'){
     if(b.move==='buzz'){
@@ -154,7 +171,7 @@ function play(d,q,who,b,now,fail){
   if(d.kind==='name'&&b.move==='say'){
     if(d.turn!==who)fail('Du bist gerade nicht dran.',409);
     if(!text)fail('Tipp eine Antwort ein.');
-    const list=q.items[0],i=findEntry(list,text);
+    const list=listFor(d,q),i=findEntry(list,text);
     if(i<0||d.taken.has(i)){d.reject={by:who,text,why:i<0?'unknown':'taken'};d.step++;return;}
     d.taken.add(i);d.said.push({by:who,text:list.entries[i].label});d.reject=null;
     if(d.taken.size>=list.entries.length||d.said.length>=MAX_NAMES)return finish(d,null,'complete');
@@ -165,18 +182,19 @@ function play(d,q,who,b,now,fail){
 function view(d,q,me){
   const base={kind:d.kind,step:d.step,stage:d.stage,since:d.since,deadline:d.deadline};
   if(d.kind==='buzzer'){const item=q.items[d.index];return {...base,prompt:item.prompt,voice:item.id,index:d.index,count:MAX,by:d.by,wins:[...d.wins],need:NEED,last:d.stage==='show'?d.last:null};}
-  if(d.kind==='bid'){const l=q.items[0];return {...base,title:l.title,prompt:l.prompt,prompts:l.prompts,spokenPrompt:l.spokenPrompt,voice:l.voice||l.id,turn:d.turn,high:d.high,holder:d.holder,called:d.called??null,bids:d.bids,said:d.said,total:l.entries.length,reject:d.reject};}
   if(d.kind==='liar'){const c=q.cards[d.index],on=d.stage!=='claim';return {...base,hits:[...d.hits],claim:q.topic.claim,voice:q.topic.id,number:d.index+1,count:q.cards.length,name:on?c.name:null,nameVoice:on?c.voice:null,answered:d.picks.map(p=>p!==null),pick:d.picks[me]??null,trail:d.trail};}
   if(d.kind==='picture'){const p=q.items[d.index],nth=d.stage==='show'?d.round-1:Math.min(d.round,MAX+EXTRA-1);return {...base,photoId:p.id,hint:p.hint,topic:p.kind,effect:q.effects[nth%q.effects.length],seed:parseInt(crypto.createHash('sha256').update(p.id+nth).digest('hex').slice(0,7),16),number:nth+1,count:MAX,shown:d.shown,reveal:T.reveal,by:d.by,out:[...d.out],wins:[...d.wins],need:NEED,wrong:d.wrong,last:d.stage==='show'?d.last:null};}
-  const l=q.items[0];
-  return {...base,title:l.title,prompt:l.prompt,prompts:l.prompts,spokenPrompt:l.spokenPrompt,voice:l.voice||l.id,turn:d.turn,said:d.said,total:l.entries.length,reject:d.reject};
+  if(d.stage==='choose')return {...base,turn:d.turn,choices:q.items[0].choices.map(({title,prompt})=>({title,prompt}))};
+  const l=listFor(d,q);
+  const round={...base,title:l.title,prompt:l.prompt,voice:l.voice||l.id,turn:d.turn,said:d.said,total:l.entries.length,reject:d.reject};
+  return d.kind==='bid'?{...round,high:d.high,holder:d.holder,called:d.called??null,bids:d.bids}:round;
 }
 function result(d,q){
   const {winner,reason}=d.done;
   if(d.kind==='buzzer')return {title:'Buzzer-Duell',question:'Buzzer-Duell',detail:'Endstand '+d.wins[0]+' zu '+d.wins[1],tallies:d.wins.map(w=>w+(w===1?' Frage':' Fragen')),reason,winner};
   if(d.kind==='liar')return {title:'Wer lügt?',question:q.topic.claim,detail:'Endstand '+d.hits[0]+' zu '+d.hits[1],trail:d.trail,tallies:d.hits.map(h=>h+' von '+d.trail.length+' richtig'),reason,winner};
   if(d.kind==='picture')return {title:'Was seh ich da?',question:'Was seh ich da?',detail:'Endstand '+d.wins[0]+' zu '+d.wins[1],tallies:d.wins.map(w=>w+(w===1?' Bild':' Bilder')+' erkannt'),reason,winner};
-  const list=q.items[0];
+  const list=listFor(d,q);
   if(d.kind==='bid'){const left=list.entries.filter((_,i)=>!d.taken.has(i)).map(e=>e.label);return {title:'Große Klappe',question:list.prompt,detail:d.holder===null?'Niemand hat geboten':`${d.said.length} von ${d.high} geliefert`,bidder:d.holder,high:d.high,missing:left.slice(0,14),more:Math.max(0,left.length-14),tallies:[0,1].map(i=>{const top=d.bids.filter(b=>b.by===i).at(-1);return top?'Gebot '+top.number:'Kein Gebot';}),reason,winner};}
   const rest=list.entries.filter((_,i)=>!d.taken.has(i)).map(e=>e.label);
   return {title:list.title,question:list.prompt,detail:d.said.length+' von '+list.entries.length+' genannt',missing:rest.slice(0,14),more:Math.max(0,rest.length-14),tallies:[0,1].map(i=>d.said.filter(s=>s.by===i).length+' genannt'),reason,winner};

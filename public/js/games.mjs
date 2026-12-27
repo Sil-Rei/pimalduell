@@ -15,9 +15,7 @@ let live = null, timers = [], puzzle = null, puzzleLoop = 0;
 const later = (fn, ms) => timers.push(setTimeout(fn, ms));
 export function clear() { cancelAnimationFrame(puzzleLoop); live?.destroy?.(); live = null; timers.forEach(clearTimeout); timers = []; }
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const listHeading = d => d.prompts
-  ? '<h1>Zwei Themen stehen zur Auswahl</h1><ol class="name-topics">' + d.prompts.map(prompt => '<li>' + esc(prompt) + '</li>').join('') + '</ol>'
-  : '<h1>' + esc(d.prompt) + '</h1>';
+const listHeading = d => '<h1>' + esc(d.prompt) + '</h1>';
 const card = (type, body, extra = '') => `<section class="card game-${type} ${extra}">${tape()}${body}</section>`;
 const waiting = s => `<p class="waiting">Eingeloggt. ${esc(s.players[1 - s.me]?.name)} ist noch dran.</p>`;
 const mineColor = s => COLORS[s.me];
@@ -235,6 +233,18 @@ function drawNotes(s, act) {
   box.onclick = e => { const say = e.target.closest('[data-say]'), drop = e.target.closest('[data-drop]'); if (drop) { notes.list.splice(Number(drop.dataset.drop), 1); drawNotes(s, act); } else if (say) sayIt(s, act, notes.list[Number(say.dataset.say)].text); };
 }
 function sayIt(s, act, text) { notes.sent = { text, at: s.desk.said.length }; act('play', { move: 'say', text, round: s.round }); }
+function topicChoiceView(s, act) {
+  clear();
+  const d = s.desk, mine = d.turn === s.me, canChoose = mine && !s.veto;
+  const chooser = esc(s.players[d.turn].name);
+  $('app').innerHTML = card(d.kind, `<div class="name-head"><h1>Themenwahl</h1><p class="turn side${d.turn}">${mine ? 'Du wählst' : chooser + ' wählt'}</p></div>
+    <ul class="name-topics" aria-label="Themen für diese Runde">${d.choices.map((topic, choice) => `<li><button type="button" class="topic-choice" data-topic="${choice}" ${canChoose ? '' : 'disabled'}><strong>${esc(topic.title)}</strong><span>${esc(topic.prompt)}</span></button></li>`).join('')}</ul>
+    <p class="topic-note">${mine ? 'Deine Wahl gilt für beide.' : 'Das gewählte Thema gilt für beide.'} Bei Zeitablauf entscheidet das Los.</p>`);
+  if (!canChoose) return;
+  const buttons = $('app').querySelectorAll('[data-topic]');
+  buttons.forEach(button => button.onclick = () => act('play', { move: 'choose', choice: Number(button.dataset.topic), step: d.step, round: s.round }));
+  if (matchMedia('(pointer:fine)').matches) buttons[0].focus({ preventScroll: true });
+}
 function nameView(s, act, fresh) {
   const d = s.desk, mine = d.turn === s.me;
   if (fresh) {
@@ -274,7 +284,7 @@ function bidView(s, act) {
   if ($('reply')) { $('field').focus({ preventScroll: true }); $('reply').onsubmit = e => { e.preventDefault(); if ($('field').value.trim()) act('play', { move: 'say', text: $('field').value, round: s.round }); }; }
 }
 let bidSeen = '';
-export function renderDesk(s, act, fresh) { if (s.desk.kind === 'name') return nameView(s, act, fresh); if (s.desk.kind === 'bid') return bidView(s, act); clear(); return ({ picture: pictureView, liar: liarView }[s.desk.kind] || buzzerView)(s, act); }
+export function renderDesk(s, act, fresh) { if (s.desk.stage === 'choose') return topicChoiceView(s, act); if (s.desk.kind === 'name') return nameView(s, act, fresh); if (s.desk.kind === 'bid') return bidView(s, act); clear(); return ({ picture: pictureView, liar: liarView }[s.desk.kind] || buzzerView)(s, act); }
 function deskReveal(s, act, done) {
   const r = s.result, why = { timeout: r.winner === null ? '' : `${esc(s.players[1 - r.winner].name)} ist nichts mehr eingefallen.`, complete: 'Ihr habt alles gefunden.', score: '', missing: 'Die Bilder waren gerade nicht erreichbar.', none: 'Kein einziges Bild erkannt.', count: '', even: 'Alle zehn Namen durch, und ihr habt gleich oft recht gehabt.', proved: r.bidder == null ? '' : `${esc(s.players[r.bidder].name)} hat wirklich geliefert.`, bluff: r.bidder == null ? '' : `${esc(s.players[r.bidder].name)} hat den Mund zu voll genommen.`, silent: 'Keiner hat sich getraut.' }[r.reason] || '', one = !r.set.single, win = r.reason === 'missing' ? 'Dieses Spiel fällt aus' : r.reason === 'none' ? 'Kein Bild für niemanden' : r.winner === null ? 'Unentschieden, zählt für niemanden' : esc(s.players[r.winner].name) + (one ? ' gewinnt die Runde' : ' gewinnt das Spiel');
   $('app').innerHTML = card(r.type, `<p class="asked">${esc(r.title)}${r.trail || r.type === 'bid' ? ` <span class="claim-note">${esc(r.question)}</span>` : ''}</p><h1 class="desk-win ${r.winner === null ? '' : 'side' + r.winner}">${win}</h1><p class="note">${why} ${esc(r.detail)}.</p>${tips(s, e => esc(e.tally), e => r.reason === 'missing' ? 'Nicht gewertet' : e.tie ? 'Unentschieden' : e.won ? one ? 'Runde gewonnen' : 'Spiel gewonnen' : one ? 'Runde verloren' : 'Spiel verloren')}${r.missing?.length ? `<p class="missing"><b>Gefehlt haben zum Beispiel:</b> ${r.missing.map(esc).join(', ')}${r.more ? ` und ${r.more} weitere` : ''}</p>` : ''}${r.trail ? `<ul class="trail-list">${r.trail.map(t => `<li class="${t.truth ? 'yes' : 'no'}">${t.truth ? '✓' : '✗'} ${esc(t.name)}</li>`).join('')}</ul>` : ''}${nextRow(s)}`); wireNext(s, act); later(done, 60);

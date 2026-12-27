@@ -55,7 +55,15 @@
 .color-note{text-align:center;margin:10px 0;font-size:14px}
 
 .name-topics{margin:8px 0 12px;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;list-style:none}
-.name-topics li{padding:9px 13px;background:var(--cloth),#e3c9a6;border:1px dashed #aa7f55;border-radius:10px;font-weight:650}
+.name-topics li{display:flex}
+.topic-choice{--paper:#ead8ba;--binding:#975537;width:100%;min-height:84px;display:grid;align-content:center;gap:4px;padding:12px 16px;text-align:left;background:var(--cloth),var(--paper);color:#32241e;border:1px dashed var(--binding);border-left:6px solid var(--binding);border-radius:8px;box-shadow:0 3px 0 #89624240;transition:transform .14s,box-shadow .14s}
+.name-topics li+li .topic-choice{--paper:#dce1c3;--binding:#5c7053}
+.topic-choice strong{font-family:Fraunces,Georgia,serif;font-size:1.16rem;line-height:1.2}
+.topic-choice span,.topic-note{font-size:.875rem;line-height:1.3}
+.topic-choice:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 5px 0 #89624250}
+.topic-choice:focus-visible{outline:2px solid var(--binding);outline-offset:3px}
+.topic-choice:disabled{opacity:1;cursor:default}
+.topic-note{margin:0;color:#614635}
 
 /* Holztheke und Requisitenbrett */
 .game-checkout,.game-props{width:min(100%,1080px);padding-top:27px}
