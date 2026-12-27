@@ -1,5 +1,5 @@
 /* Häkelfiguren: Aussehen, Knochen und Schauspiel für Pulte, Moderator, Katze und Störenfriede. */
-import { T, Kit, rig, wool, caster, dice, clamp, mix, smooth, tint, sin, cos, abs, max, min, PI, TAU, sqrt, KNIT, FELT, CROCHET, YARN, PLAIN, PAPER } from './wool.mjs';
+import { T, Kit, rig, wool, fur, caster, dice, clamp, mix, smooth, tint, sin, cos, abs, max, min, PI, TAU, sqrt, KNIT, FELT, CROCHET, YARN, PLAIN, PAPER, FOIL } from './wool.mjs';
 const HX = .66, HY = .58, HZ = .6, CY = 1.86;
 const face = (x, y, out = 0) => HZ * sqrt(max(0, 1 - (x / HX) ** 2 - ((y - CY) / HY) ** 2)) + out;
 export const PART = { root: 0, body: 1, head: 2, armL: 3, foreL: 4, armR: 5, foreR: 6, legL: 7, legR: 8, eyes: 9, mouth: 10, browL: 11, browR: 12, top: 13, prop: 14, smile: 15, frown: 16, lids: 17, tail: 18 };
@@ -38,7 +38,7 @@ const LOOKS = {
 /* Derselbe Name ergibt immer dieselbe Figur. */
 export function lookFor(name, side) {
   let seed = 7 + side * 13; for (const c of String(name || '')) seed = Math.imul(seed ^ c.codePointAt(0), 16777619) >>> 0; const r = dice(seed), pick = a => a[r() * a.length | 0];
-  return { side, skin: pick(LOOKS.skin), hair: pick(LOOKS.hair), style: pick(LOOKS.styles), glasses: r() < .34, freckles: r() < .3, stripes: r() < .6, shirt: side ? 0x2f7fc4 : 0xdf4a35, stripe: side ? 0xbfe0f2 : 0xffd9a8, accent: side ? 0xf2b632 : 0xf2b632, accent2: side ? 0x1f5488 : 0xa62c20, pants: side ? 0x25405e : 0x5a2a2c };
+  return { side, skin: pick(LOOKS.skin), hair: pick(LOOKS.hair), style: pick(LOOKS.styles), glasses: r() < .34, freckles: r() < .3, stripes: r() < .6, shirt: side ? 0x2f7fc4 : 0xdf4a35, stripe: side ? 0xbfe0f2 : 0xffd9a8, accent: side ? 0xf2b632 : 0xf2b632, accent2: side ? 0x1f5488 : 0xa62c20, pants: side ? 0x25405e : 0x5a2a2c, gear: pick(['schal', 'hoerer', 'fliege', 'kette', 'hosentraeger', 'schal', 'hoerer']), oops: pick(['pflaster', 'zahn', '', 'knutschfleck', '']) };
 }
 export function buildPerson(look) {
   const k = new Kit(), B = PART, P = part => ({ hair: { color: look.hair, bone: B.head }, accent: { color: look.accent, bone: B.head }, accent2: { color: look.accent2 ?? 0xfff1d6, bone: B.head }, skin: { color: look.skin, bone: B.head }, top: { bone: B.top } }[part]);
@@ -68,6 +68,20 @@ export function buildPerson(look) {
   const lip = 0x5e2230; k.tube([[-.13, 1.635, face(.13, 1.64, .008)], [-.05, 1.592, face(.05, 1.59, .014)], [.05, 1.592, face(.05, 1.59, .014)], [.13, 1.635, face(.13, 1.64, .008)]], .021, { color: lip, mat: YARN, st: .12, bone: B.smile, steps: 12, seg: 6 });
   k.tube([[-.12, 1.575, face(.12, 1.58, .008)], [0, 1.632, face(0, 1.63, .014)], [.12, 1.575, face(.12, 1.58, .008)]], .021, { color: lip, mat: YARN, st: .12, bone: B.frown, steps: 12, seg: 6 });
   k.ball(.13, .1, .035, { color: 0x4a1624, bone: B.mouth, seg: 18, at: [0, 1.61, face(0, 1.61, .004)], rot: [.22, 0, 0] }); k.ball(.075, .045, .02, { color: 0xf07a76, mat: FELT, bone: B.mouth, seg: 12, at: [0, 1.565, face(0, 1.565, .03)], rot: [.3, 0, 0] });
+  // Kragen, Brusttasche und persönlicher Kram
+  if (look.gear) {
+    const a = look.accent, b = tint(shirt, -.22), front = y => .86 * mix(.45, .3, smooth(.8, 1.28, y)) + .02;
+    k.ring(.27, .075, { color: b, mat: KNIT, st: .26, bone: B.body, at: [0, 1.3, 0], scale: [1, 1, .9], steps: 26, seg: 9 });
+    if (look.gear !== 'hosentraeger') { k.box(.19, .19, .03, { color: b, mat: KNIT, st: .24, bevel: .02, bone: B.body, at: [.2, .93, front(.93) - .035], rot: [-.16, .42, 0] }); k.cyl(.022, .022, .2, { color: 0xffd257, mat: PAPER, seg: 7, bone: B.body, at: [.17, 1.05, front(1.02) - .01], rot: [-.1, .4, .12] }); k.lathe([[.022, 0], [0, .05]], { color: 0xf3cf9e, mat: PAPER, seg: 7, bone: B.body, at: [.158, 1.15, front(1.1) + .005], rot: [-.1, .4, .12] }); }
+    if (look.gear === 'schal') { k.ring(.31, .115, { color: a, mat: KNIT, st: .3, bone: B.body, at: [0, 1.29, .02], scale: [1, .95, 1], steps: 26, seg: 11 }); k.tube([[-.14, 1.24, .3], [-.19, 1.02, .42], [-.17, .76, .46]], t => .085 + t * .025, { color: a, mat: KNIT, st: .3, bone: B.body, steps: 9, seg: 10, squash: 1 }); for (let i = 0; i < 5; i++) k.tube([[-.25 + i * .04, .76, .45], [-.26 + i * .045, .64, .46]], .017, { color: look.accent2, mat: YARN, bone: B.body, steps: 3, seg: 5 }); k.ring(.1, .03, { color: look.accent2, mat: YARN, bone: B.body, at: [-.18, .86, .45], steps: 16, seg: 6 }); }
+    if (look.gear === 'hoerer') { k.tube(Array.from({ length: 11 }, (_, i) => { const w = mix(-.12, 1.12, i / 10) * PI; return [-cos(w) * .8, CY + .02 + sin(w) * .86, -.05]; }), .055, { color: 0x2b3047, mat: PLAIN, bone: B.head, steps: 26, seg: 8 }); for (const s of [-1, 1]) { k.cyl(.23, .21, .14, { color: a, mat: FELT, bone: B.head, seg: 18, at: [s * .77, 1.83, .02], rot: [0, 0, PI / 2] }); k.cyl(.13, .13, .17, { color: 0xd8dde6, mat: FOIL, bone: B.head, seg: 14, at: [s * .79, 1.83, .02], rot: [0, 0, PI / 2] }); } }
+    if (look.gear === 'fliege') { for (const s of [-1, 1]) k.ball(.18, .11, .07, { color: a, mat: FELT, bone: B.body, seg: 14, at: [s * .15, 1.24, .37], rot: [0, 0, s * .25] }); k.ball(.065, .075, .06, { color: look.accent2, mat: FELT, bone: B.body, seg: 10, at: [0, 1.24, .41] }); }
+    if (look.gear === 'kette') { for (let i = 0; i < 13; i++) { const w = mix(-.08, 1.08, i / 12) * PI, y = 1.27 - sin(w) * .3; k.ball(.042, undefined, undefined, { color: 0xffcf3e, mat: FOIL, seg: 8, bone: B.body, at: [-cos(w) * .29, y, .16 + sin(w) * .27] }); } k.cyl(.12, .12, .05, { color: 0xffcf3e, mat: FOIL, seg: 18, bone: B.body, at: [0, .92, .45], rot: [PI / 2 - .12, 0, 0] }); k.tube([[-.05, .95, .485], [.05, .95, .485]], .014, { color: 0x8a5a10, bone: B.body, steps: 2, seg: 5 }); for (const s of [-.025, .03]) k.tube([[s, .95, .485], [s, .88, .482]], .012, { color: 0x8a5a10, bone: B.body, steps: 2, seg: 5 }); }
+    if (look.gear === 'hosentraeger') for (const s of [-1, 1]) { k.tube([[s * .2, 1.3, .2], [s * .23, 1.05, .37], [s * .24, .8, .4], [s * .24, .56, .39]], .045, { color: a, mat: KNIT, st: .2, bone: B.body, steps: 12, seg: 7 }); k.ball(.05, .05, .025, { color: 0xfff1d6, mat: PLAIN, bone: B.body, seg: 10, at: [s * .24, .6, .435] }); }
+    if (look.oops === 'pflaster') { k.box(.24, .085, .015, { color: 0xf3c79c, mat: FELT, bevel: .03, bone: B.head, at: [.3, 2.2, face(.3, 2.2, .012)], rot: [-.55, .45, .5] }); k.box(.08, .075, .02, { color: 0xfff1e2, mat: PAPER, bevel: .01, bone: B.head, at: [.3, 2.2, face(.3, 2.2, .016)], rot: [-.55, .45, .5] }); }
+    if (look.oops === 'zahn') k.box(.05, .055, .02, { color: 0xfffdf4, mat: PLAIN, bevel: .01, bone: B.smile, at: [.02, 1.572, face(0, 1.57, .022)] });
+    if (look.oops === 'knutschfleck') for (const [x, y] of [[.47, 1.66], [.5, 1.62]]) k.tube([[x - .07, y + .02, face(x - .07, y, .012)], [x, y - .012, face(x, y, .016)], [x + .06, y + .02, face(x + .06, y, .012)]], .017, { color: 0xc0203c, mat: FELT, bone: B.head, steps: 6, seg: 5 });
+  }
   hair(k, look.style, P); look.extra?.(k, B); return k.build();
 }
 /* Rudi, der Moderator: senfgelbes Sakko, Schnauzer, Zylinder und ein Mikro aus Garnrolle. */
@@ -88,6 +102,8 @@ export class Actor {
     this.rig = rig(JOINTS); this.goal = new Float32Array(this.rig.pose.length); this.group = new T.Mesh(geometry, wool({ rig: this.rig.out, shadow })); this.group.frustumCulled = false; this.caster = new T.Mesh(geometry, caster(this.rig.out)); this.caster.frustumCulled = false; this.caster.matrixAutoUpdate = false; this.caster.matrixWorld = this.group.matrixWorld;
     this.act = 'idle'; this.since = 0; this.press = -9; this.jolt = -9; this.joltSide = 1; this.seed = Math.random() * 9; this.blink = 2; this.gaze = [0, 0]; this.look = [0, 0]; this.talk = 0; this.busy = null; this.hop = 0;
   }
+  /* Flaum nur dort, wo die Kamera nah genug ist */
+  fluffy(v) { if (!this.fuzz) { if (!v) return; this.fuzz = fur(this.group, this.rig.out); } if (this.fluff !== v || this.furOf !== this.group.geometry) { this.fluff = v; this.furOf = this.group.geometry; this.fuzz.show(v); } }
   swap(geometry) { this.group.geometry.dispose(); this.group.geometry = this.caster.geometry = geometry; }
   play(name, t) { if (this.act === name && name !== 'point' && name !== 'hit') return; this.act = name; this.since = t; }
   gesture(kind, seconds, t) { this.busy = { kind, from: t, until: t + seconds }; }
@@ -110,7 +126,10 @@ export class Actor {
     if (act === 'read') { arm(-1, -.95, -.1, -1.05); arm(1, -1.2, -.12, -1.62); add(B.head, RX, sin(b * 1.4) > .35 ? .26 : .02); add(B.head, RY, sin(b * .9) * .22); }
     if (act === 'shrug') { const k = smooth(0, .25, b) * (1 - smooth(.7, 1, b / 3)); arm(-1, -.7, .5 * k + .1, -1.5 * k - .3, .7 * k); arm(1, -.7, .5 * k + .1, -1.5 * k - .3, .7 * k); set(B.armL, Y, .1 * k); set(B.armR, Y, .1 * k); add(B.head, RZ, .2 * k); mood = FACES.worry; set(B.browL, Y, .05); set(B.browR, Y, .05); }
     if (act === 'point0' || act === 'point1') { const q = act === 'point0' ? -1 : 1; arm(q, -1.42 + sin(b * 6) * .05, .95, -.1); arm(-q, -1.1, -.12, -1.6); add(B.body, RY, q * .3); add(B.head, RY, q * .42); add(B.body, RZ, -q * .07); mood = FACES.happy; }
-    if (this.idle) this.idle(t, set, add, arm, B, b);
+    if (act === 'six') { const w = sin(t * 7.4); for (const q of [-1, 1]) arm(q, -1.15 - .4 * q * w, .42, -.6); add(B.root, Y, abs(w) * .1); add(B.body, RZ, w * .12); add(B.head, RZ, -w * .2); mood = FACES.joy; }
+    if (this.idle && !(this.busy && t < this.busy.until)) this.idle(t, set, add, arm, B, b); if (this.mood) mood = this.mood;
+    // Es kommt etwas Großes auf die Bühne zu: Arme hoch, Kopf wackeln, schreien
+    if (this.panic > .05) { const k = min(1, this.panic * 1.4), w = sin(t * 23 + s * 5); for (const q of [-1, 1]) arm(q, mix(at, -2.65 + sin(t * 17 + q + s) * .28, k), .3 * k, -.3 - sin(t * 21 + q) * .3 * k); add(B.head, RY, w * .22 * k); add(B.head, RX, -.12 * k); add(B.root, Y, abs(sin(t * 13 + s)) * .14 * k); add(B.body, RZ, w * .05 * k); mood = [1 - k, 0, 1.25 * k, .08 * k]; talk = 0; }
     // Buzzer: ausholen, draufhauen, zurück
     const h = t - this.press; if (h < .62) { const up = smooth(0, .1, h) * (1 - smooth(.1, .17, h)), down = smooth(.1, .17, h) * (1 - smooth(.36, .62, h)); arm(1, -1.05 * down - 2.35 * up - .5 * (1 - up - down), -.2 * down, -.18 * down - .7 * up); add(B.body, RX, .2 * down - .1 * up); add(B.root, Y, .12 * up); add(B.head, RX, .15 * down); fast = 34; }
     const z = t - this.jolt; if (z < .5) { const k = Math.exp(-z * 7) * cos(z * 16); add(B.head, RZ, this.joltSide * .55 * k); add(B.head, RX, -.4 * k); add(B.body, RX, -.22 * k); fast = 30; }

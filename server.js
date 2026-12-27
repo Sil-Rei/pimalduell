@@ -21,7 +21,7 @@ const bankById = new Map(deck.allQuestions.map(q=>[q.id,q]));
 
 const PORT = Number(process.env.PORT || 8080);
 const ROUND_MS = 60_000, SORT_MS = 35_000, REVEAL_MS = 15_000, DESK_REVEAL_MS = 12_000;
-const INTRO_MS = 16_500, ANNOUNCE_LONG_MS = 11_000, ANNOUNCE_SHORT_MS = 4_500;
+const INTRO_MS = 16_500, ANNOUNCE_LONG_MS = 12_500, ANNOUNCE_SHORT_MS = 6_500;
 const VETO_MS = 20_000;
 const DESK = new Set(['name','bid','buzzer','picture','liar']), PINS = new Set(['map','plate','flag']);
 const rooms = new Map();

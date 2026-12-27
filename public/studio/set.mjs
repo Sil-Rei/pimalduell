@@ -1,29 +1,11 @@
 /* Kulissen: Häkelteppich, Filzhimmel, Papptafel, Pulte und für jede Spielfamilie ein eigener Bühnenaufbau. */
-import { T, Kit, rig, wool, caster, dice, spring, clamp, mix, smooth, tint, hexOf, disc, star, slab, cloud, sin, cos, abs, max, min, floor, PI, TAU, KNIT, FELT, KRAFT, CROCHET, YARN, CORR, PLAIN, PAPER } from './wool.mjs';
+import { T, Kit, rig, wool, caster, dice, spring, clamp, mix, smooth, tint, hexOf, disc, star, slab, cloud, sin, cos, abs, max, min, floor, PI, TAU, KNIT, FELT, KRAFT, CROCHET, YARN, CORR, PLAIN, PAPER, FOIL } from './wool.mjs';
 export const RED = 0xdf4a35, BLUE = 0x2f7fc4, GOLD = 0xf2b632, CREAM = 0xfff1d6, INK = 0x25304a, GREEN = 0x74a85a, PINK = 0xe889a0, SKY = 0x8bcbe0, WOOD = 0xc99a63;
 export const DESK_X = 4.3, DESK_Z = .9;
 export const bulbs = [];   // Orte aller festen Glühbirnen, für den Lichthof
-const bulb = (k, at, i, color = 0xffc95c, r = .085, halo = true) => { k.ball(r, undefined, undefined, { color, mat: PLAIN, glow: 1, slot: 201 + i % 5, seg: 8, at }); if (halo) { const v = new T.Vector3(...at).applyMatrix4(k.stack.at(-1)); bulbs.push([v.x, v.y, v.z, i % 5, r]); } };
+export const bulb = (k, at, i, color = 0xffc95c, r = .085, halo = true) => { k.ball(r, undefined, undefined, { color, mat: PLAIN, glow: 1, slot: 201 + i % 5, seg: 8, at }); if (halo) { const v = new T.Vector3(...at).applyMatrix4(k.stack.at(-1)); bulbs.push([v.x, v.y, v.z, i % 5, r]); } };
 export const yarnBall = (k, r, color, o = {}) => { k.ball(r, undefined, undefined, { color, mat: YARN, st: .5, seg: 22, ...o }); const q = dice(Math.round(r * 1000) + color); for (let i = 0; i < 9; i++) k.ring(r * (.97 + q() * .035), r * .055, { color: tint(color, (q() - .5) * .22), mat: YARN, st: .24, steps: 32, seg: 6, rot: [q() * PI, q() * PI, q() * PI], ...o }); };
 
-export function buildFloor() {
-  const k = new Kit(), rings = [CREAM, RED, CREAM, GOLD, 0x2c8f8a, CREAM, 0x3c6ea6, SKY, CREAM, RED, GOLD, CREAM, 0x2c8f8a, 0x235f73];
-  // Jede Runde des Teppichs ist ein eigener Wulst
-  let r0 = 0; rings.forEach((color, i) => { const w = i ? .62 : .8, r1 = r0 + w, n = i < 3 ? 36 : 72; k.patch(n, 5, (u, v) => { const a = u * TAU, r = mix(r1, max(.001, r0), v); return [cos(a) * r, .1 * Math.pow(sin(PI * clamp(v * .92 + .04)), .5), sin(a) * r]; }, { color, mat: CROCHET, closed: true, inside: true, tiles: [Math.round(TAU * (r0 + r1) / 2 / .62), 1] }); r0 = r1; });
-  for (let i = 0; i < 90; i++) { const a = i / 90 * TAU; k.ball(.2, .07, .2, { color: i % 2 ? CREAM : 0x235f73, mat: CROCHET, seg: 7, at: [cos(a) * (r0 + .06), .05, sin(a) * (r0 + .06)] }); }
-  k.patch(48, 6, (u, v) => { const a = u * TAU, r = mix(44, r0 - .2, v); return [cos(a) * r, -.02, sin(a) * r]; }, { color: 0x9aa6c4, slot: 250, mat: FELT, closed: true, inside: true, tiles: [90, 18] });
-  // Moderatorensockel: ein Stapel Pappscheiben
-  for (const [r, y, c] of [[1.15, .1, GOLD], [.98, .24, CREAM]]) { k.cyl(r, r, .14, { mat: PAPER, color: c, at: [0, y + .03, -.75], seg: 36, bevel: .02 }); k.lathe([[r + .004, -.055], [r + .004, .055]], { color: 0xd9ad74, mat: CORR, seg: 36, st: .115, at: [0, y + .03, -.75] }); }
-  return k.build();
-}
-export function buildSky() {
-  const k = new Kit(), folds = a => sin(a * 46) * .32 + sin(a * 19 + 1) * .3;
-  k.patch(150, 7, (u, v) => { const a = u * TAU, y = mix(-1, 17, v), r = 24 + folds(a) * (1 - v * .5); return [sin(a) * r, y, -cos(a) * r]; }, { slot: 250, mat: FELT, closed: true, inside: false, tiles: [48, 6], glow: .16, paint: (x, y) => tint(0xffffff, -.1 - clamp(y / 17) * .42) });
-  k.patch(40, 8, (u, v) => { const a = u * TAU, b = v * PI / 2; return [sin(a) * cos(b) * 23.6, 16.6 + sin(b) * 6, -cos(a) * cos(b) * 23.6]; }, { slot: 250, mat: FELT, closed: true, inside: false, tiles: [48, 8], glow: .1, color: 0x7f7f7f });
-  // Zackenborte aus Filz oben am Vorhang
-  for (let i = 0; i < 64; i++) { const a = i / 64 * TAU; k.cut([[-1.2, .5], [1.2, .5], [1.2, -.2], [0, -1.3], [-1.2, -.2]], .08, { color: i % 2 ? GOLD : CREAM, mat: FELT, at: [sin(a) * 23, 15.6, -cos(a) * 23], rot: [0, -a, 0], glow: .12 }); }
-  return k.build();
-}
 /* Mobile aus Papier: Wolken, Sterne und Mond an Garnfäden. Jedes Stück pendelt an einem eigenen Knochen. */
 export function createAir() {
   const k = new Kit(), joints = [[-1, 0, 0, 0]], r = dice(21), hang = (x, y, z, length, fn) => { const bone = joints.length; joints.push([0, x, y + length, z]); k.group({ at: [x, y, z], rot: [0, Math.atan2(x, 16 - z) * .8, 0], bone }, fn); k.tube([[x, y + length, z], [x, y + .1, z]], .022, { color: CREAM, mat: YARN, steps: 2, seg: 5, caps: false, bone }); };
@@ -45,7 +27,7 @@ export function createWall() {
   // Pfosten, mit Garn umwickelt
   for (const s of [-1, 1]) { k.cyl(.17, .17, 7.6, { color: s < 0 ? 0xe8643f : 0x3f8cc0, mat: YARN, st: .5, at: [s * 3.9, 3.7, WALL.z - .42], seg: 14, paint: (x, y) => floor((y + 8) / .5) % 2 ? CREAM : s < 0 ? RED : BLUE }); k.cyl(.62, .7, .22, { color: WOOD, mat: KRAFT, at: [s * 3.9, .16, WALL.z - .42] }); }
   // Vorhang hinter dem Moderator
-  k.patch(120, 6, (u, v) => { const x = mix(-3.75, 3.75, u); return [x, mix(3.5, .02, v), WALL.z - .75 + sin(u * 74) * .13 * (.6 + v * .5)]; }, { color: 0xc23b34, mat: KNIT, tiles: [17, 6], inside: false, paint: (x, y) => y < .5 ? GOLD : 0xc23b34 }); for (let i = 0; i < 25; i++) k.ball(.13, .16, .13, { color: CREAM, mat: YARN, st: .22, seg: 7, at: [-3.72 + i * .31, .14, WALL.z - .68] });
+  k.patch(120, 6, (u, v) => { const x = mix(-3.75, 3.75, u); return [x, mix(3.5, .02, v), WALL.z - .75 + sin(u * 74) * .13 * (.6 + v * .5)]; }, { color: 0xc23b34, mat: KNIT, slot: 252, tiles: [17, 6], inside: false, paint: (x, y) => y < .5 ? GOLD : 0xc23b34 }); for (let i = 0; i < 25; i++) k.ball(.13, .16, .13, { color: CREAM, mat: YARN, st: .22, seg: 7, at: [-3.72 + i * .31, .14, WALL.z - .68] });
   const mesh = new T.Mesh(k.build(), wool({ shadow: false, side: 2 }));
   const canvas = document.createElement('canvas'); canvas.width = 1536; canvas.height = 524; const g = canvas.getContext('2d'), map = new T.CanvasTexture(canvas); map.anisotropy = 8; map.generateMipmaps = true; map.minFilter = 1008;
   const screen = new T.Mesh(new T.PlaneGeometry(WALL.w, WALL.h), wool({ map, shadow: false })); const geo = screen.geometry, count = 4; geo.setAttribute('a_tone', new T.BufferAttribute(new Uint8Array(count * 4).map((_, i) => i % 4 === 3 ? 120 : 255), 4, true)); geo.setAttribute('a_skin', new T.BufferAttribute(new Uint8Array(count * 4).map((_, i) => i % 4 === 2 ? 7 : 0), 4)); geo.setAttribute('a_w', new T.BufferAttribute(new Float32Array(count), 1)); screen.position.set(0, WALL.y, WALL.z + .225);
@@ -85,6 +67,11 @@ export function createDesks() {
       for (let i = 0; i < 13; i++) { const a = mix(.12, .88, i / 12) * PI; bulb(k, [cos(a) * 1.25, .08, sin(a) * 1.25 * .62], i, undefined, .07); }
       k.cyl(.47, .43, .12, { color: dark, mat: PAPER, at: [0, 1.23, .1], seg: 28 }); k.ball(.38, .27, .38, { color: tint(c, .12), mat: CROCHET, st: .34, seg: 24, from: .5, at: [0, 1.29, .1], bone }); k.ring(.385, .04, { color: light2, mat: YARN, steps: 28, seg: 6, at: [0, 1.3, .1], bone });
       k.cut(slab(1.18, .74, .16, 5), .08, { color: CREAM, mat: PAPER, at: [0, .57, .69] });
+      // Fransen unter der Tischkante, Lichterkranz um den Buzzer und persönlicher Kram
+      for (let i = 0; i < 27; i++) { const a = mix(-.04, 1.04, i / 26) * PI; k.tube([[cos(a) * 1.23, 1.04, sin(a) * 1.23 * .62], [cos(a) * 1.25, .9, sin(a) * 1.25 * .62 + .02]], t => .034 - t * .012, { color: i % 2 ? GOLD : CREAM, mat: YARN, st: .16, steps: 3, seg: 6 }); k.ball(.035, undefined, undefined, { color: i % 2 ? GOLD : CREAM, mat: YARN, seg: 6, at: [cos(a) * 1.25, .885, sin(a) * 1.25 * .62 + .02] }); }
+      for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; bulb(k, [cos(a) * .5, 1.2, .1 + sin(a) * .5], i, s < 0 ? 0xffb070 : 0x9fe0ff, .032, i % 4 === 0); }
+      if (s < 0) { k.group({ at: [-.84, 1.17, .02] }, () => { k.lathe([[0, 0], [.15, 0], [.16, .3], [.13, .3], [.12, .06], [0, .05]], { color: 0x2c8f8a, mat: KNIT, st: .3, seg: 18 }); k.ring(.09, .026, { color: 0x2c8f8a, at: [-.2, .15, 0], rot: [PI / 2, 0, 0], steps: 16, seg: 6, mat: YARN }); k.cyl(.13, .13, .02, { color: 0x4a2a1c, mat: PLAIN, at: [0, .25, 0], seg: 16 }); }); k.group({ at: [.84, 1.18, .06], rot: [0, .5, 0] }, () => { for (let i = 0; i < 4; i++) k.box(.3, .012, .4, { color: i % 2 ? 0xf6d3c0 : CREAM, mat: PAPER, at: [i * .012, i * .013, -i * .01], rot: [0, i * .09, 0], bevel: .004 }); glyph(k, '?', .24, RED, [0, 0, 0], { rot: [-PI / 2, 0, 0], at: [.02, .055, 0] }); }); }
+      else { k.group({ at: [.84, 1.17, .02] }, () => { k.ball(.16, .11, .19, { color: 0xffcf2e, mat: CROCHET, st: .2, seg: 14, at: [0, .11, 0] }); k.ball(.105, undefined, undefined, { color: 0xffcf2e, mat: CROCHET, st: .2, seg: 12, at: [0, .27, .1] }); k.ball(.05, .022, .055, { color: 0xf0642a, mat: FELT, seg: 8, at: [0, .255, .21] }); for (const q of [-1, 1]) k.ball(.016, .02, .01, { color: 0x15151d, seg: 6, at: [q * .045, .3, .195] }); }); k.group({ at: [-.84, 1.17, .04] }, () => { k.cyl(.21, .16, .03, { color: CREAM, mat: PAPER, at: [0, .02, 0], seg: 22 }); for (const [x, y, z] of [[0, .06, .03], [.05, .1, -.04]]) { k.cyl(.12, .12, .04, { color: 0xc98a45, mat: CROCHET, st: .16, at: [x, y, z], seg: 16 }); for (let i = 0; i < 5; i++) k.ball(.018, undefined, undefined, { color: 0x4a2a1c, seg: 6, at: [x + cos(i * 2.4) * .07, y + .022, z + sin(i * 2.4) * .07] }); } }); }
     });
   }
   const bones = rig(joints), geometry = k.build(), mesh = new T.Mesh(geometry, wool({ rig: bones.out })), shade = new T.Mesh(geometry, caster(bones.out)); mesh.frustumCulled = shade.frustumCulled = false; const press = [-9, -9], pop = [-9, -9];
@@ -100,8 +87,8 @@ export function quad(w, h, glow = 0) { const g = new T.PlaneGeometry(w, h), n = 
 /* add(x, y, z, bauen, bewegen): ein Requisit mit eigenem Knochen. Es klappt hoch, wenn das Bild wechselt. */
 const F = 6.95, B = -2.6;   // Flanken neben der Tafel
 const letterBox = (k, size, color, mark, o = {}) => { k.box(size, size, size, { color, mat: PAPER, bevel: .05, ...o }); mark(size / 2 + .02); };
-const digits = { 1: [[0, .3, 0, -.3], [0, .3, -.13, .18]], 2: [[-.16, .22, 0, .32], [0, .32, .16, .16], [.16, .16, -.17, -.3], [-.17, -.3, .18, -.3]], 3: [[-.16, .3, .15, .3], [.15, .3, -.01, .04], [-.01, .04, .16, -.14], [.16, -.14, -.16, -.3]], 4: [[.08, .32, -.18, -.08], [-.18, -.08, .19, -.08], [.08, .1, .08, -.32]], 5: [[.16, .3, -.13, .3], [-.13, .3, -.15, .04], [-.15, .04, .13, .02], [.13, .02, .14, -.2], [.14, -.2, -.16, -.3]], A: [[-.18, -.3, 0, .32], [0, .32, .18, -.3], [-.1, -.06, .1, -.06]], B: [[-.14, .3, -.14, -.3], [-.14, .3, .13, .16], [.13, .16, -.12, .02], [-.12, .02, .16, -.14], [.16, -.14, -.14, -.3]], C: [[.16, .22, -.02, .3], [-.02, .3, -.16, 0], [-.16, 0, 0, -.3], [0, -.3, .16, -.22]], '?': [[-.15, .2, 0, .32], [0, .32, .15, .16], [.15, .16, 0, 0], [0, 0, 0, -.12], [0, -.27, 0, -.3]], '!': [[0, .32, 0, -.1], [0, -.27, 0, -.3]], '%': [[-.16, -.3, .16, .3]], '€': [[.18, .24, 0, .3], [0, .3, -.14, 0], [-.14, 0, 0, -.3], [0, -.3, .18, -.24], [-.22, .06, .06, .06], [-.22, -.07, .04, -.07]], π: [[-.22, .2, .22, .22], [-.09, .2, -.13, -.28], [.09, .2, .1, -.2], [.1, -.2, .19, -.28]] };
-const glyph = (k, ch, size, color, at, o = {}) => (digits[ch] || []).forEach(([a, b, c, d]) => k.tube([[a, b, 0], [(a + c) / 2, (b + d) / 2, .01], [c, d, 0]].map(p => [p[0] * size + at[0], p[1] * size + at[1], p[2] + at[2]]), size * .062, { color, mat: YARN, st: .3, steps: 5, seg: 8, ...o }));
+const digits = { 0: [[0, .32, -.17, .1], [-.17, .1, -.17, -.12], [-.17, -.12, 0, -.31], [0, -.31, .17, -.12], [.17, -.12, .17, .1], [.17, .1, 0, .32]], 6: [[.14, .3, -.06, .22], [-.06, .22, -.17, -.06], [-.17, -.06, -.07, -.3], [-.07, -.3, .13, -.22], [.13, -.22, .12, -.02], [.12, -.02, -.15, -.07]], 7: [[-.17, .3, .17, .3], [.17, .3, -.05, -.31]], Z: [[-.15, .25, .15, .25], [.15, .25, -.15, -.25], [-.15, -.25, .15, -.25]], 1: [[0, .3, 0, -.3], [0, .3, -.13, .18]], 2: [[-.16, .22, 0, .32], [0, .32, .16, .16], [.16, .16, -.17, -.3], [-.17, -.3, .18, -.3]], 3: [[-.16, .3, .15, .3], [.15, .3, -.01, .04], [-.01, .04, .16, -.14], [.16, -.14, -.16, -.3]], 4: [[.08, .32, -.18, -.08], [-.18, -.08, .19, -.08], [.08, .1, .08, -.32]], 5: [[.16, .3, -.13, .3], [-.13, .3, -.15, .04], [-.15, .04, .13, .02], [.13, .02, .14, -.2], [.14, -.2, -.16, -.3]], A: [[-.18, -.3, 0, .32], [0, .32, .18, -.3], [-.1, -.06, .1, -.06]], B: [[-.14, .3, -.14, -.3], [-.14, .3, .13, .16], [.13, .16, -.12, .02], [-.12, .02, .16, -.14], [.16, -.14, -.14, -.3]], C: [[.16, .22, -.02, .3], [-.02, .3, -.16, 0], [-.16, 0, 0, -.3], [0, -.3, .16, -.22]], '?': [[-.15, .2, 0, .32], [0, .32, .15, .16], [.15, .16, 0, 0], [0, 0, 0, -.12], [0, -.27, 0, -.3]], '!': [[0, .32, 0, -.1], [0, -.27, 0, -.3]], '%': [[-.16, -.3, .16, .3]], '€': [[.18, .24, 0, .3], [0, .3, -.14, 0], [-.14, 0, 0, -.3], [0, -.3, .18, -.24], [-.22, .06, .06, .06], [-.22, -.07, .04, -.07]], π: [[-.22, .2, .22, .22], [-.09, .2, -.13, -.28], [.09, .2, .1, -.2], [.1, -.2, .19, -.28]] };
+export const glyph = (k, ch, size, color, at, o = {}) => (digits[ch] || []).forEach(([a, b, c, d]) => k.tube([[a, b, 0], [(a + c) / 2, (b + d) / 2, .01], [c, d, 0]].map(p => [p[0] * size + at[0], p[1] * size + at[1], p[2] + at[2]]), size * .062, { color, mat: YARN, st: .3, steps: 5, seg: 8, ...o }));
 const bob = (amount = .05, speed = 1.4) => (t, pose, i) => { pose[i * 9 + 1] += sin(t * speed + i) * amount; }, turn = speed => (t, pose, i) => { pose[i * 9 + 5] = t * speed; }, spin = speed => (t, pose, i) => { pose[i * 9 + 4] = t * speed; }, sway = (amount = .06, speed = 1.1) => (t, pose, i) => { pose[i * 9 + 5] = sin(t * speed + i * 1.7) * amount; };
 const gear = (r, n) => Array.from({ length: n * 4 }, (_, i) => { const a = (i - .5) / (n * 4) * TAU, d = i % 4 < 2 ? r * 1.2 : r; return [cos(a) * d, sin(a) * d]; });
 const hand = (k, len, w, color, o = {}) => k.cut([[-w, 0], [w, 0], [w * .7, len * .75], [w * 1.7, len * .75], [0, len], [-w * 1.7, len * .75], [-w * .7, len * .75]], .05, { color, mat: FELT, mid: [0, len * .4], ...o });
@@ -169,18 +156,28 @@ export const SETS = {
   } },
 };
 export const SET_OF = { map: 'map', plate: 'map', flag: 'map', time: 'time', price: 'price', checkout: 'price', estimate: 'measure', eye: 'measure', sort: 'sort', picture: 'photo', name: 'words', bid: 'words', dictation: 'words', liar: 'liar', buzzer: 'buzz', color: 'color', props: 'color', arcade: 'arcade' };
-export function createDressing(scene, shadows) {
-  const made = {}, back = new T.Vector3(), goal = new T.Vector3(); let current = null, old = null;
+/* Tauscht die Spielwelten aus. Jedes Stück klappt genau dann hoch, wenn die Verwandlung bei ihm ankommt. */
+export function createDressing(scene, shadows, extra = {}) {
+  const made = {}, back = new T.Vector3(), goal = new T.Vector3(); let current = null, old = null, wave = null;
   const linear = c => { const v = hexOf(c); return [(v >> 16 & 255) / 255, (v >> 8 & 255) / 255, (v & 255) / 255].map(x => x * x * 1.7); };
-  function make(id) {
-    if (made[id]) return made[id]; const k = new Kit(), joints = [[-1, 0, 0, 0]], moves = [null];
-    SETS[id].build((x, y, z, fn, move) => { const bone = joints.length; if (bone > 19) throw Error('Zu viele Requisiten: ' + id); joints.push([0, x, y, z]); moves.push(move); k.group({ at: [x, y, z], rot: [0, -x * .045, 0], bone }, fn); }, k);
-    const bones = rig(joints), geometry = k.build(), mesh = new T.Mesh(geometry, wool({ rig: bones.out })), shade = new T.Mesh(geometry, caster(bones.out)); mesh.frustumCulled = shade.frustumCulled = false; mesh.renderOrder = 1; mesh.visible = shade.visible = false; scene.add(mesh); shadows.add(shade);
-    return made[id] = { id, bones, mesh, shade, from: -9, gone: null, step(t) { const { pose } = bones; bones.rest(); for (let i = 1; i < joints.length; i++) { let s = spring((t - this.from - .12 - i * .055) / 1.15); if (this.gone !== null) s *= 1 - smooth(0, .22, t - this.gone - i * .012); s = max(.0001, s); pose[i * 9 + 6] = pose[i * 9 + 8] = mix(.5, 1, min(1, s)) * (s < .001 ? 0 : 1); pose[i * 9 + 7] = s; moves[i]?.(t, pose, i); } bones.solve(); } };
+  function part(build, turn, casts) {
+    const k = new Kit(), joints = [[-1, 0, 0, 0]], moves = [null]; build((x, y, z, fn, move) => { const bone = joints.length; if (bone > 19) throw Error('Zu viele Requisiten'); joints.push([0, x, y, z]); moves.push(move); k.group({ at: [x, y, z], rot: [0, turn ? -x * .045 : 0, 0], bone }, fn); }, k); if (joints.length < 2) return null;
+    const bones = rig(joints), geometry = k.build(), mesh = new T.Mesh(geometry, wool({ rig: bones.out, side: 2 })), shade = casts ? new T.Mesh(geometry, caster(bones.out)) : null; mesh.frustumCulled = false; mesh.renderOrder = casts ? 1 : 3; mesh.layers.enable(1); mesh.visible = false; scene.add(mesh); if (shade) { shade.frustumCulled = shade.visible = false; shadows.add(shade); }
+    return { bones, mesh, shade, joints, moves, from: joints.map(() => 1e9), gone: joints.map(() => 1e9), show(v) { mesh.visible = v; if (shade) shade.visible = v; } };
   }
+  function make(id) { return made[id] ||= { id, parts: [part(SETS[id].build, true, true), extra[id] && part(extra[id], false, false)].filter(Boolean) }; }
+  const each = (w, fn) => w.parts.forEach(p => { for (let i = 1; i < p.joints.length; i++) fn(p, i); });
+  function step(w, t) { for (const p of w.parts) { const { pose } = p.bones; p.bones.rest(); for (let i = 1; i < p.joints.length; i++) { let s = spring((t - p.from[i]) / 1.15); s = max(.0001, s * (1 - smooth(0, .24, t - p.gone[i]))); p.moves[i]?.(t, pose, i); const o = i * 9; pose[o + 6] *= mix(.5, 1, min(1, s)) * (s < .001 ? 0 : 1); pose[o + 8] *= mix(.5, 1, min(1, s)) * (s < .001 ? 0 : 1); pose[o + 7] *= s; } p.bones.solve(); } }
+  const drop = w => w?.parts.forEach(p => p.show(false));
   return {
-    get id() { return current?.id; }, make,
-    show(id, t, instant) { if (current?.id === id) return; if (old) old.mesh.visible = old.shade.visible = false; old = current; if (old) old.gone = t; current = make(id); if (old === current) old = null; current.gone = null; current.from = instant ? t - 9 : t + (old ? .16 : 0); current.mesh.visible = current.shade.visible = true; goal.set(...linear(SETS[id].back)); if (instant) back.copy(goal); },
-    update(t, dt, light) { back.lerp(goal, 1 - Math.exp(-dt * 3.5)); light.uBack.value.copy(back); light.uFog.value.copy(back).multiplyScalar(.34); current?.step(t); if (old) { old.step(t); if (t - old.gone > .5) { old.mesh.visible = old.shade.visible = false; old = null; } } },
+    get id() { return current?.id; }, make, hide(v) { for (const w of [current, old]) w?.parts.forEach(p => { p.mesh.visible = !v; }); },
+    show(id, t, instant, morph) {
+      if (current?.id === id) return false; drop(old); old = current; current = make(id); wave = morph && !instant ? { mid: t + morph, end: t + morph + 1.9 } : null; goal.set(...linear(SETS[id].back)); if (instant) back.copy(goal);
+      each(current, (p, i) => { p.gone[i] = 1e9; p.from[i] = instant ? t - 9 : wave ? 1e9 : t + .16 + i * .05; }); if (old) each(old, (p, i) => { p.gone[i] = instant ? t - 9 : wave ? 1e9 : t + i * .012; }); current.parts.forEach(p => p.show(true)); if (!wave) wave = { mid: 0, end: t + .6, plain: true }; return true;
+    },
+    /* Die Welle, der Strudel oder der Daumen ist an dieser Stelle angekommen. */
+    reach(t, out) { if (!wave || wave.plain) return; const hit = (p, i) => { const [, x, , z] = p.joints[i], loose = abs(x) + abs(z) < .2; return loose || out.front === null && out.radius === null ? t > wave.mid : out.front !== null ? out.front > z : out.radius > Math.hypot(x, z + .75); }; if (old) each(old, (p, i) => { if (p.gone[i] > t && hit(p, i)) p.gone[i] = t; }); each(current, (p, i) => { if (p.from[i] > t && hit(p, i)) p.from[i] = t + .12 + (i % 5) * .05; }); },
+    settle(t) { if (!wave) return; if (old) each(old, (p, i) => { p.gone[i] = min(p.gone[i], t); }); each(current, (p, i) => { p.from[i] = min(p.from[i], t); }); wave = { mid: 0, end: t + .6, plain: true }; },
+    update(t, dt, light) { if (!wave || wave.plain || t > wave.mid) back.lerp(goal, 1 - Math.exp(-dt * 3.5)); light.uBack.value.copy(back); light.uFog.value.copy(back).multiplyScalar(.34); if (current) step(current, t); if (old) { step(old, t); if (wave && t > wave.end && wave.plain) { drop(old); old = null; } } },
   };
 }

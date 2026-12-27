@@ -372,3 +372,9 @@ body:not([data-phase=intro]):not(.demo) #slate{display:none}
 /* Niedrige Laptop-Fenster: alles Wichtige ohne Scrollen */
 @media(min-width:821px) and (max-height:720px){.lobby{zoom:.72}.card:has(.tips):not(.has-map){zoom:.84}}
 .photo-img{grid-template:minmax(0,1fr)/minmax(0,1fr)}.photo-img img{min-height:0}
+/* Während sich das Studio verwandelt, wartet die Karte unten */
+#app{transition:transform .7s var(--spring),opacity .3s}.morphing #app{transform:translateY(105vh);opacity:0;pointer-events:none;transition-duration:0s}
+#slate.crowd{bottom:auto;top:clamp(76px,14vh,150px)}@media(min-width:821px){#slate.side0{left:76%}#slate.side1{left:24%}}
+.burn{margin:.1em 0 .5em;font-weight:800;font-size:1.25rem;color:var(--red);text-align:center;transform:rotate(-1deg)}
+/* Hausordnung am schwarzen Brett der Lobby */
+.lobby-left{display:flex;flex-direction:column}.house{position:relative;margin:auto 4px 6px;padding:22px 18px 14px;background:#fff3b8;color:#3a3142;transform:rotate(-1.6deg);box-shadow:0 3px 0 #dcc777,0 12px 18px -8px #0005;border-radius:3px}.house::before{content:"";position:absolute;left:50%;top:-9px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff9d86,#df4a35 45%,#a62c20);box-shadow:0 5px 5px -2px #0006}.house b{font:850 1.15rem Anybody,sans-serif}.house ol{margin:6px 0 0;padding-left:1.25em;font-weight:600;line-height:1.45}@media(max-width:820px){.house{display:none}}

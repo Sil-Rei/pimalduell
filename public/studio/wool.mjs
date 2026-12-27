@@ -1,7 +1,7 @@
 /* Material und Bausteine der Bühne. Alles besteht aus Wolle, Filz und Pappe:
    ein einziger Shader, ein Texturstapel, und Geometrie, die beim Aufbau zu wenigen großen Netzen verschmilzt. */
 import * as T from '../three.js';
-export const KNIT = 0, FELT = 1, KRAFT = 2, CROCHET = 3, YARN = 4, CORR = 5, PLAIN = 6, PAPER = 7;
+export const KNIT = 0, FELT = 1, KRAFT = 2, CROCHET = 3, YARN = 4, CORR = 5, PLAIN = 6, PAPER = 7, FOIL = 8;
 export const TAU = Math.PI * 2, { sin, cos, abs, max, min, sqrt, PI, floor } = Math;
 export const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, mix = (a, b, k) => a + (b - a) * k;
 export const smooth = (a, b, v) => { const k = clamp((v - a) / (b - a)); return k * k * (3 - 2 * k); };
@@ -33,7 +33,7 @@ function legs(u, v) {
   return best;
 }
 export function makeWool(anisotropy = 4) {
-  const fuzz = noiseField(5, 2600, 26), fibre = noiseField(9, 900, 44, r => (r() - .5) * .5), at = (f, u, v) => f[(floor(v * N) & 255) * N + (floor(u * N) & 255)], fr = v => v - floor(v);
+  const fuzz = noiseField(5, 2600, 26), fibre = noiseField(9, 900, 44, r => (r() - .5) * .5), at = (f, u, v) => f[(floor(v * N) & 255) * N + (floor(u * N) & 255)], fr = v => v - floor(v), q = dice(31), crease = Array.from({ length: 78 }, q);
   const layers = [
     layer((u, v) => legs(fr(u * 4), fr(v * 4)) * .94 + at(fuzz, u, v) * .06, h => .5 + .56 * Math.pow(h, .62)),
     layer((u, v) => at(fuzz, u, v), h => .84 + .2 * h),
@@ -43,6 +43,8 @@ export function makeWool(anisotropy = 4) {
     layer((u, v) => { const wave = .5 + .36 * sin(u * TAU * 5), d = abs(fr(v) - wave); return max(smooth(.13, .04, d), smooth(.1, .03, min(v, 1 - v))); }, h => .42 + .62 * h),
     layer(() => 1, () => 1),
     layer((u, v) => at(fuzz, u * 1, v) * .4 + .3, h => .93 + .1 * h),
+    // Zerknitterte Alufolie: lauter flache Facetten
+    layer((u, v) => { let a = 9, b = 9, n = 0; for (let i = 0; i < 26; i++) { let x = abs(u - crease[i * 3]), y = abs(v - crease[i * 3 + 1]); x = min(x, 1 - x); y = min(y, 1 - y); const d = x * x + y * y; if (d < a) { b = a; a = d; n = i; } else if (d < b) b = d; } return clamp(.5 + (sqrt(b) - sqrt(a)) * 1.6 * (crease[n * 3 + 2] - .3)); }, h => .86 + .14 * h),
   ];
   const data = new Uint8Array(N * N * 4 * layers.length);
   layers.forEach(({ h, tone }, l) => {
@@ -58,14 +60,21 @@ export function makeWool(anisotropy = 4) {
 export const BONES = 20;
 /* Gemeinsame Lichtwerte: Ein Objekt für alle Materialien, also ein Wert pro Bild. */
 export const light = {
-  uTime: { value: 0 }, uKeyDir: { value: new T.Vector3(-.42, .78, .62).normalize() }, uKey: { value: new T.Vector3(1.02, .93, .8) }, uSky: { value: new T.Vector3(.5, .56, .72) }, uGround: { value: new T.Vector3(.36, .27, .25) },
+  uTime: { value: 0 }, uKeyDir: { value: new T.Vector3(-.42, .78, .62).normalize() }, uKey: { value: new T.Vector3(.98, .84, .64) }, uSky: { value: new T.Vector3(.13, .15, .26) }, uGround: { value: new T.Vector3(.12, .07, .07) },
   uSpot: { value: new T.Vector3(.35, .35, .35) }, uSpotX: { value: new T.Vector3(-4.3, 0, 4.3) }, uBack: { value: new T.Vector3(.2, .3, .5) }, uHouse: { value: 1 }, uFog: { value: new T.Vector3(.05, .09, .18) }, uFlash: { value: new T.Vector2(0, 0) }, uChase: { value: 1 },
+  // Gegenlicht von hinten links und rechts, vier fahrende Scheinwerfer, Discokugel
+  uDirA: { value: new T.Vector3(-.66, .4, -.62).normalize() }, uDirB: { value: new T.Vector3(.66, .4, -.62).normalize() }, uRimA: { value: new T.Vector3(1.1, .36, .16) }, uRimB: { value: new T.Vector3(.14, .48, 1.15) },
+  uBeamP: { value: [0, 1, 2, 3].map(() => new T.Vector3(0, 10, 0)) }, uBeamD: { value: [0, 1, 2, 3].map(() => new T.Vector3(0, -1, 0)) }, uBeamC: { value: [0, 1, 2, 3].map(() => new T.Vector3()) }, uDisco: { value: 0 }, uBall: { value: new T.Vector3(-6.3, 8, -3.2) },
+  uFlip: { value: 1 }, uMirror: { value: null }, uView: { value: new T.Vector2(1, 1) }, uShine: { value: 1 }, uDrape: { value: new T.Vector3(.5, .03, .03) }, uFloorA: { value: null }, uFloorB: { value: null }, uWipe: { value: new T.Vector3(99, -1, 0) },
   uWool: { value: null }, uShadow: { value: null }, uShadowM: { value: new T.Matrix4() },
 };
 const VERT = /* glsl */`
 attribute vec4 a_tone; attribute vec4 a_skin; attribute float a_w;
 varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying vec4 vTone; flat varying float vLayer; flat varying float vSlot;
-uniform float uTime;
+uniform float uTime,uFlip;
+#ifdef FUR
+uniform float uShell;
+#endif
 #ifdef RIG
 uniform mat4 bones[${BONES}];
 #endif
@@ -80,33 +89,61 @@ void main(){
  mat4 m=bones[int(a_skin.x+.5)]; if(a_w>.001)m=m*(1.-a_w)+bones[int(a_skin.y+.5)]*a_w;
  p=(m*vec4(p,1.)).xyz; n=mat3(m)*n;
 #endif
+ #ifdef USE_INSTANCING
+ p=(instanceMatrix*vec4(p,1.)).xyz; n=mat3(instanceMatrix)*n;
+ #ifdef USE_INSTANCING_COLOR
+ vTone.rgb*=sqrt(instanceColor.rgb);
+ #endif
+ #endif
  vec4 w=modelMatrix*vec4(p,1.); n=mat3(modelMatrix)*n;
 #endif
- vW=w.xyz; vN=n; gl_Position=projectionMatrix*viewMatrix*w;
+#ifdef FUR
+ w.xyz+=normalize(n)*uShell*.042; w.y-=uShell*uShell*.012;
+#endif
+ vW=w.xyz; vN=n; w.y*=uFlip; gl_Position=projectionMatrix*viewMatrix*w;
+#ifdef FUR
+ if(a_skin.x>8.5&&a_skin.x<17.5&&abs(a_skin.x-13.5)>1.)gl_Position=vec4(2.,2.,2.,1.);
+#endif
 }`;
 const FRAG = /* glsl */`
 uniform sampler2DArray uWool; uniform highp sampler2DShadow uShadow; uniform mat4 uShadowM;
-uniform vec3 uKeyDir,uKey,uSky,uGround,uSpot,uSpotX,uBack,uFog; uniform vec2 uFlash; uniform float uTime,uHouse,uChase;
+uniform vec3 uKeyDir,uKey,uSky,uGround,uSpot,uSpotX,uBack,uFog,uDirA,uDirB,uRimA,uRimB,uBall,uDrape; uniform vec3 uBeamP[4],uBeamD[4],uBeamC[4]; uniform vec2 uFlash; uniform float uTime,uHouse,uChase,uDisco;
 #ifdef PRINT
 uniform sampler2D uMap;
 #endif
 #ifdef CROWD
 uniform sampler2D uSigns;
 #endif
+#ifdef GLOSS
+uniform sampler2D uMirror,uFloorA,uFloorB; uniform vec2 uView; uniform vec3 uWipe; uniform float uShine;
+#endif
 varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying vec4 vTone; flat varying float vLayer; flat varying float vSlot;
-const float RELIEF[8]=float[8](.024,.004,.0032,.028,.02,.016,0.,.002);
-const float FUZZ[8]=float[8](.62,.5,.1,.5,.7,.06,0.,.12);
+#ifdef FUR
+uniform float uShell;
+#endif
+const float RELIEF[9]=float[9](.024,.004,.0032,.028,.02,.016,0.,.002,.03);
+const float FUZZ[9]=float[9](.62,.5,.1,.5,.7,.06,0.,.12,0.);
+/* Was sich in Folie und Lack spiegelt: Deckenlampen, links warmes, rechts kaltes Licht. */
+vec3 studio(vec3 r){ float up=smoothstep(-.25,.6,r.y); vec3 c=mix(uGround*.35,uBack*.9+uSky*.5,up);
+ c+=vec3(1.7,1.4,.95)*smoothstep(.55,.95,sin(r.x*11.+r.y*3.)*sin(r.z*9.+1.))*up*1.5; c+=uRimA*smoothstep(.35,.95,-r.x)*.55+uRimB*smoothstep(.35,.95,r.x)*.55; return c; }
 void main(){
  int L=int(vLayer+.5); vec4 t=texture(uWool,vec3(vUv,vLayer)); vec3 N=normalize(vN),V=normalize(cameraPosition-vW);
  if(!gl_FrontFacing)N=-N;
+ float cover=1.;
+#ifdef FUR
+ if(L!=0&&L!=4)discard; { vec2 q=vUv*17.+(texture(uWool,vec3(vUv*.8,1.)).gb-.5)*uShell*7.,ci=floor(q); float hr=fract(sin(dot(ci,vec2(12.9898,78.233)))*43758.5453); vec2 f=fract(q)-.5; float left=hr-uShell; if(hr<.3||left<0.)discard; cover=smoothstep(.5,.2,length(f)/(.3+left*.9))*.8; if(cover<.1)discard; }
+#endif
  vec3 alb=vTone.rgb;
+#ifdef GLOSS
+ float edge=0.; if(vSlot==251.){ vec2 fu=vec2(vW.x,-vW.z)/18.5+.5; float wob=.25*sin(vW.x*3.)+.18*sin(vW.x*7.+vW.z*5.); float k1=uWipe.x-vW.z+wob,k2=uWipe.y-length(vW.xz-vec2(0.,-.75))+wob; float k=max(k1,k2); alb=mix(texture2D(uFloorA,fu).rgb,texture2D(uFloorB,fu).rgb,smoothstep(-.05,.05,k)); edge=exp(-abs(k)*5.)*uWipe.z; }
+#endif
 #ifdef PRINT
  vec4 ink=texture2D(uMap,vUv); if(ink.a<.35)discard; alb=ink.rgb;
 #endif
 #ifdef CROWD
- if(L==8){alb=texture2D(uSigns,vUv).rgb;L=6;t=vec4(.893);}
+ if(L==15){alb=texture2D(uSigns,vUv).rgb;L=6;t=vec4(.893);}
 #endif
- alb*=alb; if(vSlot==250.)alb*=uBack;
+ alb*=alb; if(vSlot==250.)alb*=uBack; if(vSlot==252.)alb=mix(alb,uDrape,step(alb.g*3.,alb.r));
  float glow=vTone.a;
 #ifndef PRINT
  alb*=t.r*1.12;
@@ -117,35 +154,49 @@ void main(){
  }
 #endif
 #endif
- float nl=dot(N,uKeyDir),d=clamp((nl+.3)/1.3,0.,1.),sh=1.;
+#ifdef FUR
+ alb*=1.1+uShell*.9;
+#endif
+ float nl=dot(N,uKeyDir),d=clamp((nl+.22)/1.22,0.,1.),sh=1.;
 #ifdef SHADOW
  vec4 sp=uShadowM*vec4(vW+normalize(vN)*.05,1.);
  if(sp.x>.01&&sp.x<.99&&sp.y>.01&&sp.y<.99&&sp.z<1.){ vec2 e=vec2(1.3/1024.,0.); float z=sp.z-.0016;
   sh=(texture(uShadow,vec3(sp.xy+e.xx*.8,z))+texture(uShadow,vec3(sp.xy-e.xx*.8,z)))*.5; }
 #endif
- float ground=.62+.38*smoothstep(-.1,1.1,vW.y); 
- vec3 h=mix(uGround,uSky,N.y*.5+.5)*ground;
- vec3 from=abs(vec3(vW.x)-uSpotX-vec3(vW.z*-.05)); vec3 pool=smoothstep(vec3(2.7),vec3(.7),from)*uSpot*smoothstep(-4.2,-1.4,vW.z);
- float beam=dot(pool,vec3(1.)); 
- float off=smoothstep(7.6,12.,length(vW.xz)); vec3 lit=h*uHouse*(1.-.2*off)+uKey*d*(sh*.78+.22*uHouse)*mix(.6+.32*uHouse,1.,min(1.,beam))*(1.-.3*off)+vec3(1.1,.98,.76)*beam*d*sh*.62;
+ // Die Bühne steht im Licht, der Saal liegt im Halbdunkel
+ float stage=smoothstep(10.6,7.2,length(vW.xz-vec2(0.,.6))),low=.5+.5*smoothstep(-.35,1.3,vW.y);
+ vec3 h=mix(uGround,uSky,N.y*.5+.5)*low;
+ vec3 from=abs(vec3(vW.x)-uSpotX-vec3(vW.z*-.05)); vec3 pool=smoothstep(vec3(2.5),vec3(.9),from)*uSpot*smoothstep(-4.2,-1.4,vW.z);
+ float beam=dot(pool,vec3(1.));
+ vec3 lit=h*uHouse*mix(1.1,1.,stage)+uKey*d*mix(.2*uHouse,sh*(.42+.2*uHouse),stage)+vec3(.74,.62,.45)*beam*d*sh+vec3(.44,.385,.33)*stage*uHouse*(.25+.75*clamp(dot(N,vec3(.06,.2,.978)),0.,1.))+vec3(.34,.29,.27)*uHouse*(1.-stage)*(.2+.8*clamp(dot(N,normalize(vec3(-vW.x,3.,4.-vW.z))),0.,1.))*smoothstep(26.,13.,length(vW.xz));
+ float a=clamp(dot(N,uDirA)*.85+.15,0.,1.),b=clamp(dot(N,uDirB)*.85+.15,0.,1.); vec3 kick=(uRimA*a*a+uRimB*b*b);
+ lit+=kick*.62;
+ for(int i=0;i<4;i++){ vec3 q=vW-uBeamP[i]; float along=dot(q,uBeamD[i]),r=sqrt(max(0.,dot(q,q)-along*along)); lit+=uBeamC[i]*smoothstep(1.,.62,r/(along*.105+.12))*max(.2,-dot(N,uBeamD[i])); }
+ if(uDisco>.01){ vec3 q=vW-uBall; q/=length(q); float w=uTime*.22; q.xz=mat2(cos(w),sin(w),-sin(w),cos(w))*q.xz; vec2 g=vec2(atan(q.z,q.x)*7.,asin(q.y)*8.5),c=floor(g); g=fract(g)-.5; float k=fract(sin(dot(c,vec2(12.99,78.23)))*43758.5); lit+=mix(vec3(1.,.82,.5),vec3(.6,.85,1.),k)*smoothstep(.05,.012,dot(g,g))*step(.35,k)*uDisco; }
  lit+=vec3(1.,.36,.22)*uFlash.x*smoothstep(3.4,.4,from.x)*.8+vec3(.25,.6,1.)*uFlash.y*smoothstep(3.4,.4,from.z)*.8;
- vec3 col=alb*lit;
- float rim=pow(1.-max(dot(N,V),0.),2.6)*FUZZ[L];
- col+=(alb*.75+.05)*rim*(uSky*1.05+uKey*max(0.,nl)*.55)*uHouse;
- if(L==6){ vec3 H=normalize(uKeyDir+V); col+=vec3(.55)*pow(max(dot(N,H),0.),48.); }
+ vec3 col=alb*lit; float nv=max(dot(N,V),0.);
+ float rim=pow(1.-nv,2.6)*FUZZ[L];
+ col+=(alb*.75+.05)*rim*(uSky*.9*uHouse+uKey*max(0.,nl)*.4*stage+kick*2.1);
+ if(L==6){ vec3 H=normalize(uKeyDir+V); col+=vec3(.7)*pow(max(dot(N,H),0.),48.)+studio(reflect(-V,N))*(.05+.5*pow(1.-nv,4.)); }
+ if(L==8){ col=alb*(studio(reflect(-V,N))*1.25+lit*.28); }
+#ifdef GLOSS
+ { vec2 s=gl_FragCoord.xy/uView,j=N.xz*.022; float soft=.0022+.004*smoothstep(3.,14.,length(cameraPosition-vW)); vec3 m=texture2D(uMirror,s+j).rgb*.4+texture2D(uMirror,s+j+vec2(soft,-soft)).rgb*.2+texture2D(uMirror,s+j-vec2(soft,soft)).rgb*.2+texture2D(uMirror,s+j+vec2(0.,-3.*soft)).rgb*.2; m*=m; float F=(.16+.6*pow(1.-nv,3.))*uShine; col=col*(1.-F*.75)+m*F+vec3(1.6,1.,.35)*edge; }
+#endif
  if(vSlot>200.&&vSlot<250.){ float k=.5+.5*sin(uTime*5.-vSlot*1.257); glow*=mix(.92,.34+.66*k*k,uChase); }
- if(vSlot>200.&&vSlot<250.)col=mix(alb*.5,alb*1.7+vec3(.22,.13,.03),glow); else col=mix(col,alb*1.12,glow);
- float far=length(cameraPosition-vW); col=mix(col,uFog,smoothstep(20.,62.,far)*.7*(1.-glow));
- vec3 over=max(col-.7,0.); col=min(col,.7)+over/(1.+over*2.6);
- gl_FragColor=vec4(sqrt(col),1.);
+ if(vSlot>200.&&vSlot<250.)col=mix(alb*.4,alb*1.15+vec3(.35,.17,.03),glow); else col=mix(col,alb*.95,glow);
+ float far=length(cameraPosition-vW); col=mix(col,uFog,smoothstep(17.,52.,far)*.62*(1.-glow));
+ col*=.92; col=col*(2.51*col+.03)/(col*(2.43*col+.59)+.14);
+ gl_FragColor=vec4(sqrt(clamp(col,0.,1.)),cover);
 }`;
+/* Flaum: hauchdünne Schalen über der Oberfläche, auf denen nur einzelne Fasern stehen bleiben */
+export function fur(mesh, bones, shells = 5) { const list = []; for (let i = 1; i <= shells; i++) { const m = new T.Mesh(mesh.geometry, wool({ rig: bones, extra: { uShell: { value: i / shells * .92 } } })); m.material.defines.FUR = 1; m.material.alphaToCoverage = true; m.frustumCulled = false; m.renderOrder = 2; mesh.add(m); list.push(m); } return { show(v) { for (const m of list) { m.visible = v; m.geometry = mesh.geometry; } } }; }
 /* rig: Knochen-Array, map: Leinwand statt Farbe, crowd: Zusatzcode fürs Publikum */
-export function wool({ rig = null, map = null, crowd = '', shadow = true, flat = false, extra = {}, side } = {}) {
-  const defines = {}; if (rig) defines.RIG = 1; if (map) defines.PRINT = 1; if (crowd) defines.CROWD = 1; if (shadow) defines.SHADOW = 1; if (flat) defines.FLAT = 1;
+export function wool({ rig = null, map = null, crowd = '', shadow = true, flat = false, gloss = false, extra = {}, side } = {}) {
+  const defines = {}; if (rig) defines.RIG = 1; if (map) defines.PRINT = 1; if (crowd) defines.CROWD = 1; if (shadow) defines.SHADOW = 1; if (flat) defines.FLAT = 1; if (gloss) defines.GLOSS = 1;
   const m = new T.ShaderMaterial({ defines, uniforms: { ...light, ...(rig ? { bones: { value: rig } } : {}), ...(map ? { uMap: { value: map } } : {}), ...extra }, vertexShader: VERT.replace('//CROWD', crowd), fragmentShader: FRAG });
   if (side) m.side = side; return m;
 }
-export const caster = rig => new T.ShaderMaterial({ defines: rig ? { RIG: 1 } : {}, uniforms: { uTime: light.uTime, ...(rig ? { bones: { value: rig } } : {}) }, vertexShader: VERT, fragmentShader: 'void main(){gl_FragColor=vec4(1.);}', side: 2 });
+export const caster = rig => new T.ShaderMaterial({ defines: rig ? { RIG: 1 } : {}, uniforms: { uTime: light.uTime, uFlip: { value: 1 }, ...(rig ? { bones: { value: rig } } : {}) }, vertexShader: VERT, fragmentShader: 'void main(){gl_FragColor=vec4(1.);}', side: 2 });
 
 // ---------- Bastelkasten ----------
 const rgb = c => typeof c === 'number' ? [c >> 16 & 255, c >> 8 & 255, c & 255] : [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
@@ -153,6 +204,8 @@ export const hexOf = c => typeof c === 'number' ? c : parseInt(c.slice(1), 16);
 export const tint = (c, k) => { const v = rgb(c).map(x => k < 0 ? x * (1 + k) : x + (255 - x) * k); return (v[0] << 16) + (v[1] << 8) + (v[2] | 0) | 0; };
 const helper = new T.Object3D(), vec = new T.Vector3(), nor = new T.Vector3();
 export class Kit {
+  static detail = 1;   // unter 1 werden runde Formen gröber gebaut
+  static n(v, least = 5) { return Kit.detail === 1 ? v : max(least, Math.round(v * Kit.detail)); }
   constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.s = []; this.w = []; this.i = []; this.stack = [new T.Matrix4()]; this.defaults = {}; }
   /* Alles, was in fn gebaut wird, sitzt relativ zu dieser Stelle. */
   group({ at = [0, 0, 0], rot = [0, 0, 0], scale = 1, ...defaults }, fn) {
@@ -190,25 +243,28 @@ export class Kit {
   }
   /* st ist die Kantenlänge eines Musterstücks (vier Maschen) in Bühneneinheiten. */
   ball(rx, ry = rx, rz = rx, { seg = 20, st = .36, mat = KNIT, from = 0, to = 1, power = 1, ...o } = {}) {
+    seg = Kit.n(seg, 6);
     const f = (u, v) => { const a = u * TAU, b = PI * mix(from, to, v), s = Math.pow(sin(b), power); return [-cos(a) * s * rx, -cos(b) * ry, sin(a) * s * rz]; };
     return this.patch(seg, max(4, Math.round(seg * .62 * (to - from))), f, { closed: true, mat, tiles: [max(1, Math.round(PI * (rx + rz) / st)), PI * (ry + (rx + rz) / 2) / 2 * (to - from) / st], ...o });
   }
   lathe(profile, { seg = 24, st = .36, mat = KNIT, squash = 1, ...o } = {}) {
+    seg = Kit.n(seg, 7);
     const run = [0]; let big = 0; profile.forEach((p, i) => { if (i) run.push(run[i - 1] + Math.hypot(p[0] - profile[i - 1][0], p[1] - profile[i - 1][1])); big = max(big, p[0]); });
     const n = profile.length - 1, total = run[n], f = (u, v) => { const k = Math.round(v * n), a = u * TAU; return [-cos(a) * profile[k][0], profile[k][1], sin(a) * profile[k][0] * squash]; }, first = this.u.length;
     this.patch(seg, n, f, { closed: true, mat, tiles: [max(1, Math.round(TAU * big / st)), total / st], ...o });
     for (let k = first, i = 0; k < this.u.length; k += 2, i++) this.u[k + 1] = run[floor(i / (seg + 1))] / st; return this;
   }
   /* Glatte Hülle durch wenige Stützpunkte */
-  hull(points, o = {}) { const n = o.steps || 14, P = points, out = []; for (let k = 0; k <= n; k++) { const x = k / n * (P.length - 1), i = min(P.length - 2, floor(x)), t = x - i, a = P[max(0, i - 1)], b = P[i], c = P[i + 1], d = P[min(P.length - 1, i + 2)], s = j => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3); out.push([max(0, s(0)), s(1)]); } return this.lathe(out, o); }
+  hull(points, o = {}) { const n = Kit.n(o.steps || 14, 6), P = points, out = []; for (let k = 0; k <= n; k++) { const x = k / n * (P.length - 1), i = min(P.length - 2, floor(x)), t = x - i, a = P[max(0, i - 1)], b = P[i], c = P[i + 1], d = P[min(P.length - 1, i + 2)], s = j => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3); out.push([max(0, s(0)), s(1)]); } return this.lathe(out, o); }
   cyl(r0, r1, h, { cap = true, seg = 24, bevel = .03, ...o } = {}) { const b = min(bevel, h / 3), p = [[r0 - b, -h / 2], [r0, -h / 2 + b], [r1, h / 2 - b], [r1 - b, h / 2]]; if (cap) { p.unshift([0, -h / 2]); p.push([0, h / 2]); } return this.lathe(p, { seg, ...o }); }
   tube(points, r, { seg = 8, steps = 24, st = .3, mat = YARN, caps = true, loop = false, ...o } = {}) {
+    seg = Kit.n(seg, 5); steps = steps > 3 ? Kit.n(steps, 4) : steps;
     const curve = new T.CatmullRomCurve3(points.map(p => new T.Vector3(...p)), loop), length = curve.getLength(), frames = curve.computeFrenetFrames(steps, loop), spots = curve.getPoints(steps), size = typeof r === 'function' ? r : () => r;
     const f = (u, v) => { const k = Math.round(v * steps), a = -u * TAU, s = size(k / steps), c = spots[k], A = frames.normals[k], B = frames.binormals[k]; return [c.x + (A.x * cos(a) + B.x * sin(a)) * s, c.y + (A.y * cos(a) + B.y * sin(a)) * s, c.z + (A.z * cos(a) + B.z * sin(a)) * s]; };
     this.patch(seg, steps, f, { closed: true, inside: true, mat, tiles: [max(1, Math.round(TAU * size(.5) / st)), length / st], ...o });
     if (caps && !loop) for (const k of [0, steps]) this.ball(size(k / steps), size(k / steps), size(k / steps), { seg: max(6, seg), st, mat, ...o, at: spots[k].toArray() }); return this;
   }
-  ring(R, r, o = {}) { const { seg = 8, steps = 40, st = .3, mat = YARN, ...rest } = o; return this.patch(steps, seg, (u, v) => { const a = u * TAU, b = v * TAU; return [cos(a) * (R + cos(b) * r), sin(b) * r, sin(a) * (R + cos(b) * r)]; }, { inside: true, mat, tiles: [Math.round(TAU * R / st), max(1, Math.round(TAU * r / st))], closed: true, ...rest }); }
+  ring(R, r, o = {}) { let { seg = 8, steps = 40, st = .3, mat = YARN, ...rest } = o; seg = Kit.n(seg, 5); steps = Kit.n(steps, 9); return this.patch(steps, seg, (u, v) => { const a = u * TAU, b = v * TAU; return [cos(a) * (R + cos(b) * r), sin(b) * r, sin(a) * (R + cos(b) * r)]; }, { inside: true, mat, tiles: [Math.round(TAU * R / st), max(1, Math.round(TAU * r / st))], closed: true, ...rest }); }
   /* Pappkarton: sechs Seiten mit runder Kante */
   box(w, h, d, { bevel = .03, st = .6, mat = KRAFT, ...o } = {}) {
     const H = [w / 2, h / 2, d / 2], b = min(bevel, ...H), v = [], n = [], uv = [], q = [], id = {}, axes = [[0, 1, 2], [1, 2, 0], [2, 0, 1]];
