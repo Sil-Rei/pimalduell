@@ -90,18 +90,56 @@ const catalogue = {
   ]
 };
 const labels={germany:'Deutschland',europe:'Europa',world:'Welt'};
-const questions=Object.entries(catalogue).flatMap(([region,places])=>places.map(([place,lat,lon],i)=>({
-  id:'geo-'+region+'-'+i,type:'map',category:'Geografie · '+labels[region],region,place,
-  prompt:'Wo liegt '+place+'?',answer:{lat,lon},unit:'km',
-  note:'Referenzpunkt: '+place+' · ungefähr '+Math.abs(lat).toFixed(2)+'° '+(lat>=0?'N':'S')+', '+Math.abs(lon).toFixed(2)+'° '+(lon>=0?'O':'W')+'.'
+const shapes=require('./geo-shapes.json'),extra=require('./geo-extra-questions');
+const TOPICS=[['serien','Serie'],['filme','Film'],['gaming','Gaming'],['stream','Streaming'],['sport','Sport'],['pop','Pop-Kultur']];
+const topicOf=themes=>TOPICS.find(([t])=>themes?.includes(t))?.[1]||'Ort';
+// In der Frage steht „der Bayerische Wald“, auf dem Schild „Bayerischer Wald“.
+const SIGNS={'Bayerische Wald':'Bayerischer Wald','Hohe Atlas':'Hoher Atlas','Dinarische Gebirge':'Dinarisches Gebirge','Skandinavische Gebirge':'Skandinavisches Gebirge','Kanarischen Inseln':'Kanarische Inseln','Großen Seen von Nordamerika':'Große Seen','französische Zentralmassiv':'Zentralmassiv','Gelbe Fluss':'Gelber Fluss','Inselgruppe der Kykladen':'Kykladen','Inselgruppe der Balearen':'Balearen','Inselkette von Hawaii':'Hawaii'};
+const label=place=>{const bare=place.replace(/^(?:der|die|das) /,'');return SIGNS[bare]||bare;};
+const places=Object.entries(catalogue).flatMap(([region,list])=>[...list,...extra[region]].map(([place,lat,lon,themes,prompt],i)=>({
+  id:'geo-'+region+'-'+i,type:'map',category:'Geografie · '+labels[region],region,place:label(place),topic:topicOf(themes),
+  themes:themes||(region==='germany'?['de','wissen']:['wissen']),prompt:prompt||'Wo liegt '+place+'?',answer:{lat,lon},unit:'km'
 })));
+/* ---------- Flächen und Linien ---------- */
 const radians=n=>n*Math.PI/180;
 function distance(a,b){
   const dLat=radians(b.lat-a.lat),dLon=radians(b.lon-a.lon);
   const h=Math.sin(dLat/2)**2+Math.cos(radians(a.lat))*Math.cos(radians(b.lat))*Math.sin(dLon/2)**2;
   return 6371.0088*2*Math.asin(Math.sqrt(Math.min(1,Math.max(0,h))));
 }
-const bounds={germany:[4,17,46,57],europe:[-33,43,32,73],world:[-180,180,-85,85]};
+// So nah am Fluss zählt als getroffen, sonst müsste man auf den Pixel genau klicken.
+const NEAR={germany:8,europe:20,world:60,america:40};
+/* Macht aus einem Verweis wie {lines:'nil'} die Form selbst: Linienzüge oder Ringe aus [Länge, Breite], dazu die halbe Breite in Kilometern. */
+const shapeOf=(ref,region)=>ref.lines?{closed:false,wide:NEAR[region],parts:shapes.lines[ref.lines]}:ref.ridge?{closed:false,wide:ref.wide,ridge:true,parts:[ref.ridge.map(([lat,lon])=>[lon,lat])]}:{closed:true,wide:0,parts:shapes.areas[ref.areas]||shapes.lands[ref.lands]||shapes.states[ref.states]};
+function inside(p,ring){let hit=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [x,y]=ring[i],[u,v]=ring[j];if(y>p.lat!==v>p.lat&&p.lon<(u-x)*(p.lat-y)/(v-y)+x)hit=!hit;}return hit;}
+/* Kürzester Weg vom Pin zum Ziel: {km, at}. at ist der getroffene Punkt. Bei Formen zählt die nächste Stelle, mittendrin sind es null Kilometer. */
+function measure(p,q){
+  const s=q.shape;if(!s)return {km:distance(p,q.answer),at:q.answer};
+  if(s.closed&&s.parts.some(r=>inside(p,r)))return {km:0,at:p};
+  const best={km:Infinity,at:null,a:null,b:null,t:0,w:1},step=(a,b,t)=>({lon:a[0]+(b[0]-a[0])*t,lat:a[1]+(b[1]-a[1])*t});
+  for(const part of s.parts)for(let i=0;i<Math.max(1,part.length-1);i++){
+    const a=part[i],b=part[i+1]||a,n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/.5));
+    for(let k=0;k<=n;k++){const at=step(a,b,k/n),km=distance(p,at);if(km<best.km)Object.assign(best,{km,at,a,b,t:k/n,w:1/n});}
+  }
+  // Zwischen den Stützpunkten nachschärfen, auf beiden angrenzenden Stücken reicht hier das getroffene.
+  for(let w=best.w/2;w>1e-5;w/=2)for(const t of [best.t-w,best.t+w])if(t>=0&&t<=1){const at=step(best.a,best.b,t),km=distance(p,at);if(km<best.km)Object.assign(best,{km,at,t});}
+  if(!s.wide)return {km:best.km,at:best.at};
+  if(best.km<=s.wide)return {km:0,at:p};
+  const k=s.wide/best.km;return {km:best.km-s.wide,at:{lat:best.at.lat+(p.lat-best.at.lat)*k,lon:best.at.lon+(p.lon-best.at.lon)*k}};
+}
+/* Ein Punkt für die Beschriftung: bei Linien die Mitte, bei Flächen eine Stelle im größten Ring. */
+function anchor(s){
+  const size=r=>{const x=r.map(p=>p[0]),y=r.map(p=>p[1]);return (Math.max(...x)-Math.min(...x))*(Math.max(...y)-Math.min(...y));};
+  if(!s.closed){const r=[...s.parts].sort((a,b)=>b.length-a.length)[0],[lon,lat]=r[r.length>>1];return {lat,lon};}
+  const r=[...s.parts].sort((a,b)=>size(b)-size(a))[0],ys=r.map(p=>p[1]),lo=Math.min(...ys),hi=Math.max(...ys);let best=null,wide=-1;
+  // Breiteste Stelle auf einer von neun waagerechten Linien
+  for(let k=1;k<10;k++){const lat=lo+(hi-lo)*k/10+1e-7,xs=[];for(let i=0,j=r.length-1;i<r.length;j=i++)if(r[i][1]>lat!==r[j][1]>lat)xs.push((r[j][0]-r[i][0])*(lat-r[i][1])/(r[j][1]-r[i][1])+r[i][0]);xs.sort((a,b)=>a-b);for(let i=0;i+1<xs.length;i+=2)if((xs[i+1]-xs[i])*(1-Math.abs(k-5)/9)>wide){wide=(xs[i+1]-xs[i])*(1-Math.abs(k-5)/9);best={lat,lon:(xs[i]+xs[i+1])/2};}}
+  return best||{lat:r[0][1],lon:r[0][0]};
+}
+const shaped=q=>{if(!q.shape)return q;const shape=shapeOf(q.shape,q.region);return {...q,shape,answer:anchor(shape)};};
+const atlas=require('./geo-atlas-questions').map(({key,lat,lon,...q})=>shaped({id:'atlas-'+q.region+'-'+key,type:'map',category:q.topic,themes:q.region==='germany'?['de','wissen']:['wissen'],unit:'km',...q,place:label(q.place),answer:{lat,lon}}));
+const questions=[...places,...atlas];
+const bounds={germany:[4,17,46,57],europe:[-33,43,32,73],world:[-180,180,-85,85],america:[-179,-50,14,75]};
 const validGuess=(p,region)=>{const box=bounds[region];return Boolean(box&&p&&typeof p==='object'&&!Array.isArray(p)&&Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&p.lon>=box[0]&&p.lon<=box[1]&&p.lat>=box[2]&&p.lat<=box[3])};
-const scale={germany:1200,europe:5000,world:20000};
-module.exports={questions,distance,validGuess,bounds,scale};
+const scale={germany:1200,europe:5000,world:20000,america:6000};
+module.exports={questions,distance,measure,shaped,shapes,validGuess,bounds,scale};

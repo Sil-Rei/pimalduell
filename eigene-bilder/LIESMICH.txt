@@ -1,0 +1,17 @@
+Eigene Bilder für „Was seh ich da?“
+
+Leg hier Bilder ab (jpg, png oder webp, höchstens 8 MB). Sie sind beim nächsten
+Spielstart automatisch dabei, der Server muss dafür nicht neu starten.
+
+Der Dateiname ist die Lösung:
+  Angela Merkel.jpg
+
+Mehrere richtige Antworten mit Semikolon trennen, die erste wird angezeigt:
+  Angela Merkel; Merkel.jpg
+
+Ein Unterordner wird als Hinweis angezeigt, hier „Gesucht: Politiker“:
+  Politiker/Angela Merkel; Merkel.jpg
+
+Groß- und Kleinschreibung und kleine Tippfehler sind bei der Antwort egal.
+Bis zur Hälfte der Bilder einer Runde kommt aus diesem Ordner.
+Git ignoriert die Bilder hier, sie landen also nicht im öffentlichen Repo.

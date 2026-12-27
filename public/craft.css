@@ -1,0 +1,20 @@
+#set{position:fixed;inset:0;z-index:-1;width:100%;height:100%}
+#slate,#showmaster,#crowdStrip{display:none}
+.demo #app,.demo #mixerOpen,.onset .brand{display:none}
+.demo #showmaster,.demo #crowdStrip{display:block;position:fixed;bottom:5%;left:5%;background:#34251eee;border:2px dashed #e2c6aa;padding:12px;border-radius:12px;max-width:40vw}
+.demo #crowdStrip{left:auto;right:4%}
+.onset .landing{display:flex;align-items:end;justify-content:center}
+.door{width:min(390px,100%);padding:16px 21px}
+.door .pitch{display:none}
+#preview{display:block;margin:10px auto 0;font-weight:750;color:#385544}
+:root{--cloth:repeating-linear-gradient(52deg,#4226090b 0 1px,transparent 1px 4px),repeating-linear-gradient(-52deg,#fff3 0 1px,transparent 1px 4px)}
+.card,.veto-paper,.mixer,.call{background-color:var(--paper);background-image:var(--cloth);border:4px solid #d5aa80;outline:1.6px dashed #ae7957;outline-offset:-9px;border-radius:22px;box-shadow:0 3px #ab744a,0 6px #754a35,0 9px #462b1f,0 16px 24px #29180c55}
+.go,.chip span,.game,.who li,.bug>div,.sub,.controls button,.sort-item{background-image:var(--cloth);border-radius:12px}
+.go{outline:1px dashed #fff9;outline-offset:-5px}
+.controls button,.sub,.bug-mid{background-color:#39281ff2}
+.line input,.answer-field{background-color:#fffbf1}
+.card.door:before,.announce:before{content:"";position:absolute;top:-7px;left:-18px;width:78px;height:24px;transform:rotate(-30deg);background:radial-gradient(#ffeacf 1px,transparent 2px) 0 0/9px 9px,#be633e}
+.card{margin-bottom:5px}
+@media(min-width:950px) and (max-height:850px){.lobby{zoom:.88}.door{zoom:.9}}
+
+.bug-mid{color:#fff3dc}.bug-mid small{color:inherit}.go.plain{box-shadow:inset 0 -4px #caa788}.game small{color:inherit}

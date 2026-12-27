@@ -1,12 +1,12 @@
 # Pi mal Duell
 
-Browserbasierte 1v1-Gameshow zum Selfhosting: 502 Schätzfragen, 223 Kartenorte und 423 Sortierkombinationen. Keine npm-Abhängigkeiten. Die Spielmechanik läuft vollständig lokal.
+Browserbasierte 1v1-Gameshow zum Selfhosting: 13 Spiele mit 3.384 Fragen und Aufgaben. Keine npm-Abhängigkeiten. Die Spielmechanik läuft vollständig lokal.
 
 ## Studio ansehen
 
 Auf der Startseite öffnet **Studio ansehen** eine rund 34 Sekunden lange Vorschau mit Einflug, Tribünenfahrt, Studiowechsel und Tomatenwurf. Escape oder **Verlassen** beendet sie. Die Show ist auf Desktop-Browser mit WebGL 2 ausgelegt. Bei reduzierter Bewegung entfallen die schnellen Kameraschnitte. Ohne WebGL bleiben die Spielformulare verfügbar.
 
-Die Bühne in `public/stage.js` nutzt eine lokale Auswahl aus Three.js 0.188.0 mit Reflector. In `public/cast.js` entstehen die Gesichter, Kleidung und Bewegungen der 84 Studiogäste. Ihre Geometrien werden mehrfach verwendet. Die Uhr für die erste Frage erhält bei aktivierter Inszenierung 4,6 Sekunden Vorlauf, weitere Runden 1,05 Sekunden. Wer vor dem Gegner einloggt, kann während der Wartezeit einen kurzen Schwenk ins Publikum sehen.
+Die Bühne in `public/stage.js` nutzt eine lokale Auswahl aus Three.js 0.188.0 mit Reflector. In `public/cast.js` entstehen die Gesichter, Kleidung und Bewegungen der 84 Studiogäste. Ihre Geometrien werden mehrfach verwendet. Das Intro und die Spielansagen laufen vor dem Start der jeweiligen Frage. Wer vor dem Gegner einloggt, kann während der Wartezeit einen kurzen Schwenk ins Publikum sehen.
 
 ## Docker
 
@@ -29,46 +29,61 @@ node test-ui.js
 node test-audio.js
 node test-geo.js
 node test-sort.js
+node test-desk.js
 node server.js
 ```
 
 Lokal läuft der Server auf Port 8080, im Compose-Setup auf 18743. Änderbar über `PORT` bzw. das Port-Mapping.
 
-## Spielregeln
+## Die Spiele
 
-- 5, 10, 15 oder 20 Runden; 60 Sekunden für Schätzen und Karten, 35 Sekunden für Sortieren. Tipps werden fest eingeloggt, aber erst nach beiden Tipps oder Ablauf der Zeit angezeigt.
-- Der kleinere absolute Abstand bzw. die größere Zahl korrekt sortierter Paare gewinnt einen Punkt; bei Gleichstand bekommen beide einen Punkt. Wer die Zeit verpasst, verliert gegen einen gültigen Tipp. Zwei fehlende Tipps ergeben keine Punkte.
-- Nach der Auflösung geht es nach 18 Sekunden automatisch weiter; beide können früher bestätigen.
-- Revanchen verwenden andere Fragen, solange genug unverbrauchte Fragen für ein komplettes Duell verfügbar sind.
-- Der Server hält alle Spielstände im Arbeitsspeicher; ein Container-Neustart beendet offene Räume. Ein Browser-Reload im selben Tab behält den Zugang zum Raum.
-- Die Fragen verwenden gerundete, fest definierte Referenzwerte, historische Werte und explizite Rechenmodelle. Bei biologischen Größen und Entfernungen ist der angezeigte Richtwert keine exakte universelle Zahl.
-- Im reinen Schätzmodus sind etwa 70 Prozent der Fragen physische Größen, Gewichte und Volumina; ca. 20 Prozent Geschwindigkeiten und 10 Prozent sonstige Schätzungen. Bei fünf Schätzrunden sind es vier physische Fragen und eine Geschwindigkeit. Kuriose Guinness- und individuelle Rekordfragen sind im aktiven Pool deaktiviert.
-- Die Auflösung zählt den richtigen Wert animiert hoch, zoomt in das Studio und zeigt dann den Abstand, den Rundensieg und die aktualisierten Punktestände. Publikum und Showmaster reagieren auf Tippqualität, verpasste Tipps, Volltreffer und das Matchresultat. Bei reduzierter Bewegung erfolgt die Auflösung ohne Animation.
-
-## Beispielbilder
-
-Jede aktive Frage besitzt ein kuratiertes Bildmotiv (Wikipedia-Artikel). Vier lokale Bildatlanten mit zusammen 144 KI-Illustrationsmotiven und eine eigene virtuelle Studiokulisse sind direkt im Container enthalten. Ein passendes Beispiel- bzw. Symbolbild erscheint sofort, ohne Internetzugriff. Wenn verfügbar, ersetzt ein frei lizenziertes Wikimedia-Foto die Illustration; Urheber und Lizenz stehen unter dem Foto. Die KI-Bilder sind ausdrücklich keine dokumentarischen Aufnahmen und geben kein exaktes Modell oder einen Maßstab wieder. Die NAS-Anfragen enthalten nur die Bildmotive, keine Spielernamen oder Raumcodes. Fotos werden im Arbeitsspeicher und im Docker-Volume `pictures` gecacht. Optional: `PMD_IMAGES=off` deaktiviert externe Bildabrufe; `WIKIMEDIA_USER_AGENT` kann für einen eigenen, aussagekräftigen Wikimedia-User-Agent einschließlich Kontakt gesetzt werden.
-
-## Sound und Publikum
-
-Nach dem ersten Klick spielt das Studio zwei lokal gespeicherte Instrumentalstücke. Vom Bläsersound der Eröffnung wechselt die Show beim Raten in einen pulsierenden Rhythmus. In den letzten zwölf Sekunden steigt das Tempo. Die Bühnenbeleuchtung reagiert auf den Bass. Bei Sprachaufnahmen sinkt die Musiklautstärke automatisch. Falls die Musikdateien fehlen, springt eine im Browser erzeugte Begleitung ein.
-
-Eigene Effekte begleiten Flug, Aufprall, Fallschirm, Studiowechsel, Buzzer, Tomatentreffer, Punkte und Finale. Die Vorschau unter „Studio ansehen“ zeigt die Lichtwechsel und spielt die Show in rund 34 Sekunden durch.
-
-In `public/media/stimmen/` liegen 46 deutsche ElevenLabs-Aufnahmen (Eleven v4). Jay moderiert als Max. Elf Publikumsstimmen reagieren auf den Spielverlauf. Die Clips werden lokal ausgeliefert. Im Spiel werden weder ein ElevenLabs-Schlüssel noch eine Verbindung zum Sprachdienst benötigt. Die Anmeldedaten für das Codex-Plugin gehören nicht in dieses Projekt.
-
-Im Lautsprechermenü lassen sich Effekte, Musik und Stimmen getrennt schalten. **Vorlesen** aktiviert zusätzlich die deutsche Browserstimme für Fragen und dynamische Kommentare. Die Option ist standardmäßig ausgeschaltet. Einstellungen werden pro Gerät gespeichert.
-
-Die mitgelieferten Effekte liegen unter `public/media/`. Der Endpunkt `/health` listet die verfügbaren WAV-Dateien unter `sounds`.
-
-| Datei | Ereignis |
+| Spiel | So geht es |
 |---|---|
-| `applause.wav` | Sehr guter Tipp und Finale |
-| `boo.wav` | Extrem falscher oder verpasster Tipp |
-| `gasp.wav` | Überraschende Auflösung |
-| `drumroll.wav` | Hochzähl-Animation |
+| Pi mal Daumen | 530 Schätzfragen. Die Einheit steht direkt am Eingabefeld, mitgetippte Einheiten werden umgerechnet. |
+| Was kostet der Spaß? | 64 Preise mit Foto und Beschreibung: Startpreise, Auktionen, Bauwerke, Ablösen. |
+| Zeitreise | 75 historische Bilder auf einem Zeitstrahl von 1820 bis heute einordnen. |
+| Wo liegt das denn? | 705 Ziele in Deutschland, Europa und der Welt per Pin finden: Städte, Flüsse, Gebirge, Landschaften, historische Orte und Ereignisse, Drehorte, Stadien. Bei Flüssen und Gebirgen zählt die nächste Stelle. |
+| Falsch geparkt | 262 Kennzeichen zuordnen: deutsche Städte und Kreise, Österreich, Schweiz, 56 Länder, US-Bundesstaaten, Kanada und Australien. |
+| Flagge zeigen | 195 Flaggen dem richtigen Land zuordnen. |
+| Augenmaß | 69 Proben ohne Wissen: Uhr blind stoppen, Maß zapfen, Winkel öffnen, Kreise angleichen, Tomaten zählen. |
+| Ordnung muss sein | 33 Themen in 707 Zusammenstellungen, fünf Karten, 35 Sekunden. |
+| Nenn mir was | 87 Themen, abwechselnd nennen. Wem in 16 Sekunden nichts einfällt, der verliert. |
+| Große Klappe | 76 Themen. Überbietet euch, wie viele Begriffe ihr schafft, bis einer „Zeig’s mir!“ sagt. Dann muss der andere liefern. |
+| Buzzer-Duell | 376 Fragen. Bei falscher Antwort geht die Frage an das andere Pult. |
+| Was seh ich da? | 154 Bilder, die langsam erkennbar werden: unscharf, verdeckt, verpixelt oder ganz nah dran. Wer falsch buzzert, ist bei diesem Bild raus. |
+| Wer lügt? | 84 Behauptungen mit je bis zu zehn Namen. Beide sagen verdeckt Stimmt oder Lügt. Alle Namen werden durchgespielt, wer öfter recht hat, gewinnt. |
 
-### Weitere Referenzwerte der neuen Fragen
+**Best of 5:** Jedes Spiel läuft, bis jemand drei Fragen gewonnen hat oder nicht mehr einzuholen ist. Dafür gibt es den Punkt. Ein Gleichstand zählt für niemanden. Steht es nach fünf Fragen gleich, folgt ein Stechen mit bis zu zwei Fragen, danach gibt es keinen Punkt. „Nenn mir was“, „Große Klappe“ und „Wer lügt?“ gehen über höchstens drei Runden, zwei gewinnen. Bei „Nenn mir was“ hat jeder einen Notizzettel, der nach jeder Runde leer ist.
+
+**Treffen auf der Karte beide** dieselbe Fläche oder denselben Fluss, gewinnt, wer schneller eingeloggt hat. Sonst gäbe es dort ständig Gleichstand.
+
+**Einspruch:** Stimmt an einer Frage oder Wertung etwas nicht, drückt einer auf „Einspruch“. Die Uhr steht, der andere hat 20 Sekunden. Stimmt er zu, wird die Runde annulliert, Punkte werden zurückgenommen und es kommt eine neue Frage. Lehnt er ab oder antwortet nicht, zählt alles wie gehabt. Jeder kann pro Runde einmal abgelehnt werden, danach ist Schluss.
+
+**Das ganze Duell** geht als Best of 3, 5, 7 oder 9 und endet, sobald die Führung nicht mehr einzuholen ist. Steht es am Ende gleich, entscheidet eine Schätzfrage im Stechen.
+
+**Tomaten** fliegen bei völlig absurden Antworten: Zahlen um mehr als das Zehnfache daneben, Jahre um ein Jahrhundert, Orte am anderen Ende der Karte. Die Grenzen stehen in `server.js` bei `isWild`.
+
+**Fremde Währungen** zeigen den Kurs in Euro an. Die Kurse sind Stand Dezember 2026 und stehen in `public/js/units.mjs`, die Ansagen dazu in `lines.mjs`.
+
+**Kategorien:** Allgemeinwissen, Deutschland, Pop-Kultur, Streaming, Serien, Filme, Gaming und Sport lassen sich in der Lobby an- und abwählen. Hat ein Spiel für die Auswahl zu wenig Fragen, ist es ausgegraut.
+
+In der Lobby stellt der Host außerdem Spiele, Länge (Best of 3 bis 9) und Wertung ein: immer ein Punkt, oder steigend (das dritte Spiel zählt drei Punkte). Alle Spielstände liegen im Arbeitsspeicher, ein Neustart des Servers beendet laufende Duelle.
+
+## Fotos
+
+Der Server lädt die Fotos beim Start eines Duells von Wikimedia Commons vor und legt sie in `cache/` ab (Docker: Volume `pictures`). Übertragen werden nur Bildtitel, keine Namen oder Raumcodes. Es werden nur frei lizenzierte Bilder gezeigt, mit Urheber und Lizenz darunter. Bei der Zeitreise erscheint der Nachweis erst nach der Auflösung, weil er oft das Jahr verrät. `PMD_IMAGES=off` schaltet Abrufe ab, dann gibt es bei Schätz- und Sortierfragen teils gekennzeichnete KI-Symbolbilder.
+
+## Lizenzen und Quellen
+
+- Stimmen: [Thorsten-Voice](https://github.com/thorstenMueller/Thorsten-Voice) und [Kerstin](https://github.com/rhasspy/dataset-voice-kerstin), beide CC0, gerendert mit Piper-Modellen über [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx)
+- 3D: [three.js](https://threejs.org), MIT. Schriften: Anybody und Schibsted Grotesk, SIL OFL 1.1. Lizenztexte liegen neben den Dateien.
+- Landkarte, Flüsse und Gebirge: [Natural Earth](https://www.naturalearthdata.com), gemeinfrei. Aufbereitet mit `tools/build-shapes.py`.
+- Flaggen: [flag-icons](https://github.com/lipis/flag-icons), MIT. Schrift auf den Kennzeichen: Barlow Condensed und Noto Sans, SIL OFL 1.1. Die Kennzeichen sind Nachzeichnungen mit ausgedachten Nummern, aufbereitet mit `tools/build-signs.py`.
+- Relief: NASA-Höhendaten, gemeinfrei, über [three-globe](https://github.com/vasturiano/three-globe).
+- Musik und Geräusche sind berechnet, es stecken keine fremden Aufnahmen darin. Moderator, Spieler und Publikum sind erfunden.
+
+Referenzwerte sind gerundet, historische Preise beziehen sich auf den genannten Zeitpunkt. Quellen für ausgewählte Fragen:
+
 
 - [San Diego Zoo – Tiersteckbriefe](https://animals.sandiegozoo.org/animals) (Gewicht, Größe, Geschwindigkeiten; z. B. Löwe, Tiger, Grauwolf, Tapir, Kasuar, Steinadler).
 - [Animal Diversity Web – Schimpanse](https://animaldiversity.org/accounts/Pan_troglodytes/) und [Orang-Utan](https://animaldiversity.org/accounts/Pongo/).
@@ -79,28 +94,6 @@ Die mitgelieferten Effekte liegen unter `public/media/`. Der Endpunkt `/health` 
 - [Boeing 787](https://www.boeing.com/Commercial/787), [737 MAX](https://www.boeing.com/commercial/737max.html) und [777](https://www.boeing.com/commercial/777).
 - [DB ICE 3neo](https://www.deutschebahn.com/de/Der-ICE-3neo-7032650), [JR Central – Tokaido Shinkansen](https://global.jr-central.co.jp/en/company/about_shinkansen/).
 - [Yamaha U-Serie](https://de.yamaha.com/de/musical-instruments/pianos/products/upright-pianos/u-series/specs.html), [Apple iPhone 15](https://support.apple.com/de-at/111831), [MacBook Air M3](https://support.apple.com/de-at/118551), [EZB Euro-Münzen](https://www.ecb.europa.eu/euro/coins/common/html/index.de.html).
-
-## Quellen für ausgewählte Referenzfragen
-
-## Duell-Arena und Kartenmodus
-
-Der Gastgeber wählt im Warteraum **Mix**, **Schätzen**, **Karten** oder **Sortieren**. Mix enthält etwa 50 % Schätz-, 25 % Karten- und 25 % Sortierrunden. Die 223 Kartenfragen verteilen sich über Deutschland, Europa und die Welt; der Server prüft die geographischen Koordinaten und berechnet die Luftlinie auf der Erdoberfläche (Haversine). Pins sind bis zur Auflösung geheim. Der kürzere Abstand gewinnt den Punkt. Die Karte funktioniert völlig offline, ohne Karten-API, Konto oder Schlüssel. Zoomen, Ziehen und Tastaturbedienung sind möglich. Stadtmittelpunkte und Landmarkenkoordinaten sind gerundete Referenzpunkte, keine amtlichen Vermessungsdaten.
-
-### Karten und Bedienung
-
-Die Spielkarte lädt [Ländergrenzen](https://github.com/topojson/world-atlas), [Flüsse](https://github.com/nvkelso/natural-earth-vector/tree/master/geojson) und [Schummerung](https://www.naturalearthdata.com/downloads/50m-raster-data/50m-shaded-relief/) von Natural Earth im Maßstab 1:50 Mio. aus den lokalen Spieldateien. Das Höhenrelief SR_50M wurde als WebP mit 5400 × 2700 Pixeln gespeichert. Die Flussläufe sind auf drei Nachkommastellen gerundet. Der Globus nutzt den kleineren Datensatz 1:110 Mio. Die Lizenz für World Atlas liegt unter `public/media/world-atlas-LICENSE.txt`.
-
-Klick auf die Karte setzt den Pin. Ziehe ihn direkt zum Korrigieren. Mit dem Mausrad zoomst du um den Mauszeiger, durch Ziehen am Kartenhintergrund verschiebst du den Ausschnitt. Alternativ funktionieren Pfeiltasten und +/−. Bei der Auflösung stellt die Regie beide Tipps und das Ziel gemeinsam dar.
-
-Im Sortierwerk kannst du die ganze Zeile greifen. Die übrigen Karten rücken während des Ziehens zur Seite. Loslassen übernimmt die Reihenfolge, Escape bricht ab. Mit Fokus auf dem Griff funktionieren die Pfeiltasten sowie Pos1 und Ende.
-
-## Quick Sort – fünf Karten, 35 Sekunden
-
-423 unterschiedliche Fünfer-Kombinationen aus 19 kuratierten Themenpools (Tiergewicht, Geburtsgewicht, Länge, Tempo, Fahrzeuge, Bauwerke, Himmelskörper, Alltagsgegenstände, Sport, Geografie und Zeitreise). Grundlage sind die bestehenden überprüften Referenzfragen; Einheiten werden intern normalisiert. Sehr nahe oder gleiche Vergleichswerte werden bei der Auswahl ausgeschlossen. Beide Spieler erhalten dieselbe zufällige Reihenfolge. Ziehen mit Maus/Finger (auf Touch am Griff), Auf-/Ab-Buttons oder Pfeiltasten am fokussierten Griff. Der eigene Entwurf bleibt bei einem Seiten-Reload erhalten; einloggen muss man vor Ende der 35 Sekunden.
-
-Die zehn möglichen Paarvergleiche werden serverseitig gewertet. Ein vertauschtes Paar kostet einen Vergleich; die Reihenfolge mit mehr richtigen Paaren gewinnt den Rundenpunkt. Gleichstand gibt beiden einen Punkt, kein eingereichter Tipp keinen. Beim Reveal erscheinen die fünf korrekten Positionen nacheinander samt Referenzwerten, anschließend werden die Vergleichspunkte und die Abweichungen beider Reihenfolgen angezeigt. Die Werte und der Gegnertipp werden erst nach dem Reveal an die Browser gesendet.
-
-Die Rundentypen sind unabhängig implementiert, sodass weitere Minispiele später ergänzt werden können. Tests: `node test-geo.js`, `node test-sort.js`, `node test.js`, `node test-ui.js`, `node test-audio.js`.
 
 - [NASA Planetary Fact Sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/)
 - [Apple – iPad Startpreis 2010](https://www.apple.com/newsroom/2010/03/29iPad-Arrives-This-Saturday/)

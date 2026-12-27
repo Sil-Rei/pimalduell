@@ -129,7 +129,7 @@ function labelFloor(s,showPoints){
  floorLabels.forEach(({canvas,map,label},i)=>{
   const player=s.players[i?1-s.me:s.me];
   const counter=players[i].counter;
-  const total=(player?.score||0)-(!showPoints&&s.phase==='reveal'&&s.result.entries[i?1-s.me:s.me].won?1:0);
+  const total=(player?.score||0)-(!showPoints&&s.phase==='reveal'&&s.result.set?.winners.includes(i?1-s.me:s.me)?s.result.set.points:0);
   const number=String(player&&s.phase!=='lobby'?total:i+1).padStart(2,'0');
   if(counter.name!==number){
    const texture=counter.material.map,g=texture.image.getContext('2d');
@@ -934,7 +934,25 @@ function resize(){
  renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
 }
 addEventListener('resize',resize);
+let puzzleScreen=null, puzzleFrame=0, cheerUntil=0, focusAt=-10, focusSide=0;
+const pose=['',''],poseEnd=[0,0];
+const cues={
+ act(i,name){if(i===0||i===1){pose[i]=name;poseEnd[i]=clock()+1.45}},
+ actAll(name){for(const i of [0,1])this.act(i,name)},
+ flash(i){if(i===0||i===1)lockTime[i]=clock()},
+ wall({mode:kind,title,top,canvas,hint}){
+  if(current?.phase!=='guess'||!current.desk)return;
+  puzzleScreen=kind==='picture'?canvas:null;
+  if(puzzleScreen)display('',hint);
+  else if(title&&title.length<=24)display(title.toUpperCase(),top||current.label);
+ },
+ press(i){ if(current)lockTime[i===current.me?0:1]=clock() },
+ focus(i){focusAt=i==null?-10:clock();focusSide=i===current?.me?-1:1},
+ mood(kind,duration=2){cheerUntil=['cheer','clap','laugh'].includes(kind)?clock()+duration:0},
+ tomatoes(indices){if(current?.phase==='reveal')react(current.result,current,indices[0])}
+};
 function cut(s){
+ puzzleScreen=null;focusAt=-10;
  if(!renderer){
   try{renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}catch{return}
   renderer.domElement.id='set';renderer.domElement.setAttribute('aria-hidden','true');document.body.prepend(renderer.domElement);
@@ -945,16 +963,16 @@ function cut(s){
  else if(s.myGuess==null)lockedAt=-100;
  current=s;receivedAt=clock();labelFloor(s,false);
  const previousMode=mode;
- const next=s.question?.type||s.result?.type||(s.phase==='lobby'?s.mode:'mix')||'estimate';
+ const next=s.studio||s.question?.type||s.result?.type||(s.phase==='lobby'?s.mode:'mix')||'estimate';
  mode=sets[next]?next:'mix';
  for(const [name,set] of Object.entries(sets))set.visible=name===mode&&mode!=='mix';
  paintSet();scene.background=new T.Color(colors[mode][0]);trim.color.set(colors[mode][1]);scene.fog.color.copy(scene.background);
  const k=s.code+s.phase+s.round;
- display(titleNames[mode],s.phase==='landing'?'DIE 1 GEGEN 1 QUIZSHOW':s.phase==='finished'?'FINALE':'STUDIO 0'+({estimate:1,map:2,sort:3}[mode]||1));
+ display(s.label||titleNames[mode],s.phase==='landing'?'DIE 1 GEGEN 1 QUIZSHOW':s.phase==='finished'?'FINALE':'STUDIO 0'+({estimate:1,map:2,sort:3}[mode]||1));
  if(shot===k)return;
  document.body.classList.remove('replay','cutaway');
  deployed=false;smashed=false;shot=k;start=clock();impact=-99;hit=-1;winner=-1;
- intro=s.phase==='guess'&&!reduced?Math.max(0,(s.deadline-s.now-s.roundMs)/1000):0;
+ intro=(s.code==='VORSCHAU'||s.entrance)&&s.phase==='guess'&&!reduced?Math.max(0,(s.deadline-s.now-s.roundMs)/1000):0;
  if(s.phase==='guess'&&mode==='map'&&(previousMode!=='map'||s.round===1)){
   stormStart=start+(s.round===1?Math.max(0,intro-1.06):0);crack=false;
  }
@@ -982,7 +1000,7 @@ function draw(){
  document.body.classList.toggle('prize',finale);
  const landing=current.phase==='landing';wings.visible=mode==='mix';crowd.group.visible=seating.visible=!landing;
  host(t,!landing&&(!stunt||a>3.94)&&(!current.question||opening||document.body.classList.contains('demo')));
- const cheering=party||opening||mode==='map'&&now>stormStart&&now-stormStart<2.6||document.body.dataset.heckle==='clap';
+ const cheering=now<cheerUntil||party||opening||mode==='map'&&now>stormStart&&now-stormStart<2.6||document.body.dataset.heckle==='clap';
  const demo=document.body.classList.contains('demo');
  const encore=!demo&&current.phase==='reveal'&&hit<0&&b<1.46&&current.round%2===1&&!reduced;
  const waiting=now-lockedAt-1;
@@ -1017,7 +1035,8 @@ function draw(){
  const shotTime=reduced?99:b,smack=shotTime-.69;
  players.forEach(({root,body,head,arms,elbows,legs,lids,mouth,side,stain,buzzer},i)=>{
   const running=i===1&&a<1.38,dancing=i===1&&a>=1.38&&a<3.94,falling=i===0&&a<3.1;
-  const target=i===hit,win=party&&i===winner;
+  const gesture=now<poseEnd[i]&&!reduced?pose[i]:'';
+  const target=i===hit,win=party&&i===winner||gesture==='point'||gesture==='win';
   root.visible=!landing&&(!falling||a>=1);
   root.position.set(falling?chute.position.x:side*4.55+(running?5*(1-smooth(a/1.38)):0),falling?chute.position.y-1.4:running?.18*Math.abs(sin(a*14)):0,0);
   root.rotation.y=running?-1.35:-side*.22;
@@ -1027,14 +1046,14 @@ function draw(){
   head.rotation.y=.12*sin(t*1.5+i);head.rotation.z=.07*sin(t*2.35+i);
   stain.visible=target&&smack>=0&&smack<2.3;stain.position.y=.03-.12*clamp(smack);
   mouth.scale.y=.004+(win||target&&party?.011:0);
-  const locked=current.phase==='guess'&&current.players[i?1-current.me:current.me]?.locked;
+  const locked=now-lockTime[i]<.55||current.phase==='guess'&&current.players[i?1-current.me:current.me]?.locked;
   buzzer.material=locked?ice:buzzer.userData.red;
   const age=now-lockTime[i];
   const strike=locked&&!reduced?smooth(1-Math.max(0,age-.14)*2.1):0;
   buzzer.position.y=1.357-.044*strike;
   const idle=!locked&&!party&&!opening&&!reduced&&current.phase==='guess';
   const thinking=idle?smooth(.43+.83*sin(t*.99+3.1*i)):0;
-  const lost=!reduced&&party&&winner>=0&&!win&&!target?smooth(b*2)*smooth(3.8-b):0;
+  const lost=gesture==='facepalm'||gesture==='sad'?sin(pi*(poseEnd[i]-now)/1.45):!reduced&&party&&winner>=0&&!win&&!target?smooth(b*2)*smooth(3.8-b):0;
   const turn=locked&&!reduced?smooth(age*1.6):0;
   const shrug=lost*(.78+.22*sin(t*5));
   head.rotation.y-=side*(.57*turn+.24*thinking+.18*lost);
@@ -1120,6 +1139,16 @@ function draw(){
  }
  prize(t,elapsed,finale);
  weather(now,opening&&!stunt);
+ if(puzzleScreen&&now-puzzleFrame>.08&&puzzleScreen.width){
+  puzzleFrame=now;
+  const g=board.getContext('2d'),scale=Math.min(1380/puzzleScreen.width,640/puzzleScreen.height);
+  const w=puzzleScreen.width*scale,h=puzzleScreen.height*scale;
+  g.drawImage(puzzleScreen,1200-w/2,545-h/2,w,h);video.needsUpdate=true;
+ }
+ if(!reduced&&!opening&&now-focusAt<2.1&&!cutaway){
+  const u=Math.sin(pi*(now-focusAt)/2.1);
+  camera.position.x+=focusSide*u*.86;camera.position.z-=.44*u;
+ }
  renderer.render(scene,camera);
 }
 // The edit follows server time so a late poll joins the same shot.
@@ -1166,11 +1195,11 @@ function endDemo(){
  demoTimers.forEach(clearTimeout);demoTimers=[];
  document.body.classList.remove('demo');
  document.getElementById('leave').hidden=true;
- Show.reset();home();
+ Show.reset();StageAudio.setMode('lobby');document.body.dataset.phase='landing';home();dispatchEvent(new Event('demoend'));
 }
 addEventListener('keydown',e=>{if(e.key==='Escape')endDemo()});
 function preview(){
- if(!renderer){toast('Für die Studiovorschau wird WebGL 2 benötigt.');return}
+ if(!renderer){alert('Für die Studiovorschau wird WebGL 2 benötigt.');return}
  if(document.body.classList.contains('demo'))return;
  document.body.classList.add('demo');
  document.getElementById('leave').hidden=false;
@@ -1195,5 +1224,5 @@ function preview(){
  });
  later(34200,endDemo);
 }
-globalThis.director={felt:felt.image,cut,home,react,preview,endDemo,sync};
+globalThis.director={cues,felt:felt.image,cut,home,react,preview,endDemo,sync};
 if(typeof state!=='undefined'&&state)cut(state);else home();

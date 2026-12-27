@@ -207,7 +207,7 @@ const StageAudio=(()=>{
   }
   function schedule(){
     if(loading||tracks||!ctx||ctx.state!=='running')return;
-    if(!music||document.hidden){next=ctx.currentTime+.07;return;}
+    if(!music||document.hidden||globalThis.director&&!document.body.classList.contains("demo")){next=ctx.currentTime+.07;return;}
     if(next<ctx.currentTime-.05)next=ctx.currentTime+.04;
     const bpm=mode==='lobby'?109:mode==='reveal'?140:urgent?146:mode==='finished'?124:120;
     while(next<ctx.currentTime+.16){beat(step++,next);next+=60/bpm/4;}

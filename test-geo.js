@@ -1,47 +1,21 @@
 'use strict';
-const assert=require('node:assert/strict');
-const fs=require('node:fs');
-const vm=require('node:vm');
-process.env.PMD_IMAGES='off';
-const {server,rooms}=require('./server');
-const {questions,distance,bounds,validGuess}=require('./geo-questions');
-const ctx=vm.createContext({});
-vm.runInContext(fs.readFileSync(__dirname+'/public/geo-map.js','utf8'),ctx);
-const decode=vm.runInContext('GeoMap.decode',ctx);
-const topology=JSON.parse(fs.readFileSync(__dirname+'/public/media/world-110m.json','utf8'));
-assert.equal(topology.objects.countries.geometries.length,177);
-const polygons=decode(topology);assert.ok(polygons.length>=250);
-assert.ok(polygons.every(p=>p.every(r=>r.length>=3&&r.every(x=>Number.isFinite(x[0])&&Number.isFinite(x[1])))));
-const detail=decode(JSON.parse(fs.readFileSync(__dirname+'/public/media/countries-50m.json','utf8')));
-assert.ok(detail.length>polygons.length);
-assert.ok(detail.some(p=>p.country==='Germany'&&p[0].length>100));
-const rivers=JSON.parse(fs.readFileSync(__dirname+'/public/media/rivers-50m.json','utf8'));
-assert.ok(rivers.length>200&&rivers.every(line=>line.length>=2));
-assert.ok(questions.length>=200);assert.equal(new Set(questions.map(q=>q.id)).size,questions.length);
-for(const q of questions)assert.ok(validGuess(q.answer,q.region),q.place+' outside map region');
-assert.equal(distance({lat:0,lon:0},{lat:0,lon:0}),0);
-assert.ok(Math.abs(distance({lat:0,lon:0},{lat:0,lon:1})-111.195)<.01);
-assert.ok(distance({lat:0,lon:179},{lat:0,lon:-179})<223);
-let base;
-async function post(action,data){const res=await fetch(base+'/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});return [res.status,await res.json()];}
-async function match(mode){
-  const [,c]=await post('create',{name:'Silas',total:5,mode});
-  const a={code:c.state.code,token:c.token};const [,j]=await post('join',{code:a.code,name:'Test'});const b={code:a.code,token:j.token};
-  await post('settings',{...a,mode});const [,s]=await post('start',a);return {a,b,s,r:rooms.get(a.code)};
-}
-async function run(){
-  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));base='http://127.0.0.1:'+server.address().port;
-  for(const p of ['/geo-map.js','/arena.css','/media/world-110m.json','/media/arena.png','/media/crowd.png']){const res=await fetch(base+p);assert.equal(res.status,200);assert.ok((await res.arrayBuffer()).byteLength>1000);}
-  assert.equal((await fetch(base+'/geo-questions.js')).status,404);
-  const {a,b,s,r}=await match('map');assert.equal(s.mode,'map');assert.equal(s.total,5);assert.equal(s.question.type,'map');assert.ok(!('answer'in s.question));assert.ok(!('place'in s.question));assert.equal(s.myGuess,null);
-  assert.equal(r.questions.filter(q=>q.type==='map').length,5);assert.equal(new Set(r.questions.map(q=>q.region)).size,3);
-  const q=r.questions[0],target=q.answer;const far={lat:bounds[q.region][2],lon:bounds[q.region][0]};
-  assert.equal((await post('guess',{...a,round:1,guess:42}))[0],400);
-  assert.equal((await post('guess',{...a,round:1,guess:{lat:91,lon:0}}))[0],400);
-  const [,locked]=await post('guess',{...a,round:1,guess:target});assert.deepEqual(locked.myGuess,target);assert.equal(locked.phase,'guess');
-  const [,hidden]=await post('state',b);assert.equal(hidden.myGuess,null);assert.equal(hidden.players[0].locked,true);
-  const [,result]=await post('guess',{...b,round:1,guess:far});assert.equal(result.phase,'reveal');assert.equal(result.result.type,'map');assert.equal(result.result.entries[0].error,0);assert.ok(result.result.entries[1].error>0);assert.equal(result.players[0].score,1);
-  const mixed=await match('mix');assert.equal(mixed.r.questions.filter(q=>q.type==='map').length,1);assert.equal(mixed.r.questions.filter(q=>q.type==='sort').length,1);assert.equal(mixed.r.questions.filter(q=>!q.type).length,3);
-  console.log('PASS · '+questions.length+' map questions · 177 countries · coordinates and great-circle distances · private pins · scoring · mixed mode · local assets');
-}
-run().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>server.close());
+const assert=require('node:assert/strict'),fs=require('node:fs');process.env.PMD_IMAGES='off';
+const {post,get,match,toGuess,run,forward,dealt}=require('./test-helpers'),{questions,distance,measure,bounds,validGuess}=require('./geo-questions'),{plates,flags}=require('./sign-questions'),deck=require('./deck');
+run('Kartenspiel',async()=>{
+  const map=await import('./public/js/map.mjs');let shapes=0;
+  for(const name of ['world','europe']){const layers=Object.assign({},...JSON.parse(fs.readFileSync(__dirname+`/public/media/map-${name}.json`,'utf8')).parts.map(map.decode));assert.ok(layers.land.length>40&&layers.rivers.length>50&&layers.lakes.length>20);assert.ok(layers.land.every(f=>f.rings.every(r=>r.every(p=>p.every(Number.isFinite)))));shapes+=layers.land.length;if(name==='europe')assert.ok(layers.states.length>10&&layers.land.some(f=>f.p.i==='DE'));}
+  const back=map.unproject(...map.project(13.4,52.5));assert.ok(Math.abs(back.lon-13.4)<1e-9&&Math.abs(back.lat-52.5)<1e-9);
+  const all=[...questions,...plates,...flags];assert.ok(questions.length>=690);assert.ok(plates.length>=250&&flags.length>=190);
+  for(const q of all){assert.ok(validGuess(q.answer,q.region),q.place);assert.ok(q.themes.length&&q.topic,q.id);if(q.shape){assert.ok(q.shape.parts?.length,q.id);assert.equal(measure(q.answer,q).km,0,q.id);}assert.match(q.id,/^[\w-]+$/);}assert.equal(new Set(all.map(q=>q.id)).size,all.length);
+  for(const q of [...plates,...flags]){const v=q.svg();assert.ok(v.startsWith('<svg')&&!/undefined|NaN|<script|\son\w+=/.test(v),q.place);}
+  // Flüsse und Flächen: Irgendwo treffen reicht, sonst zählt die nächste Stelle
+  const by=id=>questions.find(q=>q.id==='atlas-'+id),rhine=by('germany-fluss-de-rhein');assert.equal(measure({lat:50.94,lon:6.96},rhine).km,0);const far0=measure({lat:52.52,lon:13.4},rhine);assert.ok(far0.km>400&&far0.km<470);assert.ok(Math.abs(distance({lat:52.52,lon:13.4},far0.at)-far0.km)<1);assert.equal(measure({lat:23,lon:5},by('world-land-sahara')).km,0);assert.ok(measure({lat:52.37,lon:9.73},by('germany-kamm-harz')).km>30);
+  assert.ok(Math.abs(distance({lat:0,lon:0},{lat:0,lon:1})-111.195)<.01);assert.ok(Math.abs(map.distance({lat:52,lon:13},{lat:48,lon:2})-distance({lat:52,lon:13},{lat:48,lon:2}))<.01);
+  const m=await match({games:['map']}),s=await toGuess(m);assert.equal(s.question.type,'map');assert.ok(!('answer'in s.question)&&!('place'in s.question));assert.equal(new Set(dealt(m).map(q=>q.region)).size,3);assert.ok(new Set(dealt(m).map(q=>q.topic)).size>=3);
+  const q=dealt(m)[0],far={lat:bounds[q.region][2],lon:bounds[q.region][0]};assert.equal((await post('guess',{...m.a,round:1,guess:42}))[0],400);assert.equal((await post('guess',{...m.a,round:1,guess:{lat:91,lon:0}}))[0],400);
+  await post('guess',{...m.a,round:1,guess:q.answer});const [,r]=await post('guess',{...m.b,round:1,guess:far});assert.equal(r.result.place,q.place);assert.deepEqual(r.wins,[1,0]);assert.deepEqual(r.players.map(p=>p.score),[0,0]);
+  // Kennzeichen und Flaggen: Das Bild ist die Frage, der Ländername bleibt geheim. Zwei Treffer entscheidet das Tempo.
+  for(const type of ['plate','flag']){const k=await match({games:[type]}),s=await toGuess(k),q=dealt(k)[0];assert.ok(!JSON.stringify(s.question).includes(q.place));const {photo}=await (await get('/api/photo/'+s.question.photoId)).json();assert.ok(photo.src.startsWith('data:image/svg+xml;base64,'));}
+  const f=await match({games:['flag']});await toGuess(f);const land=dealt(f)[0];await post('guess',{...f.b,round:1,guess:land.answer});forward(900);const [,w]=await post('guess',{...f.a,round:1,guess:land.answer});assert.deepEqual(w.wins,[0,1]);assert.equal(w.result.entries[1].quick,true);assert.ok(!w.result.entries.some(e=>e.tie));assert.ok(w.result.shape.parts.length);assert.deepEqual(Object.keys(deck.available(['de'])).filter(x=>deck.available(['de'])[x]).includes('plate'),true);
+  return `${questions.length} Orte, ${plates.length} Kennzeichen, ${flags.length} Flaggen, ${shapes} Länderflächen`;
+});

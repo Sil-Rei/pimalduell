@@ -2,27 +2,30 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const allQuestions = require('./questions');
 const geo = require('./geo-questions');
 const sorting = require('./sort-questions');
-// Only rounds with a hand-picked visual subject are dealt. Keep the older,
-// abstract questions in the catalogue for possible future game modes.
-const eligible = q => Boolean(q.imageTitle) && q.category!=='Kuriose Weltrekorde' && !/guinness|weltrekord|rekordversuch|rekordfahrt|hochsprung-rekord|robert wadlow|chir[oó]n-prototyp/i.test(q.prompt);
-const bank = allQuestions.filter(eligible);
-const bankById = new Map(bank.map(q=>[q.id,q]));
-const measurement = q => /^(?:Tonnen|kg|Gramm|Meter|cm|mm|km|km²|m²|m³|Liter|ml|Zoll|Yards|Millionen km|Erdmassen)$/i.test(q.unit);
-const kind = q => q.unit==='km/h'||q.category==='Geschwindigkeit'?'speed':measurement(q)?'physical':'other';
+const timeline = require('./time-questions');
+const desk = require('./desk-games');
+const eye = require('./eye-questions');
+const photos = require('./photos');
+const zlib = require('node:zlib');
+const deck = require('./deck');
+const { valid: validThemes } = require('./themes');
+const { bank, eligible, kind, GAMES, shuffled } = deck;
+const bankById = new Map(deck.allQuestions.map(q=>[q.id,q]));
 
 const PORT = Number(process.env.PORT || 8080);
-const ROUND_MS = 60_000;
-const SORT_MS = 35_000;
-const REVEAL_MS = 18_000;
+const ROUND_MS = 60_000, SORT_MS = 35_000, REVEAL_MS = 15_000, DESK_REVEAL_MS = 12_000;
+const INTRO_MS = 16_500, ANNOUNCE_LONG_MS = 11_000, ANNOUNCE_SHORT_MS = 4_500;
+const VETO_MS = 20_000;
+const DESK = new Set(['name','bid','buzzer','picture','liar']), PINS = new Set(['map','plate','flag']);
 const rooms = new Map();
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const token = () => crypto.randomBytes(24).toString('base64url');
 const cleanName = v => typeof v === 'string' ? v.trim().replace(/\s+/g, ' ').slice(0, 20) : '';
-const validRounds = n => [5, 10, 15, 20].includes(Number(n)) ? Number(n) : 10;
-const validMode = m => ['mix','estimate','map','sort'].includes(m) ? m : 'mix';
+// Ein Duell besteht aus mehreren Spielen, jedes Spiel aus bis zu fünf Fragen.
+const validTotal = n => [3, 5, 7, 9].includes(Number(n)) ? Number(n) : 5;
+const validGames = list => { const set = Array.isArray(list) ? GAMES.filter(g => list.includes(g)) : []; return set.length ? set : [...GAMES]; };
 const publicDir = path.join(__dirname, 'public');
 
 function roomCode() {
@@ -31,116 +34,184 @@ function roomCode() {
   return code;
 }
 function player(name) { return { id: token(), name, score: 0, streak: 0, bestStreak: 0, lastSeen: Date.now() }; }
-function shuffled(list) {
-  const a = [...list];
-  for (let i = a.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; }
-  return a;
-}
-function questionsFor(room) {
-  const mapCount=room.mode==='map'?room.total:room.mode==='mix'?Math.max(1,Math.round(room.total*.25)):0;
-  const sortCount=room.mode==='sort'?room.total:room.mode==='mix'?Math.max(1,Math.round(room.total*.25)):0;
-  const numericCount=room.total-mapCount-sortCount;
-  let fresh = bank.filter(q => !room.used.has(q.id));
-  if (fresh.length < numericCount) { bank.forEach(q=>room.used.delete(q.id)); fresh = bank; }
-  const picked = [], categories = new Map(), subjects = new Set();
-  // About 70% dimensions/weights, 20% speed, 10% other estimates.
-  // Short matches still get at least four physical questions and one speed question.
-  const physicalCount=Math.round(numericCount*.7),speedCount=Math.max(1,Math.round(numericCount*.2));
-  const slots = shuffled(Array.from({length:numericCount},(_,i)=>i<physicalCount?'physical':i<physicalCount+speedCount?'speed':'other'));
-  for (const slot of slots) {
-    let candidates = fresh.filter(q=>kind(q)===slot);
-    if (!candidates.length) candidates = fresh;
-    const newSubjects = candidates.filter(q=>!subjects.has(q.imageTitle));
-    if (newSubjects.length) candidates = newSubjects;
-    const smallest = Math.min(...candidates.map(q=>categories.get(q.category)||0));
-    candidates = candidates.filter(q=>(categories.get(q.category)||0)===smallest);
-    const q = candidates[crypto.randomInt(candidates.length)];
-    picked.push(q); subjects.add(q.imageTitle); categories.set(q.category,(categories.get(q.category)||0)+1);
-    fresh = fresh.filter(other=>other.id!==q.id);
-  }
-  let geoFresh=geo.questions.filter(q=>!room.used.has(q.id));
-  if(geoFresh.length<mapCount){geo.questions.forEach(q=>room.used.delete(q.id));geoFresh=[...geo.questions];}
-  const regionCounts={};
-  for(let i=0;i<mapCount;i++){
-    const fewest=Math.min(...geoFresh.map(q=>regionCounts[q.region]||0));
-    const candidates=geoFresh.filter(q=>(regionCounts[q.region]||0)===fewest);
-    const q=candidates[crypto.randomInt(candidates.length)];picked.push(q);regionCounts[q.region]=(regionCounts[q.region]||0)+1;
-    geoFresh=geoFresh.filter(g=>g.id!==q.id);
-  }
-  let sortFresh=sorting.questions.filter(q=>!room.used.has(q.id));
-  if(sortFresh.length<sortCount){sorting.questions.forEach(q=>room.used.delete(q.id));sortFresh=[...sorting.questions];}
-  const groupCounts={};
-  for(let i=0;i<sortCount;i++){
-    const fewest=Math.min(...sortFresh.map(q=>groupCounts[q.group]||0));
-    const candidates=sortFresh.filter(q=>(groupCounts[q.group]||0)===fewest);
-    const q=candidates[crypto.randomInt(candidates.length)];picked.push(q);groupCounts[q.group]=(groupCounts[q.group]||0)+1;
-    sortFresh=sortFresh.filter(g=>g.id!==q.id);
-  }
-  return shuffled(picked);
-}
+const game = room => room.sets?.[room.gameIndex] || null;
+const question = room => game(room)?.questions[room.part] || null;
+const typeOf = q => q.type || 'estimate';
+// Waiting browsers are answered the moment something changes.
+function bump(room) { room.v = (room.v || 0) + 1; const waiting = room.waiting || []; room.waiting = []; waiting.forEach(done => done()); }
+function setPhase(room, phase, ms) { room.phase = phase; room.phaseMs = ms; room.deadline = ms ? Date.now() + ms : 0; room.ready = new Set(); bump(room); }
 function start(room) {
-  room.questions = questionsFor(room); room.history = []; room.roundIndex = -1;
+  const sets = deck.dealMatch(room); if (!sets) fail('Für diese Kategorien gibt es in den gewählten Spielen zu wenig Fragen.');
+  room.sets = sets; room.gameIndex = -1; room.part = 0; room.wins = [0,0]; room.over = true; room.active = false; room.after = 'game';
+  room.history = []; room.roundIndex = -1; room.veto = null; room.seen = new Set(); room.desk = null; room.result = null;
   room.players.forEach(p => { p.score = 0; p.streak = 0; p.bestStreak = 0; });
-  nextRound(room);
+  // Nur die Fotos vorladen, die ziemlich sicher drankommen. Der Rest folgt, wenn es knapp wird.
+  room.sets.forEach(g => warm(g.questions.slice(0, g.need)));
+  setPhase(room, 'intro', INTRO_MS);
 }
+function warm(questions) {
+  photos.warm(questions.flatMap(q => typeOf(q)==='sort' ? q.items.map(i=>bankById.get(i.photoId)).filter(Boolean) : typeOf(q)==='picture' ? q.items.slice(0,5) : [q]).map(specOf).filter(Boolean));
+}
+/* Weiter geht es mit der nächsten Frage desselben Spiels, oder mit dem nächsten Spiel. */
 function nextRound(room) {
-  if (room.roundIndex + 1 >= room.total) { room.phase = 'finished'; room.deadline = 0; room.ready = new Set(); return; }
-  room.roundIndex++; room.phase = 'guess';
-  const current=room.questions[room.roundIndex];
-  room.roundMs=current.type==='sort'?SORT_MS:ROUND_MS;
-  room.deadline = Date.now() + room.roundMs + (room.televised ? (room.roundIndex===0?4600:1050) : 0);
-  room.sortItems=null;
-  if(current.type==='sort'){
+  room.desk = null; room.result = null; room.guesses = new Map(); room.sortItems = null; room.redo = false;
+  if (!room.over) { room.part++; room.roundIndex++; warm(game(room).questions.slice(room.part + 1, room.part + 2)); return openRound(room); }
+  if (room.after === 'end') return setPhase(room, 'finished', 0);
+  if (room.after === 'playoff') room.sets.push(deck.dealPlayoff(room));
+  room.gameIndex++; room.roundIndex++; room.part = 0; room.wins = [0,0]; room.over = room.active = false;
+  const { type, playoff } = game(room);
+  room.firstTime = !room.seen.has(type) && !playoff; room.seen.add(type);
+  setPhase(room, 'announce', playoff ? 7_000 : (room.firstTime ? ANNOUNCE_LONG_MS : ANNOUNCE_SHORT_MS) + (room.gameIndex ? 0 : 3_000));
+}
+function openRound(room) {
+  const current = question(room);
+  room.vetoed = new Set(); room.vetoEnd = null; room.undo = { players: room.players.map(({ score, streak, bestStreak }) => ({ score, streak, bestStreak })), wins: [...room.wins], active: room.active };
+  room.used.add(current.id);
+  if (current.type === 'sort') {
     // Everyone gets the same scrambled selection, never an almost-solved order.
-    let order,error;
-    do {order=shuffled(current.items);error=sorting.inversions(order.map(x=>x.id),current.answer);} while(error<3||error>7);
-    room.sortItems=order;
+    let order, error;
+    do { order = shuffled(current.items); error = sorting.inversions(order.map(x=>x.id),current.answer); } while (error<3||error>7);
+    room.sortItems = order;
   }
-  room.guesses = new Map(); room.ready = new Set(); room.result = null;
-  room.used.add(room.questions[room.roundIndex].id);
-  // Warm the next picture while players are estimating; the countdown and
-  // gameplay remain independent of the image service.
-  if(process.env.PMD_IMAGES!=='off'){
-    for (const q of room.questions.slice(room.roundIndex,room.roundIndex+2)) if(q.imageTitle)getPhoto(q.imageTitle);
-  }
+  setPhase(room, 'guess', current.type === 'sort' ? SORT_MS : ROUND_MS); room.opened = Date.now(); room.guessedAt = new Map();
+  if (DESK.has(current.type)) { room.desk = desk.begin(current, room.gameIndex + room.part, Date.now()); room.deadline = room.desk.deadline; }
+}
+/* ---------- Einspruch ---------- */
+// Einer fechtet an, die Uhr steht, der andere entscheidet. Bei Ja zählt die Runde nicht und es kommt eine neue Frage.
+const mayVeto = (room, i) => ['guess','reveal'].includes(room.phase) && !room.veto && !room.vetoed?.has(i) && room.result?.reason !== 'missing';
+function endVeto(room, how) {
+  const now = Date.now(), { by, since } = room.veto, paused = now - since; room.veto = null; room.vetoEnd = how;
+  if (how === 'yes') return annul(room);
+  if (how !== 'withdrawn') room.vetoed.add(by);
+  room.deadline += paused; room.opened += paused; if (room.desk && room.phase === 'guess') { desk.pause(room.desk, paused); room.deadline = room.desk.deadline; }
+  bump(room);
+}
+function annul(room) {
+  const set = game(room), old = room.desk, single = Boolean(set.single && old), item = deck.spare(room, set.type);
+  if (room.phase === 'reveal') room.history.pop();
+  room.undo.players.forEach((p, i) => Object.assign(room.players[i], p)); room.wins = [...room.undo.wins]; room.active = room.undo.active;
+  room.over = false; room.after = null; room.result = null; room.guesses = new Map(); room.sortItems = null; room.roundIndex++; room.redo = true;
+  if (!single) { set.questions = [...set.questions]; set.questions[room.part] = item; warm([item]); return openRound(room); }
+  room.used.add(item.id); desk.redo(old, question(room), item, Date.now()); room.vetoed = new Set(); room.vetoEnd = null; setPhase(room, 'guess', ROUND_MS); room.deadline = old.deadline;
+}
+const pointsAt = (room, index) => room.scoring === 'rising' && index < room.total ? index + 1 : 1;
+const pointsOf = room => pointsAt(room, Math.max(0, room.gameIndex));
+/* Wie viele Punkte nach dem laufenden Spiel noch zu holen sind. */
+const pointsLeft = room => { let sum = 0; for (let i = room.gameIndex + 1; i < room.total; i++) sum += pointsAt(room, i); return sum; };
+/* Wer würde mit diesem Spiel uneinholbar davonziehen? */
+const matchballs = room => { const [a, b] = room.players.map(p => p.score), p = pointsOf(room), left = pointsLeft(room); return [a + p - b > left, b + p - a > left].flatMap((yes, i) => yes ? [i] : []); };
+/* Was kommt nach diesem Spiel? Ist die Führung nicht mehr einzuholen, ist Schluss. Steht es am Ende gleich, gibt es ein Stechen. */
+function whatNext(room) {
+  const [a, b] = room.players.map(p => p.score);
+  if (Math.abs(a - b) > pointsLeft(room)) return 'end';
+  if (room.gameIndex + 1 < room.total) return 'game';
+  return room.active && !game(room).playoff ? 'playoff' : 'end';
+}
+/* Verbucht eine Frage. Gleichstand zählt für niemanden. Wer genug Fragen gewonnen hat oder nicht mehr einzuholen ist,
+   gewinnt das Spiel und bekommt dafür den Punkt. Danach kommen höchstens noch die Fragen fürs Stechen. */
+function settle(room, entries, tally) {
+  const { type, need, max, single, playoff, questions } = game(room), played = room.part + 1, wins = room.wins;
+  entries.forEach((e, i) => {
+    const p = room.players[i]; if (tally) wins[i] = tally[i]; else if (e.won) wins[i]++;
+    if (e.won) { p.streak++; p.bestStreak = Math.max(p.bestStreak, p.streak); } else p.streak = 0;
+  });
+  const [a, b] = wins, lead = Math.abs(a - b);
+  room.over = Boolean(single) || lead > 0 && (Math.max(a, b) >= need || lead > max - played) || played >= max && !room.active || played >= questions.length;
+  const winners = room.over && lead ? [a > b ? 0 : 1] : [], points = pointsOf(room);
+  winners.forEach(i => { room.players[i].score += points; });
+  room.after = room.over ? whatNext(room) : null;
+  return { type, game: room.gameIndex + 1, part: played, wins: [...wins], need, max, single: Boolean(single), playoff: Boolean(playoff), over: room.over, winners, points, next: room.after || 'question', early: room.after === 'end' && room.gameIndex + 1 < room.total };
+}
+function revealDesk(room) {
+  const q = question(room), r = desk.result(room.desk, q);
+  (q.items || []).slice(0, (room.desk.index || 0) + 1).forEach(i => room.used.add(i.id));
+  const entries = room.players.map((p,i)=>({name:p.name,won:r.winner===i,tie:r.winner===null&&!['missing','none'].includes(r.reason),tally:r.tallies[i],guess:null,error:null,accuracy:null}));
+  const set = settle(room, entries, game(room).single ? room.desk.wins : null);
+  room.result = {type:q.type,category:q.category,...r,entries,set};
+  room.history.push(room.result); setPhase(room,'reveal',DESK_REVEAL_MS);
+}
+/* Utopisch daneben: Zahlen um mehr als das Zehnfache, Jahre um ein Jahrhundert, Orte am anderen Ende der Karte. Dann fliegen Tomaten. */
+const WILD_KM = { germany: 480, europe: 2200, world: 9000, america: 3000 };
+function isWild(type, q, { guess, error }) {
+  if (guess === null || !error) return false;
+  if (PINS.has(type)) return error >= WILD_KM[q.region];
+  if (type === 'eye') return error >= q.span * .55;
+  if (type === 'sort') return error >= 9;
+  if (type === 'time') return error >= 100;
+  if (q.unit === 'Jahr') return error >= 100;
+  return guess > q.answer * 10 || guess < q.answer / 10;
 }
 function reveal(room) {
   if (room.phase !== 'guess') return;
-  const q = room.questions[room.roundIndex];
-  const isMap=q.type==='map',isSort=q.type==='sort';
+  const q = question(room), type = typeOf(q);
+  const isMap = PINS.has(type), isSort = type==='sort', isTime = type==='time';
   const entries = room.players.map(p => {
     const guess = room.guesses.get(p.id) ?? null;
-    const error=guess===null?null:isMap?geo.distance(guess,q.answer):isSort?sorting.inversions(guess,q.answer):Math.abs(guess-q.answer);
-    return { name:p.name, guess, error, won:false, accuracy:error===null?0:Math.max(0,100*(1-error/(isMap?geo.scale[q.region]:isSort?sorting.PAIRS:q.answer))) };
+    const hit=isMap&&guess?geo.measure(guess,q):null;
+    const error=guess===null?null:isMap?hit.km:isSort?sorting.inversions(guess,q.answer):Math.abs(guess-q.answer);
+    const full = isMap?geo.scale[q.region]:isSort?sorting.PAIRS:isTime?60:type==='eye'?q.span:q.answer;
+    return { name:p.name, guess, error, at:hit?.at, time:room.guessedAt?.get(p.id) ?? null, won:false, accuracy:error===null?0:Math.max(0,100*(1-error/full)) };
   });
   const errors = entries.map(e => e.error === null ? Infinity : e.error);
   const best = Math.min(...errors);
-  entries.forEach((e, i) => {
-    e.won = Number.isFinite(best) && Math.abs(errors[i] - best) <= (isMap?0.001:Math.max(1e-10, Math.abs(best) * 1e-12));
-    const p = room.players[i];
-    if (e.won) { p.score++; p.streak++; p.bestStreak = Math.max(p.bestStreak, p.streak); } else p.streak = 0;
-  });
-  room.result = { type:q.type||'estimate', question:q.prompt, answer:q.answer, unit:q.unit, note:q.note, category:q.category, ...(isMap?{region:q.region,place:q.place}:isSort?{items:q.items,low:q.low,high:q.high,pairs:sorting.PAIRS}:{photoId:q.id,imageTitle:q.imageTitle}), entries };
-  room.history.push(room.result); room.phase = 'reveal'; room.deadline = Date.now() + REVEAL_MS; room.ready = new Set();
+  const near = entries.map((e, i) => Number.isFinite(best) && Math.abs(errors[i] - best) <= (isMap?0.001:Math.max(1e-10, Math.abs(best) * 1e-12))), tie = near.every(Boolean);
+  // Zwei Treffer auf derselben Fläche wären ständig Gleichstand. Dort gewinnt, wer schneller eingeloggt hat.
+  const quick = tie && q.shape && best === 0 && entries[0].time !== entries[1].time ? entries[0].time < entries[1].time ? 0 : 1 : null;
+  entries.forEach((e, i) => { e.tie = tie && quick === null; e.won = quick === null ? near[i] && !tie : i === quick; e.quick = i === quick; e.wild = isWild(type, q, e); });
+  const set = settle(room, entries);
+  room.result = { type, id:String(q.id), set, question:q.prompt, answer:q.answer, unit:q.unit, note:q.note, category:q.category, voice:voiceOf(q),
+    ...(isMap?{region:q.region,place:q.place,topic:q.topic,shape:q.shape,...(q.svg?{photoId:String(q.id)}:{})}:type==='eye'?{setup:eye.setup(q),span:q.span}:isSort?{items:q.items,low:q.low,high:q.high,pairs:sorting.PAIRS}:{photoId:photoOf(q),imageTitle:q.imageTitle,desc:q.desc,...(isTime?{range:timeline.RANGE}:{})}), entries };
+  room.history.push(room.result); setPhase(room, 'reveal', REVEAL_MS + (entries.some(e => e.wild) ? 7_000 : 0));
+}
+// Ein Bilderrätsel läuft erst los, wenn der Server das Bild wirklich hat. Fehlt es, kommt das nächste.
+function loadPicture(room, q) {
+  const d = room.desk, index = d.index; if (d.loading === index) return; d.loading = index;
+  photos.get(specOf(q.items[index])).then(photo => {
+    if (room.desk !== d || d.done || d.index !== index || d.stage !== 'load') return;
+    if (room.veto) { d.loading = null; return; }
+    if (photo || !photos.enabled()) desk.ready(d, Date.now()); else desk.nextPicture(d, q, Date.now());
+    room.deadline = d.deadline; bump(room); advance(room);
+  }).catch(e => console.error(e));
 }
 function advance(room) {
-  if (room.phase === 'guess' && (Date.now() >= room.deadline || room.guesses.size === 2)) reveal(room);
-  if (room.phase === 'reveal' && (Date.now() >= room.deadline || room.ready.size === 2)) nextRound(room);
+  if (room.veto) { if (Date.now() >= room.veto.until) endVeto(room, 'timeout'); return; }
+  const now = Date.now(), over = room.deadline && now >= room.deadline, both = room.ready?.size === 2;
+  if (room.phase === 'intro' && (over || both)) nextRound(room);
+  else if (room.phase === 'announce' && (over || both)) openRound(room);
+  else if (room.phase === 'guess' && room.desk) {
+    const q = question(room);
+    if (desk.tick(room.desk, q, now)) { room.deadline = room.desk.deadline; bump(room); }
+    if (room.desk.done) revealDesk(room);
+    else if (room.desk.stage === 'load') loadPicture(room, q);
+  }
+  else if (room.phase === 'guess' && (over || room.guesses.size === 2)) reveal(room);
+  else if (room.phase === 'reveal' && (over || both)) nextRound(room);
+}
+const voiceOf = q => q.voice ? q.voice : q.type==='eye' ? q.id : q.type==='sort' ? 'sort-'+q.group : q.type==='map' || q.type==='time' || q.type==='price' ? q.id : 'est-'+q.id;
+const photoOf = q => q.photo || q.imageTitle || q.svg ? String(q.id) : null;
+const specOf = q => q.svg ? {svg:q.svg,credit:q.credit} : q.photo ? {id:String(q.id),...q.photo} : q.imageTitle ? {id:String(q.id),title:q.imageTitle} : null;
+function publicQuestion(room, q) {
+  const type = typeOf(q), base = {type, prompt:q.prompt, unit:q.unit, category:q.category, voice:voiceOf(q)};
+  if (PINS.has(type)) return {...base,region:q.region,topic:q.topic,photoId:photoOf(q),fast:Boolean(q.shape)};
+  if (type==='eye') return {...base,...eye.setup(q),kind:q.kind};
+  if (type==='sort') return {...base,items:room.sortItems.map(sorting.publicItem),low:q.low,high:q.high};
+  if (type==='time') return {...base,photoId:q.id,range:timeline.RANGE};
+  if (type==='price') return {...base,photoId:q.id,desc:q.desc};
+  return {...base,photoId:photoOf(q),imageTitle:q.imageTitle};
 }
 function snapshot(room, p) {
   advance(room);
-  const idx = room.players.indexOf(p);
-  const q = room.questions?.[room.roundIndex];
-  return { code: room.code, me: idx, host: idx === 0, phase: room.phase, round: room.roundIndex + 1, total: room.total, now: Date.now(), deadline: room.deadline || 0,
-    players: room.players.map(other => ({name: other.name, score: other.score, streak: other.streak, bestStreak: other.bestStreak, online: Date.now() - other.lastSeen < 5000, locked: room.guesses?.has(other.id) || false, ready: room.ready?.has(other.id) || false})),
-    mode: room.mode, roundMs:room.roundMs||ROUND_MS,
-    question: room.phase === 'guess' && q ? {prompt:q.prompt,unit:q.unit,category:q.category,type:q.type||'estimate',...(q.type==='map'?{region:q.region}:q.type==='sort'?{items:room.sortItems.map(sorting.publicItem),low:q.low,high:q.high}:{photoId:q.id,imageTitle:q.imageTitle})} : null,
-    myGuess: room.phase === 'guess' ? (room.guesses.get(p.id) ?? null) : null,
+  const idx = room.players.indexOf(p), q = question(room), set = game(room), playing = room.phase === 'guess';
+  return { v: room.v || 0, code: room.code, me: idx, host: idx === 0, phase: room.phase, round: room.roundIndex + 1, total: room.total, game: Math.max(0, room.gameIndex) + 1, part: (room.part || 0) + 1, wins: room.phase === 'guess' && set?.single && room.desk ? [...room.desk.wins] : [...(room.wins || [0,0])], need: set?.need || 0, max: set?.max || 0, type: set?.type || null, now: Date.now(), deadline: room.deadline || 0, phaseMs: room.phaseMs || 0,
+    players: room.players.map(other => ({name: other.name, score: other.score, streak: other.streak, bestStreak: other.bestStreak, online: Date.now() - other.lastSeen < 12_000, locked: room.guesses?.has(other.id) || false, ready: room.ready?.has(other.id) || false})),
+    games: room.games, scoring: room.scoring, points: pointsOf(room), playoff: Boolean(set?.playoff), matchballs: room.phase === 'announce' ? matchballs(room) : [], early: room.phase === 'finished' && room.gameIndex + 1 < room.total, themes: room.themes, open: room.phase === 'lobby' ? deck.available(room.themes) : undefined,
+    announce: room.phase === 'announce' && q ? {type: typeOf(q), first: room.firstTime} : null,
+    question: playing && q && !room.desk ? publicQuestion(room, q) : null,
+    desk: playing && room.desk ? desk.view(room.desk, q, idx) : null,
+    veto: room.veto ? {by: room.veto.by, since: room.veto.since, until: room.veto.until} : null, vetoEnd: room.vetoEnd || null, mayVeto: mayVeto(room, idx), redo: Boolean(room.redo),
+    myGuess: playing ? (room.guesses.get(p.id) ?? null) : null,
     result: room.phase === 'reveal' ? room.result : null,
     history: room.phase === 'finished' ? room.history : undefined,
-    pool: bank.length,
-    geoPool: geo.questions.length,
-    sortPool: sorting.questions.length,
   };
 }
 function reply(res, status, data) { res.writeHead(status, {'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}); res.end(JSON.stringify(data)); }
@@ -158,84 +229,33 @@ function auth(code, id) {
   p.lastSeen = Date.now(); room.touched = Date.now(); advance(room);
   return [room,p];
 }
-const routes = new Set(['create','join','state','settings','start','guess','next','rematch','leave']);
-const assets = {'/':'index.html','/index.html':'index.html','/app.js':'app.js','/show.js':'show.js','/stage-audio.js':'stage-audio.js','/crowd.js':'crowd.js','/style.css':'style.css','/studio.css':'studio.css','/icon.svg':'icon.svg'};
-assets['/geo-map.js']='geo-map.js';assets['/arena.css']='arena.css';
-assets['/sort-game.js']='sort-game.js';assets['/sort.css']='sort.css';
-for(const name of ['countries-50m.json','rivers-50m.json','relief-50m.webp','world-110m.json','arena.png','crowd.png'])assets['/media/'+name]='media/'+name;
-for(const name of ['studio.png','atlas-a.png','atlas-b.png','atlas-c.png','atlas-d.png','applause.wav','boo.wav','gasp.wav','drumroll.wav','fanfare.wav'])assets['/media/'+name]='media/'+name;
-for(const name of ['cast.js','three.js','tv.css','stage.js','controls.js','broadcast.css','media/anton.woff2','media/montserrat.woff2'])assets['/'+name]=name;
-for(const name of ['theme','pulse','fly','crash','chute','lock','splat','sweep','point','victory']){
-  assets['/media/'+name+'.mp3']='media/'+name+'.mp3';
-}
-for(const name of fs.readdirSync(path.join(publicDir,'media','stimmen'))){
-  if(/^take-\d+\.mp3$/.test(name))assets['/media/stimmen/'+name]='media/stimmen/'+name;
-}
-const types = {'.webp':'image/webp','.woff2':'font/woff2','.mp3':'audio/mpeg','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.wav':'audio/wav','.json':'application/json; charset=utf-8'};
-// Images are fetched by the NAS, not by players' browsers. Only the curated
-// article title leaves the NAS. Never forward cookies, user names or room IDs.
-const photoCache = new Map();
-const cacheDir = process.env.PMD_PHOTO_CACHE_DIR||null;
-const imageFetchOptions = {headers:{'User-Agent':process.env.WIKIMEDIA_USER_AGENT||'PiMalDuell/1.1 (local self-hosted educational estimation game)'},signal:null};
-async function wikiJson(params,domain='en.wikipedia.org') {
-  const u = new URL(`https://${domain}/w/api.php`);
-  for (const [k,v] of Object.entries({action:'query',format:'json',formatversion:'2',...params})) u.searchParams.set(k,v);
-  const res=await fetch(u,{...imageFetchOptions,signal:AbortSignal.timeout(5500)});
-  if(!res.ok) throw new Error(`Wikimedia ${res.status}`);
-  return res.json();
-}
-const fallbackArticles={ 'Lego brick':'Lego','Lego minifigure':'Lego','Table tennis ball':'Table tennis','Ice cream scoop':'Ice cream','Giant pumpkin':'Pumpkin','Saint Peter\'s Bell':'Cologne Cathedral','Ostrich egg':'Ostrich','Football (ball)':'Football (association football)','1 euro coin':'Euro coins','2 euro coin':'Euro coins','1 euro cent coin':'Euro coins','Ice pop':'Ice cream','Counter-Strike 2':'Counter-Strike','Dice':'Dice','Ice cream cone':'Ice cream','Paper':'Paper size','Titanic':'RMS Titanic' };
-const plain = value => String(value||'').replace(/<[^>]*>/g,' ').replace(/&(?:nbsp|amp|quot|apos|lt|gt);/g,x=>({'&nbsp;':' ','&amp;':'&','&quot;':'"','&apos;':"'",'&lt;':'<','&gt;':'>'}[x])).replace(/\s+/g,' ').trim().slice(0,200);
-async function photoFrom(sourceUrl,meta) {
-  if(!sourceUrl||!meta)return null;
-  const source=new URL(sourceUrl);
-  if(source.protocol!=='https:'||source.hostname!=='upload.wikimedia.org') return null;
-  const md=meta.extmetadata||{}, license=plain(md.LicenseShortName?.value), author=plain(md.Artist?.value)||plain(md.Credit?.value);
-  if(!license||!/^(?:CC BY|CC0|Public domain|PD|GFDL|Creative Commons)/i.test(license))return null;
-  const credit=author||'Wikimedia Commons';
-  const description=meta.descriptionurl||'';const fileUrl=/^https:\/\/(?:commons\.wikimedia\.org|en\.wikipedia\.org)\//i.test(description)?description:null;
-  if(!fileUrl)return null;
-  const res=await fetch(source,{...imageFetchOptions,signal:AbortSignal.timeout(6500)});
-  const mime=(res.headers.get('content-type')||'').split(';')[0];
-  if(!res.ok||!/^image\/(?:jpeg|png|webp|gif)$/.test(mime)||Number(res.headers.get('content-length'))>1_500_000)return null;
-  const buffer=Buffer.from(await res.arrayBuffer());if(buffer.length>1_500_000)return null;
-  return {src:`data:${mime};base64,${buffer.toString('base64')}`,author:credit,license,fileUrl};
-}
-async function loadPhoto(subject) {
-  if(process.env.PMD_IMAGES==='off') return null;
-  const getPage=async title=>(await wikiJson({prop:'pageimages',titles:title,redirects:'1',piprop:'thumbnail|name',pilicense:'free',pithumbsize:'720'})).query?.pages?.[0];
-  let page=await getPage(subject);
-  if(!page?.pageimage||!page?.thumbnail?.source) { const alt=fallbackArticles[subject]; if(alt&&alt!==subject)page=await getPage(alt); }
-  if(page?.pageimage&&page?.thumbnail?.source){
-    // The free-only flag excludes fair-use images. Confirm usable licensing and
-    // retrieve photographer/creator attribution from the original file page.
-    const fileParams={titles:`File:${page.pageimage}`,prop:'imageinfo',iiprop:'url|extmetadata',redirects:'1'};
-    let meta=(await wikiJson(fileParams)).query?.pages?.[0]?.imageinfo?.[0];
-    if(!meta?.extmetadata?.LicenseShortName)meta=(await wikiJson(fileParams,'commons.wikimedia.org')).query?.pages?.[0]?.imageinfo?.[0];
-    const image=await photoFrom(page.thumbnail.source,meta).catch(()=>null);if(image)return image;
+const routes = new Set(['create','join','state','wait','settings','start','guess','play','veto','next','rematch','leave']);
+const types = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.mp3':'audio/mpeg','.wav':'audio/wav','.woff2':'font/woff2','.json':'application/json; charset=utf-8','.txt':'text/plain; charset=utf-8'};
+const zipped = new Map();
+function serveStatic(req, res, pathname) {
+  let file; try { file = path.join(publicDir, path.normalize(decodeURIComponent(pathname === '/' ? '/index.html' : pathname))); } catch { return false; }
+  const type = types[path.extname(file)];
+  if (!type || !file.startsWith(publicDir + path.sep)) return false;
+  let info; try { info = fs.statSync(file); } catch { return false; }
+  if (!info.isFile()) return false;
+  const tag = '"'+info.size.toString(36)+'-'+Math.round(info.mtimeMs).toString(36)+'"';
+  const headers = {'Content-Type':type,'ETag':tag,'Cache-Control':/^\/(?:media|vendor|fonts|audio)\//.test(pathname)?'public, max-age=86400':'no-cache','X-Content-Type-Options':'nosniff'};
+  if (req.headers['if-none-match'] === tag) { res.writeHead(304,headers); res.end(); return true; }
+  if (info.size > 2000 && /^(?:text|application|image\/svg)/.test(type) && /\bgzip\b/.test(req.headers['accept-encoding']||'')) {
+    let hit = zipped.get(file);
+    if (hit?.tag !== tag) { hit = {tag,data:zlib.gzipSync(fs.readFileSync(file))}; zipped.set(file,hit); }
+    res.writeHead(200,{...headers,'Content-Encoding':'gzip','Vary':'Accept-Encoding','Content-Length':hit.data.length}); res.end(hit.data); return true;
   }
-  // Some pages have no free lead thumbnail. Try a tightly bounded image-file
-  // search for the curated subject on Commons instead of displaying no photo.
-  const matches=(await wikiJson({generator:'search',gsrsearch:subject,gsrnamespace:'6',gsrlimit:'4',prop:'imageinfo',iiprop:'url|extmetadata',iiurlwidth:'720'},'commons.wikimedia.org')).query?.pages||[];
-  for(const match of matches.sort((a,b)=>(a.index||0)-(b.index||0))){
-    const meta=match.imageinfo?.[0];const image=await photoFrom(meta?.thumburl||meta?.url,meta).catch(()=>null);if(image)return image;
-  }
-  return null;
+  res.writeHead(200,{...headers,'Content-Length':info.size}); fs.createReadStream(file).pipe(res); return true;
 }
-function getPhoto(subject) {
-  const now=Date.now(), cached=photoCache.get(subject);
-  if(cached&&cached.expires>now)return cached.promise;
-  const entry={expires:now+7*24*3600_000,promise:null};
-  entry.promise=(async()=>{
-    const file=cacheDir?path.join(cacheDir,crypto.createHash('sha256').update(subject).digest('hex')+'.json'):null;
-    if(file){try{const stored=JSON.parse(await fs.promises.readFile(file,'utf8'));if(stored.expires>now&&stored.photo?.src&&stored.photo.license&&stored.photo.fileUrl)return stored.photo;}catch{}}
-    const photo=await loadPhoto(subject).catch(()=>null);
-    if(photo&&file){try{await fs.promises.mkdir(cacheDir,{recursive:true});await fs.promises.writeFile(file,JSON.stringify({expires:now+30*24*3600_000,photo}));}catch{}}
-    if(!photo)entry.expires=Date.now()+5*60_000;
-    return photo;
-  })();
-  if(photoCache.size>=140)photoCache.delete(photoCache.keys().next().value);
-  photoCache.set(subject,entry);return entry.promise;
+// All spoken lines live in a few pack files; the index maps a key to [pack, offset, length].
+const voiceDir = path.join(__dirname,'voice');
+let voiceIndex = {}; try { voiceIndex = JSON.parse(fs.readFileSync(path.join(voiceDir,'index.json'),'utf8')); } catch {}
+function serveVoice(res, key) {
+  const hit = Object.hasOwn(voiceIndex,key) ? voiceIndex[key] : null;
+  if (!hit) return reply(res,404,{error:'Aufnahme nicht vorhanden.'});
+  res.writeHead(200,{'Content-Type':'audio/mpeg','Content-Length':hit[2],'Cache-Control':'public, max-age=86400','X-Content-Type-Options':'nosniff'});
+  fs.createReadStream(path.join(voiceDir,'pack-'+hit[0]+'.bin'),{start:hit[1],end:hit[1]+hit[2]-1}).on('error',()=>res.destroy()).pipe(res);
 }
 const createRate = new Map();
 function limitCreation(req) {
@@ -247,26 +267,30 @@ function limitCreation(req) {
 const server = http.createServer(async (req,res) => {
   try {
     const u = new URL(req.url,'http://localhost');
-    if (req.method === 'GET' && u.pathname === '/health') return reply(res,200,{ok:true,questions:bank.length,geoQuestions:geo.questions.length,sortQuestions:sorting.questions.length,rooms:rooms.size,speedQuestions:bank.filter(q=>kind(q)==='speed').length,sounds:['applause','boo','gasp','drumroll','fanfare'].filter(name=>fs.existsSync(path.join(publicDir,'media',name+'.wav')))});
-    if (req.method==='GET' && /^\/api\/photo\/\d+$/.test(u.pathname)) {
-      const q=bankById.get(Number(u.pathname.split('/').at(-1)));
-      if(!q)return reply(res,404,{error:'Bild nicht gefunden.'});
-      if(![...rooms.values()].some(room=>{const current=room.questions?.[room.roundIndex];return (room.phase==='guess'||room.phase==='reveal')&&(current?.id===q.id||current?.type==='sort'&&current.items.some(item=>item.photoId===q.id))}))return reply(res,404,{error:'Kein aktuelles Rundenbild.'});
-      return reply(res,200,{photo:await getPhoto(q.imageTitle)});
+    if (req.method === 'GET' && u.pathname === '/health') return reply(res,200,{ok:true,rooms:rooms.size,questions:deck.counts(),voiceLines:Object.keys(voiceIndex).length});
+    if (req.method === 'GET' && /^\/voice\/[\w-]+\.mp3$/.test(u.pathname)) return serveVoice(res,u.pathname.slice(7,-4));
+    if (req.method === 'GET' && /^\/api\/photo\/[\w-]+$/.test(u.pathname)) {
+      const id=u.pathname.split('/').at(-1);
+      let found=null, hide=false;
+      for (const room of rooms.values()) {
+        const q=question(room); if(!q||room.phase!=='guess'&&room.phase!=='reveal')continue;
+        if(String(q.id)===id){found=q;hide=q.type==='time'&&room.phase==='guess';if(!hide)break;}
+        else if(q.type==='picture'&&room.desk&&q.items[room.desk.index].id===id){found=q.items[room.desk.index];hide=room.phase==='guess'&&room.desk.stage!=='show';if(!hide)break;}
+        else if(q.type==='sort'&&q.items.some(i=>String(i.photoId)===id))found=bankById.get(Number(id));
+      }
+      if(!found)return reply(res,404,{error:'Kein aktuelles Rundenbild.'});
+      const photo=await photos.get(specOf(found));
+      // File names and credits often contain the year, so they stay hidden until the reveal.
+      return reply(res,200,{photo:photo&&hide?{src:photo.src}:photo});
     }
-    if (req.method === 'GET' && assets[u.pathname]) {
-      const file = path.join(publicDir, assets[u.pathname]);
-      if(!fs.existsSync(file))return reply(res,404,{error:'Datei nicht verfügbar'});
-      res.writeHead(200,{'Content-Type':types[path.extname(file)],'Content-Length':fs.statSync(file).size,'Cache-Control':u.pathname.startsWith('/media/')?'public, max-age=86400':'no-cache','X-Content-Type-Options':'nosniff'});
-      return fs.createReadStream(file).pipe(res);
-    }
+    if (req.method === 'GET' && !u.pathname.startsWith('/api/')) { if (serveStatic(req,res,u.pathname)) return; return reply(res,404,{error:'Nicht gefunden.'}); }
     const action = u.pathname.startsWith('/api/') ? u.pathname.slice(5) : '';
     if (!routes.has(action) || req.method !== 'POST') return reply(res,404,{error:'Nicht gefunden.'});
     const b = await body(req);
     if (action === 'create') {
       const name = cleanName(b.name); if (!name) fail('Gib dir einen Namen.'); limitCreation(req);
       const code = roomCode(), p = player(name);
-      const room = {code,players:[p],phase:'lobby',roundIndex:-1,total:validRounds(b.total),mode:validMode(b.mode),deadline:0,used:new Set(),touched:Date.now(),ready:new Set()};
+      const room = {code,players:[p],phase:'lobby',roundIndex:-1,gameIndex:-1,themes:validThemes(b.themes),total:validTotal(b.total),games:validGames(b.games),scoring:b.scoring==='rising'?'rising':'flat',v:1,deadline:0,used:new Set(),touched:Date.now(),ready:new Set()};
       rooms.set(code,room); return reply(res,200,{token:p.id,state:snapshot(room,p)});
     }
     if (action === 'join') {
@@ -275,51 +299,80 @@ const server = http.createServer(async (req,res) => {
       if (!name) fail('Gib dir einen Namen.');
       if (room.players.length >= 2 || room.phase !== 'lobby') fail('Der Raum ist schon voll.',409);
       if (room.players.some(p => p.name.toLocaleLowerCase('de') === name.toLocaleLowerCase('de'))) fail('Ihr braucht unterschiedliche Namen.');
-      const p = player(name); room.players.push(p); room.touched = Date.now(); return reply(res,200,{token:p.id,state:snapshot(room,p)});
+      const p = player(name); room.players.push(p); room.touched = Date.now(); bump(room); return reply(res,200,{token:p.id,state:snapshot(room,p)});
     }
     const [room,p] = auth(b.code,b.token);
+    if (action === 'wait' && b.v === room.v) {
+      await new Promise(resolve => { const timer = setTimeout(resolve, 6000); (room.waiting ||= []).push(() => { clearTimeout(timer); resolve(); }); res.once('close', () => { clearTimeout(timer); resolve(); }); });
+      if (res.destroyed || !rooms.has(room.code)) { if (!res.destroyed) fail('Diesen Raum gibt es nicht mehr.',404); return; }
+      p.lastSeen = Date.now();
+    }
     if (action === 'settings') {
       if (room.players[0] !== p || room.phase !== 'lobby') fail('Nur der Host kann das einstellen.');
-      if(b.total!==undefined)room.total=validRounds(b.total);
-      if(b.mode!==undefined)room.mode=validMode(b.mode);
+      if(b.total!==undefined)room.total=validTotal(b.total);
+      if(b.games!==undefined)room.games=validGames(b.games);
+      if(b.themes!==undefined)room.themes=validThemes(b.themes);
+      if(b.scoring!==undefined)room.scoring=b.scoring==='rising'?'rising':'flat';
+      bump(room);
     }
     if (action === 'start') {
       if (room.phase !== 'lobby' || room.players[0] !== p || room.players.length !== 2) fail('Wartet, bis ihr zu zweit seid.');
-      room.televised=b.televised===true;
       start(room);
     }
+    if (action === 'veto') {
+      const i = room.players.indexOf(p), mine = room.veto?.by === i;
+      if (b.round !== room.roundIndex + 1) fail('Diese Runde ist vorbei.',409);
+      if (b.move === 'ask') { if (!mayVeto(room, i)) fail(room.vetoed?.has(i) ? 'Dein Einspruch wurde in dieser Runde schon abgelehnt.' : 'Einspruch geht gerade nicht.'); const now = Date.now(); room.veto = {by:i,since:now,until:now+VETO_MS}; room.vetoEnd = null; bump(room); }
+      else if (!room.veto) fail('Der Einspruch ist schon erledigt.',409);
+      else if (b.move === 'withdraw' && mine) endVeto(room, 'withdrawn');
+      else if ((b.move === 'yes' || b.move === 'no') && !mine) endVeto(room, b.move);
+      else fail('Darüber entscheidet das andere Pult.');
+    }
+    if (room.veto && ['guess','play','next'].includes(action)) fail('Erst muss der Einspruch geklärt werden.',409);
     if (action === 'guess') {
       if (room.phase !== 'guess' || b.round !== room.roundIndex + 1) fail('Diese Runde ist vorbei.',409);
       if (room.guesses.has(p.id)) fail('Dein Tipp ist bereits eingeloggt.',409);
-      const q=room.questions[room.roundIndex];
-      if(q.type==='map'){
+      const q=question(room);
+      if(room.desk)fail('In diesem Spiel gibt es keinen Tipp.');
+      if(PINS.has(q.type)){
         if(!geo.validGuess(b.guess,q.region))fail('Setze einen gültigen Pin innerhalb der Karte.');
         room.guesses.set(p.id,{lat:b.guess.lat,lon:b.guess.lon});
       }else if(q.type==='sort'){
         if(!sorting.validGuess(b.guess,q))fail('Ordne alle fünf Karten genau einmal an.');
         room.guesses.set(p.id,[...b.guess]);
+      }else if(q.type==='eye'){
+        if(!eye.validGuess(b.guess,q))fail('Das liegt außerhalb der Skala.');
+        room.guesses.set(p.id,b.guess);
+      }else if(q.type==='time'){
+        if(!timeline.validGuess(b.guess))fail('Wähle ein Jahr auf dem Zeitstrahl.');
+        room.guesses.set(p.id,b.guess);
       }else{
         if (typeof b.guess !== 'number' || !Number.isFinite(b.guess) || b.guess < 0 || b.guess > 1e18) fail('Gib eine gültige positive Zahl ein.');
         room.guesses.set(p.id,b.guess);
       }
-      advance(room);
+      room.guessedAt.set(p.id, Date.now() - room.opened);
+      room.active = true; bump(room); advance(room);
+    }
+    if (action === 'play') {
+      if (room.phase !== 'guess' || !room.desk || b.round !== room.roundIndex + 1) fail('Diese Runde ist vorbei.',409);
+      desk.play(room.desk, question(room), room.players.indexOf(p), b, Date.now(), fail);
+      room.active = true; room.deadline = room.desk.deadline; bump(room); advance(room);
     }
     if (action === 'next') {
-      if (room.phase === 'reveal' && b.round === room.roundIndex + 1) { room.ready.add(p.id); advance(room); }
+      if (['intro','announce','reveal'].includes(room.phase) && b.phase === room.phase && b.round === room.roundIndex + 1) { room.ready.add(p.id); bump(room); advance(room); }
     }
     if (action === 'rematch') {
       if (room.phase !== 'finished') fail('Das Duell läuft noch.');
-      room.ready.add(p.id); if (room.ready.size === 2) start(room);
+      room.ready.add(p.id); bump(room); if (room.ready.size === 2) start(room);
     }
     if (action === 'leave') {
-      if (room.phase !== 'lobby' || room.players[0] === p) rooms.delete(room.code);
-      else room.players = room.players.filter(x => x !== p);
+      if (room.phase !== 'lobby' || room.players[0] === p) { rooms.delete(room.code); bump(room); }
+      else { room.players = room.players.filter(x => x !== p); bump(room); }
       return reply(res,200,{ok:true});
     }
     return reply(res,200,snapshot(room,p));
   } catch(e) { if (!e.status) console.error(e); if (!res.headersSent) reply(res,e.status || 500,{error:e.status ? e.message : 'Serverfehler. Versuch es erneut.'}); }
 });
-setInterval(() => { const now = Date.now(); for (const [code,r] of rooms) { if (now-r.touched > 6*3600_000) rooms.delete(code); else advance(r); } for (const [k,v] of createRate) if (now-v.at(-1)>60_000) createRate.delete(k); },1000).unref();
-
-if (require.main === module) server.listen(PORT,'0.0.0.0',()=>console.log(`Pi mal Duell: Port ${PORT} · ${bank.length} Fragen`));
-module.exports = {server,rooms,bank,eligible,kind};
+setInterval(() => { const now = Date.now(); for (const [code,r] of rooms) { if (now-r.touched > 6*3600_000) rooms.delete(code); else advance(r); } for (const [k,v] of createRate) if (now-v.at(-1)>60_000) createRate.delete(k); },150).unref();
+if (require.main === module) server.listen(PORT,'0.0.0.0',()=>console.log(`Pi mal Duell: Port ${PORT} · ${Object.values(deck.counts()).reduce((a,b)=>a+b)} Fragen`));
+module.exports = {server,rooms,bank,eligible,kind,GAMES};
