@@ -1,67 +1,89 @@
 # Pi mal Duell
 
-Browserbasierte 1v1-Gameshow zum Selfhosting: 502 Schätzfragen, 223 Kartenorte und 423 Sortierkombinationen. Keine npm-Abhängigkeiten. Die Spielmechanik läuft vollständig lokal.
+Quizshow für zwei im Browser, zum Selbsthosten: 3D-Studio mit Publikum, Moderator Rudi Mentär, zwei Kandidaten am Tisch und neun Spielen. Node.js 22, keine npm-Abhängigkeiten, kein Konto, kein API-Schlüssel.
 
-## Docker
-
-Den gesamten Ordner nach `/volume2/docker/pi-mal-duell` kopieren. Auf dem NAS:
+## Starten
 
 ```sh
-cd /volume2/docker/pi-mal-duell
+node server.js          # http://localhost:8080
+```
+
+Zum Ausprobieren alleine: zweites Fenster im privaten Modus öffnen und mit dem Raumcode beitreten.
+
+Mit Docker, zum Beispiel auf dem NAS:
+
+```sh
 docker compose up -d --build
-docker compose ps
 curl http://127.0.0.1:18743/health
 ```
 
-Danach `http://NAS-IP:18743` auf beiden Geräten öffnen. Ein Spieler erstellt einen Raum und teilt den Code oder Einladungslink, der andere tritt bei. Nicht öffentlich ins Internet weiterleiten; für Fernzugriff das private Tailscale-Netz nutzen.
+Danach `http://NAS-IP:18743` auf beiden Geräten öffnen. Nicht öffentlich ins Internet stellen, für unterwegs Tailscale oder Ähnliches nutzen. Anderer Port: `PORT` setzen.
 
-## Lokal testen (Node.js 22+)
+## Die Spiele
+
+| Spiel | So geht es |
+|---|---|
+| Pi mal Daumen | 416 Schätzfragen. Die Einheit steht direkt am Eingabefeld, mitgetippte Einheiten werden umgerechnet. |
+| Was kostet der Spaß? | 64 Preise mit Foto und Beschreibung: Startpreise, Auktionen, Bauwerke, Ablösen. |
+| Zeitreise | 75 historische Bilder auf einem Zeitstrahl von 1820 bis heute einordnen. |
+| Wo liegt das denn? | 223 Orte in Deutschland, Europa und der Welt per Pin finden. |
+| Ordnung muss sein | 423 Sortieraufgaben, fünf Karten, 35 Sekunden. |
+| Nenn mir was | 16 Themen, abwechselnd nennen. Wem in 16 Sekunden nichts einfällt, der verliert. |
+| Buzzer-Duell | 111 Fragen. Falsche Antwort gibt den Punkt an das andere Pult. Zwei Punkte gewinnen. |
+| Was seh ich da? | 154 Bilder, die langsam erkennbar werden: unscharf, verdeckt, verpixelt oder ganz nah dran. Wer falsch buzzert, ist bei diesem Bild raus. Zwei Bilder gewinnen. |
+| Wer lügt? | Eine Behauptung, bis zu zehn Namen. Beide sagen verdeckt Stimmt oder Lügt. Sobald nur einer recht hat, gewinnt er. |
+
+In der Lobby stellt der Host Spiele, Rundenzahl (5 bis 20) und Wertung ein: ein Punkt pro Runde, oder steigend (Runde 7 zählt sieben Punkte). Alle Spielstände liegen im Arbeitsspeicher, ein Neustart des Servers beendet laufende Duelle.
+
+## Aufbau
+
+| Datei | Inhalt |
+|---|---|
+| `server.js` | Räume, Rundenablauf, Wertung, Auslieferung |
+| `desk-games.js` | Regeln der vier Pult-Spiele |
+| `liar-questions.js` | Behauptungen, Wahrheiten und Lügen für „Wer lügt?“ |
+| `picture-questions.js`, `eigene-bilder/` | Motive fürs Bilderrätsel und eigene Bilder: Dateiname ist die Lösung, Anleitung in `eigene-bilder/LIESMICH.txt` |
+| `photos.js` | Fotos von Wikimedia Commons samt Zwischenspeicher |
+| `*questions.js` | Alle Fragen. Lösungen gehen nie vor der Auflösung an die Browser. |
+| `public/js/studio.mjs` | 3D-Studio: Bühne, Licht, Kamera, Regie |
+| `public/js/set.mjs`, `logo-shape.mjs` | Tisch, LED-Wand mit Punktestand, 3D-Logo, Maßband-Ring |
+| `public/js/people.mjs`, `lowpoly.mjs` | Low-Poly-Figuren (Besetzung ganz unten in `lowpoly.mjs`), Haltungen, Publikum |
+| `public/js/post.mjs` | Lichthof und Spiegelung im Boden |
+| `public/js/main.mjs`, `games.mjs` | Ablauf im Browser und die Spielansichten |
+| `public/js/lines.mjs` | Alle Sprüche von Moderator und Publikum |
+| `voice/`, `public/audio/` | Fertige Sprachaufnahmen und Geräusche |
+
+## Tests
 
 ```sh
-node test.js
-node test-ui.js
-node test-audio.js
-node test-geo.js
-node test-sort.js
-node server.js
+node test.js && node test-geo.js && node test-sort.js && node test-desk.js && node test-ui.js
 ```
 
-Lokal läuft der Server auf Port 8080, im Compose-Setup auf 18743. Änderbar über `PORT` bzw. das Port-Mapping.
+## Fotos
 
-## Spielregeln
+Der Server lädt die Fotos beim Start eines Duells von Wikimedia Commons vor und legt sie in `cache/` ab (Docker: Volume `pictures`). Übertragen werden nur Bildtitel, keine Namen oder Raumcodes. Es werden nur frei lizenzierte Bilder gezeigt, mit Urheber und Lizenz darunter. Bei der Zeitreise erscheint der Nachweis erst nach der Auflösung, weil er oft das Jahr verrät. `PMD_IMAGES=off` schaltet Abrufe ab, dann gibt es bei Schätz- und Sortierfragen teils gekennzeichnete KI-Symbolbilder.
 
-- 5, 10, 15 oder 20 Runden; 60 Sekunden für Schätzen und Karten, 35 Sekunden für Sortieren. Tipps werden fest eingeloggt, aber erst nach beiden Tipps oder Ablauf der Zeit angezeigt.
-- Der kleinere absolute Abstand bzw. die größere Zahl korrekt sortierter Paare gewinnt einen Punkt; bei Gleichstand bekommen beide einen Punkt. Wer die Zeit verpasst, verliert gegen einen gültigen Tipp. Zwei fehlende Tipps ergeben keine Punkte.
-- Nach der Auflösung geht es nach 18 Sekunden automatisch weiter; beide können früher bestätigen.
-- Revanchen verwenden andere Fragen, solange genug unverbrauchte Fragen für ein komplettes Duell verfügbar sind.
-- Der Server hält alle Spielstände im Arbeitsspeicher; ein Container-Neustart beendet offene Räume. Ein Browser-Reload im selben Tab behält den Zugang zum Raum.
-- Die Fragen verwenden gerundete, fest definierte Referenzwerte, historische Werte und explizite Rechenmodelle. Bei biologischen Größen und Entfernungen ist der angezeigte Richtwert keine exakte universelle Zahl.
-- Im reinen Schätzmodus sind etwa 70 Prozent der Fragen physische Größen, Gewichte und Volumina; ca. 20 Prozent Geschwindigkeiten und 10 Prozent sonstige Schätzungen. Bei fünf Schätzrunden sind es vier physische Fragen und eine Geschwindigkeit. Kuriose Guinness- und individuelle Rekordfragen sind im aktiven Pool deaktiviert.
-- Die Auflösung zählt den richtigen Wert animiert hoch, zoomt in das Studio und zeigt dann den Abstand, den Rundensieg und die aktualisierten Punktestände. Publikum und Showmaster reagieren auf Tippqualität, verpasste Tipps, Volltreffer und das Matchresultat. Bei reduzierter Bewegung erfolgt die Auflösung ohne Animation.
+## Stimmen und Töne ändern
 
-## Beispielbilder
+Alle Texte sind vorab gerendert. Wer Fragen oder Sprüche ändert, rendert neu, sonst fehlt die Aufnahme und der Browser liest den Satz mit seiner eigenen Stimme vor:
 
-Jede aktive Frage besitzt ein kuratiertes Bildmotiv (Wikipedia-Artikel). Vier lokale Bildatlanten mit zusammen 144 KI-Illustrationsmotiven und eine eigene virtuelle Studiokulisse sind direkt im Container enthalten. Ein passendes Beispiel- bzw. Symbolbild erscheint sofort, ohne Internetzugriff. Wenn verfügbar, ersetzt ein frei lizenziertes Wikimedia-Foto die Illustration; Urheber und Lizenz stehen unter dem Foto. Die KI-Bilder sind ausdrücklich keine dokumentarischen Aufnahmen und geben kein exaktes Modell oder einen Maßstab wieder. Die NAS-Anfragen enthalten nur die Bildmotive, keine Spielernamen oder Raumcodes. Fotos werden im Arbeitsspeicher und im Docker-Volume `pictures` gecacht. Optional: `PMD_IMAGES=off` deaktiviert externe Bildabrufe; `WIKIMEDIA_USER_AGENT` kann für einen eigenen, aussagekräftigen Wikimedia-User-Agent einschließlich Kontakt gesetzt werden.
+```sh
+node tools/voice-lines.js > lines.json
+python3 tools/build-voice.py lines.json <Ordner mit Stimmen> voice/
+python3 tools/build-sound.py public/audio
+```
 
-## Sound und Publikum
+Für eigene Fragen die Nummerierung beachten: neue Zeilen immer ans Ende der Listen setzen.
 
-Nach der ersten Interaktion sind Einlogg-, Countdown- und kurze Reveal-Zähler-Sounds direkt im Browser verfügbar. Zusätzlich enthält das Spiel eine eigene adaptive, prozedural erzeugte Web-Audio-Musik: Groove im Wartebereich und während der Schätzung, ab zwölf Sekunden mehr Tempo und dichterer Rhythmus, Spannungsmusik bei der Auflösung und musikalischer Ausklang nach dem Punkt bzw. Spielende. Sie braucht keine externen Dateien. Während der Sprachausgabe senkt die App automatisch die Musiklautstärke.
+## Lizenzen und Quellen
 
-Der Showmaster liest Fragen und nach der Auflösung die richtige Antwort vor. Eine zweite, schnellere und höhere Publikumsstimme feuert an, kommentiert den Lock-in und roastet bei schlechten Tipps oder Zeitablauf. Über 90 Varianten, inklusive frecher und derber Sprüche, werden mit den Spielernamen kombiniert. Der Browser verwendet die verfügbaren deutschen Systemstimmen (lokale Stimmen werden bevorzugt). Die genaue Stimme und Verfügbarkeit hängen vom Gerät und Browser ab. Es gibt keinen TTS-Cloud-API-Key im Projekt. Die drei Schalter **SFX**, **Musik** und **Stimme** sind unabhängig und ihre Einstellungen werden pro Gerät gespeichert. Bei zwei Geräten im gleichen Raum kann man einen Tonkanal auf einem Gerät abstellen.
+- Stimmen: [Thorsten-Voice](https://github.com/thorstenMueller/Thorsten-Voice) und [Kerstin](https://github.com/rhasspy/dataset-voice-kerstin), beide CC0, gerendert mit Piper-Modellen über [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx)
+- 3D: [three.js](https://threejs.org), MIT. Schriften: Anybody und Schibsted Grotesk, SIL OFL 1.1. Lizenztexte liegen neben den Dateien.
+- Landkarte: [Natural Earth](https://www.naturalearthdata.com), gemeinfrei. Relief: NASA-Höhendaten, gemeinfrei, über [three-globe](https://github.com/vasturiano/three-globe).
+- Musik und Geräusche sind berechnet, es stecken keine fremden Aufnahmen darin. Moderator, Spieler und Publikum sind erfunden.
 
-Für zusätzliche echte Studioaufnahmen unterstützt die App weiterhin fünf lokale WAV-Dateien. Die Publikumsanimationen und die Sprachausgabe funktionieren auch dann, wenn keine WAVs installiert sind.
+Referenzwerte sind gerundet, historische Preise beziehen sich auf den genannten Zeitpunkt. Quellen für ausgewählte Fragen:
 
-| Datei unter `public/media/` | Ereignis |
-|---|---|
-| `applause.wav` | Sehr guter oder exakt richtiger Tipp |
-| `boo.wav` | Extrem falscher bzw. verpasster Tipp |
-| `gasp.wav` | Normale, überraschende Auflösung |
-| `drumroll.wav` | Hochzähl-Animation |
-| `fanfare.wav` | Spielende |
-
-Die eigens generierten Studioaufnahmen konnten in dieser Sitzung nicht in das lokale Windows-Projekt übertragen werden. Es sind daher keine WAV-Dateien im Archiv enthalten. Sobald die Aufnahmen lokal vorliegen (oder eigene, verwendbare Aufnahmen bereitgestellt werden), entsprechend benennen, in `public/media/` legen und den Container mit `docker compose up -d --build` neu bauen. `/health` listet die installierten Aufnahmen unter `sounds`. Die Lautstärke bleibt über den Ton-Schalter nutzergesteuert.
-
-### Weitere Referenzwerte der neuen Fragen
 
 - [San Diego Zoo – Tiersteckbriefe](https://animals.sandiegozoo.org/animals) (Gewicht, Größe, Geschwindigkeiten; z. B. Löwe, Tiger, Grauwolf, Tapir, Kasuar, Steinadler).
 - [Animal Diversity Web – Schimpanse](https://animaldiversity.org/accounts/Pan_troglodytes/) und [Orang-Utan](https://animaldiversity.org/accounts/Pongo/).
@@ -72,22 +94,6 @@ Die eigens generierten Studioaufnahmen konnten in dieser Sitzung nicht in das lo
 - [Boeing 787](https://www.boeing.com/Commercial/787), [737 MAX](https://www.boeing.com/commercial/737max.html) und [777](https://www.boeing.com/commercial/777).
 - [DB ICE 3neo](https://www.deutschebahn.com/de/Der-ICE-3neo-7032650), [JR Central – Tokaido Shinkansen](https://global.jr-central.co.jp/en/company/about_shinkansen/).
 - [Yamaha U-Serie](https://de.yamaha.com/de/musical-instruments/pianos/products/upright-pianos/u-series/specs.html), [Apple iPhone 15](https://support.apple.com/de-at/111831), [MacBook Air M3](https://support.apple.com/de-at/118551), [EZB Euro-Münzen](https://www.ecb.europa.eu/euro/coins/common/html/index.de.html).
-
-## Quellen für ausgewählte Referenzfragen
-
-## Duell-Arena und Kartenmodus
-
-Der Gastgeber wählt im Warteraum **Mix**, **Schätzen**, **Karten** oder **Sortieren**. Mix enthält etwa 50 % Schätz-, 25 % Karten- und 25 % Sortierrunden. Die 223 Kartenfragen verteilen sich über Deutschland, Europa und die Welt; der Server prüft die geographischen Koordinaten und berechnet die Luftlinie auf der Erdoberfläche (Haversine). Pins sind bis zur Auflösung geheim. Der kürzere Abstand gewinnt den Punkt. Die Karte funktioniert völlig offline, ohne Karten-API, Konto oder Schlüssel. Zoomen, Ziehen und Tastaturbedienung sind möglich. Stadtmittelpunkte und Landmarkenkoordinaten sind gerundete Referenzpunkte, keine amtlichen Vermessungsdaten.
-
-Kartendaten: [Natural Earth](https://www.naturalearthdata.com/) (Public Domain), verteilt als [World Atlas TopoJSON 2](https://github.com/topojson/world-atlas) / countries-110m.json. Die vereinfachten Landesgrenzen sind für das Spiel gedacht, nicht für politische oder rechtliche Aussagen. Das Publikum und die beiden gegenüber sitzenden Contestants sind eigens generierte fiktive fotorealistische Illustrationen. Die Tribünen nutzen ein 16-Frame-Sprite-Atlas für Sprechen, Jubel, Buhen und Warten. Die Sprachbewegung reagiert auf Browser-TTS-Ereignisse; es handelt sich nicht um echtes Live-Publikum oder exaktes Lippen-Sync.
-
-## Quick Sort – fünf Karten, 35 Sekunden
-
-423 unterschiedliche Fünfer-Kombinationen aus 19 kuratierten Themenpools (Tiergewicht, Geburtsgewicht, Länge, Tempo, Fahrzeuge, Bauwerke, Himmelskörper, Alltagsgegenstände, Sport, Geografie und Zeitreise). Grundlage sind die bestehenden überprüften Referenzfragen; Einheiten werden intern normalisiert. Sehr nahe oder gleiche Vergleichswerte werden bei der Auswahl ausgeschlossen. Beide Spieler erhalten dieselbe zufällige Reihenfolge. Ziehen mit Maus/Finger (auf Touch am Griff), Auf-/Ab-Buttons oder Pfeiltasten am fokussierten Griff. Der eigene Entwurf bleibt bei einem Seiten-Reload erhalten; einloggen muss man vor Ende der 35 Sekunden.
-
-Die zehn möglichen Paarvergleiche werden serverseitig gewertet. Ein vertauschtes Paar kostet einen Vergleich; die Reihenfolge mit mehr richtigen Paaren gewinnt den Rundenpunkt. Gleichstand gibt beiden einen Punkt, kein eingereichter Tipp keinen. Beim Reveal erscheinen die fünf korrekten Positionen nacheinander samt Referenzwerten, anschließend werden die Vergleichspunkte und die Abweichungen beider Reihenfolgen angezeigt. Die Werte und der Gegnertipp werden erst nach dem Reveal an die Browser gesendet.
-
-Die Rundentypen sind unabhängig implementiert, sodass weitere Minispiele später ergänzt werden können. Tests: `node test-geo.js`, `node test-sort.js`, `node test.js`, `node test-ui.js`, `node test-audio.js`.
 
 - [NASA Planetary Fact Sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/)
 - [Apple – iPad Startpreis 2010](https://www.apple.com/newsroom/2010/03/29iPad-Arrives-This-Saturday/)

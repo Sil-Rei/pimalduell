@@ -7,4 +7,5 @@ cache
 *.log
 *.zip
 test*.js
-README.md
+tools
+*.md

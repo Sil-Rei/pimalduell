@@ -1,7 +1,9 @@
 FROM node:22-alpine
 WORKDIR /app
 RUN mkdir -p /app/cache && chown node:node /app/cache
-COPY --chown=node:node server.js questions.js geo-questions.js sort-questions.js ./
+COPY --chown=node:node server.js photos.js desk-games.js *-questions.js questions.js ./
+COPY --chown=node:node eigene-bilder ./eigene-bilder
+COPY --chown=node:node voice ./voice
 COPY --chown=node:node public ./public
 USER node
 EXPOSE 8080

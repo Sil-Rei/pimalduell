@@ -1,68 +1,18 @@
 'use strict';
-const assert=require('node:assert/strict');
-const fs=require('node:fs');
-const vm=require('node:vm');
-const elements=new Map();
-const get=id=>{if(!elements.has(id))elements.set(id,{innerHTML:'',textContent:'',dataset:{},style:{setProperty(){}},classList:{toggle(){},add(){},remove(){}},focus(){},setAttribute(){}});return elements.get(id);};
-const storage={getItem(){return null},setItem(){},removeItem(){}};
-const context=vm.createContext({console,Intl,Date,URL,localStorage:storage,sessionStorage:storage,location:{href:'http://nas/',origin:'http://nas',pathname:'/'},history:{replaceState(){}},document:{getElementById:get,querySelectorAll:()=>[],addEventListener(){}},matchMedia:()=>({matches:false}),setTimeout:()=>0,clearTimeout(){},setInterval:()=>0});
-for(const file of ['stage-audio.js','crowd.js','show.js','geo-map.js','sort-game.js'])vm.runInContext(fs.readFileSync(require('node:path').join(__dirname,'public',file),'utf8'),context);
-vm.runInContext(fs.readFileSync(require('node:path').join(__dirname,'public/app.js'),'utf8'),context);
-const evaluate=source=>vm.runInContext(source,context);
-for(const [input,expected] of [['1.234',1234],['1.234,56',1234.56],['1,5 Mio',1500000],['20k',20000],['0',0],['9.58',9.58],['1 mrd.',1e9],['1 234',1234]]) assert.equal(evaluate(`parseGuess(${JSON.stringify(input)})`),expected);
-for(const input of ['','foo','-2','1e9','1,2,3','3.14.15'])assert.equal(Number.isNaN(evaluate(`parseGuess(${JSON.stringify(input)})`)),true);
-assert.match(get('app').innerHTML,/Duell erstellen/);
-const player={name:'<img onerror=alert(1)>',score:0,streak:0,bestStreak:0,online:true,locked:false,ready:false};
-const opponent={...player,name:'Ada'};
-const base={code:'TESTX',me:0,host:true,phase:'lobby',round:0,total:5,now:Date.now(),deadline:Date.now()+60000,players:[player,opponent],pool:231};
-function render(state){evaluate(`state=${JSON.stringify(state)};render();patch()`);return get('app').innerHTML;}
-assert.match(render(base),/TESTX/);assert.doesNotMatch(get('app').innerHTML,/<img onerror/);
-const q={category:'Größe',prompt:'Wie groß?',unit:'Meter'};
-assert.match(render({...base,phase:'guess',round:1,question:q,myGuess:null}),/Tipp einloggen/);
-assert.match(render({...base,phase:'guess',round:1,question:q,myGuess:12.5}),/Eingeloggt/);
-const result={question:q.prompt,answer:15,unit:q.unit,note:'Test',entries:[{name:player.name,guess:12.5,error:2.5,accuracy:83.3,won:true},{name:opponent.name,guess:20,error:5,accuracy:66.7,won:false}]};
-assert.match(render({...base,phase:'reveal',round:1,result}),/Du holst den Punkt/);
-const g={type:'map',region:'germany',prompt:'Wo liegt Essen?',category:'Geografie',unit:'km'};
-assert.match(render({...base,phase:'guess',round:2,question:g,myGuess:null}),/Pin einloggen/);
-assert.match(render({...base,phase:'guess',round:2,question:g,myGuess:{lat:51.4,lon:7}}),/Pin eingeloggt/);
-const gr={...g,question:g.prompt,answer:{lat:51.456,lon:7.011},place:'Essen',note:'Test',entries:[{name:player.name,guess:{lat:51.4,lon:7},error:6,won:true,accuracy:99},{name:opponent.name,guess:{lat:52,lon:9},error:170,won:false,accuracy:90}]};
-assert.match(render({...base,phase:'reveal',round:2,result:gr}),/geoCanvas/);
-assert.match(render({...base,phase:'finished',round:5,history:[gr],players:[{...player,score:1},opponent]}),/km Abstand/);
-const sortItems=Array.from({length:5},(_,i)=>({id:'i'+i,label:'Karte '+i,photoId:i+1,imageTitle:'Titanic',category:'Technik',sourceValue:i+1,sourceUnit:'kg'}));
-const sortQ={type:'sort',category:'Sortieren',prompt:'Sortiere nach Gewicht',unit:'kg',items:sortItems.map(({sourceValue,sourceUnit,...item})=>item),low:'leicht',high:'schwer'};
-const sortAnswer=sortItems.map(i=>i.id);
-assert.match(render({...base,phase:'guess',round:3,question:sortQ,myGuess:null,roundMs:35000}),/Reihenfolge einloggen/);
-assert.equal((get('app').innerHTML.match(/data-sort-id=/g)||[]).length,5);
-assert.match(render({...base,phase:'guess',round:3,question:sortQ,myGuess:sortAnswer}),/Eingeloggt/);
-const sortR={...sortQ,question:sortQ.prompt,items:sortItems,answer:sortAnswer,pairs:10,entries:[{name:player.name,guess:sortAnswer,error:0,won:true,accuracy:100},{name:opponent.name,guess:[...sortAnswer].reverse(),error:10,won:false,accuracy:0}]};
-assert.match(render({...base,phase:'reveal',round:3,result:sortR}),/10 \/ 10/);
-assert.match(render({...base,phase:'finished',round:5,history:[sortR],players:[{...player,score:1},opponent]}),/10\/10 Paare richtig/);
-// Exercise the real pointer handlers without depending on a browser install.
-const eventHandlers={};
-const rows=sortAnswer.map(id=>{
-  const rank={},up={},down={},grip={focus(){},closest:sel=>sel==='[data-sort-grip]'?grip:sel==='[data-sort-id]'?row:null};
-  const row={dataset:{sortId:id},classList:{add(){},remove(){}},querySelector:s=>s==='.sort-rank'?rank:s==='[data-step="-1"]'?up:s==='[data-step="1"]'?down:grip,
-    closest:s=>s==='[data-sort-id]'?row:null,getBoundingClientRect(){const i=dragList.rows.indexOf(row);return {top:i*50,height:50};}};return row;
-});
-const dragList={rows:[...rows],querySelectorAll(){return this.rows},classList:{add(){},remove(){}},addEventListener(name,fn){eventHandlers[name]=fn},setPointerCapture(){},insertBefore(node,before){this.rows.splice(this.rows.indexOf(node),1);this.rows.splice(before?this.rows.indexOf(before):this.rows.length,0,node);}};
-const dragOrder=[...sortAnswer];context.dragList=dragList;context.dragOrder=dragOrder;context.changed=()=>{};
-evaluate(`state=${JSON.stringify({...base,phase:'guess',round:3,question:sortQ,myGuess:null,deadline:Date.now()+35000})};pending=false;offset=0;SortGame.mount(dragList,dragOrder,changed)`);
-const evt=(target,y,pointerType='mouse')=>({target,clientX:10,clientY:y,pointerId:1,pointerType,button:0,preventDefault(){}});
-eventHandlers.pointerdown(evt(rows[0],25));eventHandlers.pointermove(evt(rows[0],190));eventHandlers.pointerup(evt(rows[0],190));
-assert.deepEqual(dragOrder,['i1','i2','i3','i0','i4']);
-eventHandlers.keydown({...evt(rows[0].querySelector('[data-sort-grip]'),190),key:'ArrowUp'});
-assert.deepEqual(dragOrder,['i1','i2','i0','i3','i4']);
-eventHandlers.pointerdown(evt(rows[0].querySelector('[data-sort-grip]'),125,'touch'));eventHandlers.pointermove(evt(rows[0],10,'touch'));eventHandlers.pointerup(evt(rows[0],10,'touch'));
-assert.deepEqual(dragOrder,sortAnswer);
-assert.match(evaluate("Show.photo('Titanic','Popkultur & Gaming').html"),/atlas-a\.png/);
-assert.match(evaluate("Show.photo('Boeing 787 Dreamliner','Auto & Verkehr').html"),/atlas-d\.png/);
-assert.equal(evaluate("Show.picture('unbekannt','Tierwelt').symbol"),true);
-assert.equal(evaluate("Show.verdict({answer:100,entries:[{name:'Ada',guess:95,error:5},{name:'Bob',guess:900,error:800}]},{code:'ABC12',round:1}).kind"),'boo');
-assert.equal(evaluate("Show.verdict({answer:100,entries:[{name:'Ada',guess:100,error:0},{name:'Bob',guess:99,error:1}]},{code:'ABC12',round:1}).kind"),'clap');
-assert.match(evaluate("Show.verdict({answer:100,entries:[{name:'Ada',guess:null,error:null},{name:'Bob',guess:90,error:10}]},{code:'ABC12',round:1}).line"),/Ada/);
-assert.ok(evaluate('Crowd.count')>=90);
-assert.match(evaluate("Crowd.verdict({answer:100,entries:[{name:'Ada',guess:99,error:1},{name:'Bob',guess:900,error:800}]},{code:'DEMOX',round:4}).crowd"),/Bob/);
-assert.match(evaluate("Crowd.timeComment({code:'DEMOX',round:4,players:[{name:'Ada',locked:true},{name:'Bob',locked:false}]},28).line"),/Bob/);
-assert.equal(evaluate("Crowd.timeComment({code:'DEMOX',round:4,players:[{name:'Ada',locked:true},{name:'Bob',locked:true}]},28)"),null);
-assert.match(render({...base,phase:'finished',round:5,players:[{...player,score:3,bestStreak:2},{...opponent,score:2}],history:[result,result,result,result,result]}),/Schätzkönig/);
-console.log('PASS · German numbers/suffixes · invalid inputs · all five rendered phases · HTML escaping');
+const assert=require('node:assert/strict'),fs=require('node:fs');process.env.PMD_IMAGES='off';
+(async()=>{
+  const {parseGuess,alsoAs,unitInfo}=await import('./public/js/units.mjs'),L=await import('./public/js/lines.mjs'),val=(t,u='kg')=>parseGuess(t,u).value;
+  for(const [t,n] of [['1.234',1234],['1.234,56',1234.56],['1,5 Mio',1500000],['20k',20000],['0',0],['9.58',9.58],['1 mrd.',1e9],['1 234',1234]])assert.equal(val(t),n,t);
+  for(const t of ['','foo','-2','1e9','1,2,3','3.14.15'])assert.ok(Number.isNaN(val(t)),t);
+  // Mitgetippte Einheiten: umrechnen, wenn es passt, sonst ablehnen
+  assert.equal(val('500 kg','Tonnen'),.5);assert.equal(val('5 m','Meter'),5);assert.equal(val('80 cm','Meter'),.8);assert.equal(parseGuess('5 m','kg').wrongUnit,'Meter');assert.equal(val('135 Mio €','Millionen Euro'),135);assert.equal(val('1,5 Mio','Millionen Euro'),1.5);
+  assert.equal(alsoAs(3,'Tonnen'),'3.000 kg');assert.equal(alsoAs(2.4,'Millionen Euro'),'2.400.000 Euro');
+  const units=new Set([...require('./questions'),...require('./price-questions').questions].map(q=>q.unit));for(const u of units){const i=unitInfo(u);assert.ok(i.short&&i.hint);assert.equal(val('12',u),12,u);}
+  const keys=[...Object.entries(L.HOST).flatMap(([g,l])=>l.map((_,i)=>L.hostKey(g,i))),...Object.entries(L.CROWD).flatMap(([g,l])=>l.map((_,i)=>L.crowdKey(g,i)))];assert.equal(new Set(keys).size,keys.length);
+  let last='';for(let i=0;i<40;i++){const x=L.draw(L.CROWD,'thinking',L.crowdKey);assert.notEqual(x.key,last);last=x.key;}
+  // Jeder Satz, den die Show braucht, liegt als Aufnahme vor und zeigt auf gültige Daten
+  const file=__dirname+'/voice/index.json';let info='ohne Aufnahmen';
+  if(fs.existsSync(file)){const index=JSON.parse(fs.readFileSync(file,'utf8')),size=n=>fs.statSync(`${__dirname}/voice/pack-${n}.bin`).size;for(const k of keys)assert.ok(index[k],'Aufnahme fehlt: '+k);const {bank}=require('./server');for(const q of [...bank.map(q=>'est-'+q.id),...require('./time-questions').questions.map(q=>q.id),...require('./price-questions').questions.map(q=>q.id)])assert.ok(index['q-'+q]&&index['a-'+q],q);for(const q of require('./picture-questions').questions)assert.ok(index['a-'+q.id],q.answer);for(const t of require('./liar-questions').topics)for(const k of ['q-'+t.id,...t.entries.map(e=>e.voice)])assert.ok(index[k],k);for(const [p,o,n] of Object.values(index))assert.ok(n>500&&o+n<=size(p));info=Object.keys(index).length+' Aufnahmen';}
+  const html=fs.readFileSync(__dirname+'/public/index.html','utf8');assert.ok(!/https?:\/\//.test(html),'Seite lädt nichts von fremden Servern');
+  console.log('PASS · Zahlen, Einheiten, Sprüche · '+info);process.exit(0);
+})().catch(e=>{console.error(e);process.exit(1);});

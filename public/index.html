@@ -3,36 +3,27 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#101114">
-  <meta name="description" content="Pi mal Duell – das 1-gegen-1 Schätzspiel.">
+  <meta name="theme-color" content="#1b0f3d">
+  <meta name="description" content="Pi mal Duell: die Quizshow für zwei. Schätzen, Preise raten, Zeitreise, Karten und Buzzer.">
   <title>Pi mal Duell!</title>
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">
-  <link rel="stylesheet" href="/studio.css">
-  <link rel="stylesheet" href="/arena.css">
-  <link rel="stylesheet" href="/sort.css">
-  <script src="/stage-audio.js" defer></script>
-  <script src="/crowd.js" defer></script>
-  <script src="/show.js" defer></script>
-  <script src="/geo-map.js" defer></script>
-  <script src="/sort-game.js" defer></script>
-  <script src="/app.js" defer></script>
+  <script type="module" src="/js/main.mjs"></script>
 </head>
-<body>
-  <div class="studio-scene" aria-hidden="true">
-    <div class="studio-photo"></div><div class="beam beam-l"></div><div class="beam beam-r"></div>
-    <div id="audience" class="audience" data-reaction="idle"><div class="crowd crowd-left" id="crowd-left"></div><div class="crowd crowd-right" id="crowd-right"></div><div class="audience-call" id="audienceCall"></div></div>
-  </div>
-  <div class="screen-wash" aria-hidden="true"></div>
-  <div class="stage-particles" aria-hidden="true" id="stageParticles"></div>
-  <header class="topbar">
-    <a class="wordmark" href="/" aria-label="Pi mal Duell Startseite"><span class="brand-mark">π</span><span>pi mal<span class="brand-accent">duell.</span></span></a>
-    <div class="top-right"><span class="on-air"><i></i> LIVE</span><div class="audio-controls" aria-label="Audioeinstellungen"><button id="soundToggle" class="ghost tiny sound-toggle" aria-pressed="true" type="button">SFX an</button><button id="musicToggle" class="ghost tiny sound-toggle" aria-pressed="true" type="button">Musik an</button><button id="voiceToggle" class="ghost tiny sound-toggle" aria-pressed="true" type="button">Stimme an</button></div><span id="connection" class="connection"><i></i> Lokalspiel</span><button id="leave" class="ghost tiny" hidden>Verlassen</button></div>
+<body data-phase="landing">
+  <canvas id="studio" aria-hidden="true"></canvas>
+  <div id="call" class="call" aria-hidden="true" hidden></div>
+  <header id="top">
+    <div id="bug" class="bug" hidden></div>
+    <nav class="controls" aria-label="Ton und Spiel">
+      <button type="button" id="mixerOpen" aria-expanded="false" aria-controls="mixer">Lautstärke</button><button type="button" id="leave" hidden>Verlassen</button>
+    </nav>
+    <div id="mixer" class="mixer" role="group" aria-label="Lautstärke" hidden></div>
   </header>
-  <aside class="host-strip" id="showmaster" role="status"><div class="host-avatar" aria-hidden="true"><div class="host-mic"></div></div><div class="host-bubble"><span class="host-tag">SHOWMASTER</span><span id="hostLine">Willkommen im Studio. Heute wird geschätzt!</span></div><span class="host-reaction" id="hostReaction" hidden></span></aside>
-  <div class="crowd-rail"><aside class="crowd-strip" id="crowdStrip" data-kind="talk" aria-live="polite" hidden><div class="crowd-label"><span class="crowd-level"><i></i><i></i><i></i><i></i></span>PUBLIKUM</div><div id="crowdLine"></div></aside></div>
-  <main id="app" aria-live="polite"></main>
-  <div id="toast" class="toast" role="status" hidden></div>
-  <footer><span>KEIN WISSEN. NUR MUT.</span><span>1 vs 1 <b>·</b> Pi mal Duell</span></footer>
+  <main id="app"><p class="boot">Das Studio wird aufgebaut</p></main>
+  <p id="sub" class="sub" role="status" hidden></p>
+  <div id="toast" class="toast" role="alert" hidden></div>
+  <dialog id="zoom"><form method="dialog"><button aria-label="Bild schließen">Schließen</button></form><img alt=""></dialog>
 </body>
 </html>

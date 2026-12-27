@@ -1,0 +1,123 @@
+/* Ton der Show: Geräusche, Musik, Moderator und Publikum über Web Audio.
+   Ohne Klick darf ein Browser nichts abspielen, deshalb startet alles erst mit unlock(). */
+const LOOPS = { lobby: 18.4615, think: 20.8696, tense: 7.619, desk: 14.5455 };
+const MUSIC_GAIN = { lobby: .34, think: .3, tense: .4, desk: .36 };
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+// Lautstärken von 0 bis 1, pro Gerät gespeichert.
+export const CHANNELS = { master: 'Gesamt', host: 'Moderator', crowd: 'Publikum', music: 'Musik', sfx: 'Effekte' };
+const START = { master: .8, host: 1, crowd: .8, music: .6, sfx: .8 };
+export const volume = Object.fromEntries(Object.keys(CHANNELS).map(k => { const raw = store.get('pmd-vol-' + k), v = Number(raw); return [k, raw !== null && v >= 0 && v <= 1 ? v : START[k]]; }));
+const faders = {}, curve = v => v * v;   // quadratisch, damit der Regler gleichmäßig laut wirkt
+const CROWD_SOUNDS = new Set(['applause', 'ovation', 'cheer', 'boo', 'gasp', 'aww', 'laugh']);
+let ctx = null, bus = {}, meter = null, meterData = null, loop = null, wanted = null, ambience = null;
+const buffers = new Map(), clips = new Map();
+let onLine = () => {};
+export const onSpeech = fn => { onLine = fn; };
+const available = () => ctx && ctx.state !== 'closed';
+async function decode(url) {
+  const res = await fetch(url); if (!res.ok) throw Error(String(res.status));
+  return ctx.decodeAudioData(await res.arrayBuffer());
+}
+const buffer = name => { if (!buffers.has(name)) buffers.set(name, decode('/audio/' + name + '.mp3').catch(() => { buffers.delete(name); return null; })); return buffers.get(name); };
+function clip(key) {
+  if (!clips.has(key)) { if (clips.size > 60) clips.delete(clips.keys().next().value); clips.set(key, decode('/voice/' + key + '.mp3').catch(() => null)); }
+  return clips.get(key);
+}
+export const prepare = (...keys) => { if (available()) keys.forEach(k => clip(k)); };
+export function unlock() {
+  if (ctx) { if (ctx.state === 'suspended') ctx.resume().catch(() => {}); return; }
+  const AC = globalThis.AudioContext || globalThis.webkitAudioContext; if (!AC) return;
+  ctx = new AC(); ctx.resume?.().catch(() => {});
+  const limiter = ctx.createDynamicsCompressor(); limiter.threshold.value = -12; limiter.ratio.value = 4; limiter.release.value = .25;
+  for (const k of Object.keys(CHANNELS)) { faders[k] = ctx.createGain(); faders[k].gain.value = curve(volume[k]); faders[k].connect(k === 'master' ? ctx.destination : limiter); } limiter.connect(faders.master);
+  for (const [name, fader] of Object.entries({ sfx: 'sfx', music: 'music', theme: 'music', host: 'host', crowd: 'crowd', people: 'crowd', room: 'crowd' })) { bus[name] = ctx.createGain(); bus[name].connect(faders[fader]); }
+  bus.music.gain.value = 0; bus.crowd.gain.value = .62; bus.room.gain.value = .12;
+  meter = ctx.createAnalyser(); meter.fftSize = 512; meter.smoothingTimeConstant = .35; meterData = new Uint8Array(meter.fftSize); bus.host.connect(meter);
+  ['lock', 'tick', 'tock', 'detent', 'click', 'applause', 'cheer', 'boo', 'gasp', 'aww', 'laugh', 'drumroll', 'point', 'count', 'pin', 'flip', 'right', 'wrong', 'buzz-red', 'buzz-blue', 'whoosh', 'hit', 'register', 'fail', 'zoom', 'theme'].forEach(buffer);
+  buffer('murmur').then(b => { if (!b || ambience) return; ambience = source(b, bus.room, { loop: 12 }); });
+  applyMusic();
+}
+function source(b, target, { gain = 1, rate = 1, pan = 0, loop: length = 0, at = 0, offset = 0 } = {}) {
+  const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = b; src.playbackRate.value = rate; g.gain.value = gain;
+  if (length) { src.loop = true; src.loopStart = .2; src.loopEnd = .2 + length; }
+  let tail = g; if (pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); tail = p; }
+  src.connect(g); tail.connect(target); src.start(ctx.currentTime + at, length ? .2 : offset); return { src, g };
+}
+export async function play(name, options = {}) {
+  if (!available()) return null;
+  const b = await buffer(name); if (!b) return null;
+  return source(b, CROWD_SOUNDS.has(name) ? bus.people : bus.sfx, { gain: .8, ...options });
+}
+// Kurze Klicks beim Ziehen und Überfahren, gebremst auf ein erträgliches Tempo.
+let lastDetent = 0;
+export function detent(rate = 1, name = 'detent', gain = .5) { const now = performance.now(); if (now - lastDetent < 26) return; lastDetent = now; play(name, { rate, gain }); }
+export function fadeOut(handle, seconds = .4) { if (!handle || !ctx) return; handle.g.gain.setTargetAtTime(0, ctx.currentTime, seconds / 3); try { handle.src.stop(ctx.currentTime + seconds * 2); } catch {} }
+// ---------- Musik ----------
+async function applyMusic() {
+  if (!available()) return;
+  const name = wanted;
+  if (loop?.name === name) return;
+  const old = loop; loop = { name };
+  if (old?.handle) fadeOut(old.handle, .7);
+  if (!name) return;
+  const mine = loop, b = await buffer('music-' + name); if (!b || loop !== mine) return;
+  mine.handle = source(b, bus.music, { gain: MUSIC_GAIN[name], loop: LOOPS[name] }); duck();
+}
+export function music(name) { wanted = name; applyMusic(); }
+let theme = null;
+export async function playTheme(name, offset = 0) { if (theme) fadeOut(theme); theme = null; if (!available()) return; const b = await buffer(name); if (b && offset < b.duration) theme = source(b, bus.theme, { gain: name === 'theme' ? .85 : 1.1, offset }); }
+export function stopTheme() { fadeOut(theme, .5); theme = null; }
+function duck() {
+  if (!available()) return; const talking = Boolean(speaking.host || speaking.crowd);
+  bus.music.gain.setTargetAtTime(talking ? .42 : 1, ctx.currentTime, talking ? .08 : .4);
+  if (theme) theme.g.gain.setTargetAtTime(talking ? .34 : .85, ctx.currentTime, .15);
+}
+// ---------- Sprache ----------
+const speaking = { host: null, crowd: null }; let queue = [], crowdWait = null;
+export const isTalking = () => Boolean(speaking.host);
+export function level() {
+  if (!meter || !speaking.host) return speaking.host ? .5 + .5 * Math.sin(performance.now() / 60) : 0;
+  meter.getByteTimeDomainData(meterData); let sum = 0; for (const v of meterData) sum += ((v - 128) / 128) ** 2;
+  return Math.min(1, Math.sqrt(sum / meterData.length) * 7);
+}
+const readingTime = text => 900 + text.length * 58;
+function speakLocal(text, who, done) {   // Notlösung für Texte ohne Aufnahme, etwa eigene Fragen
+  const synth = globalThis.speechSynthesis; if (!synth) return false;
+  const v = synth.getVoices().find(v => /^de/i.test(v.lang)); if (!v) return false;
+  const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.pitch = who === 'crowd' ? 1.2 : .95; u.volume = curve(volume.master) * curve(volume[who]); u.onend = u.onerror = done; synth.speak(u); return () => { u.onend = u.onerror = null; synth.cancel(); };
+}
+function begin(who, line, extra = {}) {
+  const token = { line, stopped: false }; speaking[who] = token; duck();
+  let ended = false;
+  const done = () => { if (ended) return; ended = true; clearTimeout(token.timer); if (speaking[who] !== token) return; speaking[who] = null; duck(); onLine(who, null); line.then?.(); if (who === 'host') setTimeout(next, extra.gap ?? 160); };
+  token.stop = () => { token.stopped = true; ended = true; clearTimeout(token.timer); try { token.handle?.src.stop(); } catch {} token.cancel?.(); if (speaking[who] === token) speaking[who] = null; };
+  const silent = () => { onLine(who, line); token.timer = setTimeout(done, readingTime(line.text)); };
+  if (!available()) { silent(); return; }
+  clip(line.key).then(b => {
+    if (token.stopped) return;
+    if (!b) { token.cancel = speakLocal(line.text, who, done) || null; if (!token.cancel) return silent(); onLine(who, line); token.timer = setTimeout(done, readingTime(line.text) * 2); return; }
+    onLine(who, { ...line, ms: b.duration * 1000 });
+    token.handle = source(b, bus[who], { pan: extra.pan || 0, rate: extra.rate || 1, gain: who === 'crowd' ? 1.1 : 1.15 }); token.handle.src.onended = done; token.timer = setTimeout(done, b.duration * 1000 + 900);
+  });
+}
+function next() { if (speaking.host || !queue.length) { if (!speaking.host && crowdWait) { const c = crowdWait; crowdWait = null; if (performance.now() < c.until) begin('crowd', c.line, c.extra); } return; } begin('host', queue.shift()); }
+/* say() hängt an, cut: true bricht ab, was der Moderator gerade sagt. */
+export function say(lines, { cut = false } = {}) {
+  const list = [lines].flat().filter(Boolean); if (!list.length) return;
+  if (cut) { queue = []; speaking.host?.stop(); onLine('host', null); }
+  queue.push(...list); prepare(...list.map(l => l.key)); if (!speaking.host) next();
+}
+/* Zwischenrufe warten, bis der Moderator fertig ist, höchstens patience Millisekunden. */
+export function heckle(line, { pan = 0, patience = 5000, over = false } = {}) {
+  if (!line) return; prepare(line.key);
+  if (speaking.crowd) return;
+  if (!over && (speaking.host || queue.length)) { crowdWait = { line, extra: { pan }, until: performance.now() + patience }; return; }
+  begin('crowd', line, { pan });
+}
+export function hush() { queue = []; crowdWait = null; for (const who of ['host', 'crowd']) { speaking[who]?.stop(); onLine(who, null); } duck(); }
+export function setVolume(channel, value) {
+  if (!(channel in volume)) return; volume[channel] = Math.min(1, Math.max(0, value)); store.set('pmd-vol-' + channel, String(volume[channel]));
+  if (available()) faders[channel].gain.setTargetAtTime(curve(volume[channel]), ctx.currentTime, .03);
+}
+// Kurze Hörprobe beim Loslassen eines Reglers.
+export function sample(channel) { if (channel === 'crowd') play('cheer', { gain: .5 }); else if (channel === 'sfx' || channel === 'master') play('right', { gain: .6 }); }
