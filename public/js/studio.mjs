@@ -78,7 +78,7 @@ export function createStudio(canvas) {
     [0, 1].forEach(i => {
       const d = list[i], had = players[i];
       if ((d?.name || null) !== (had?.name || null)) { if (had) scene.remove(had.fig.root); players[i] = null; if (d) { const fig = makeFigure(lookFor(i), SIT); fig.root.position.set(PLACE[i].x, FLOOR, 0); fig.root.rotation.y = PLACE[i].ry; shine(fig.root); scene.add(fig.root); players[i] = { name: d.name, fig, act: 'idle', at: 0 }; } }
-      const next = d ? { name: d.name, score: d.score, locked: !!d.locked } : null; if (JSON.stringify(next) === JSON.stringify(shown[i])) return; if (next && shown[i] && next.name === shown[i].name && next.score > shown[i].score) { flashAt[i] = now; } shown[i] = next; pults[i].data = next; table.paint(i); wall.setScore(shown);
+      const next = d ? { name: d.name, score: d.score, wins: d.wins || 0, need: d.need || 0, locked: !!d.locked } : null; if (JSON.stringify(next) === JSON.stringify(shown[i])) return; if (next && shown[i] && next.name === shown[i].name && next.score > shown[i].score) { flashAt[i] = now; } shown[i] = next; pults[i].data = next; table.paint(i); wall.setScore(shown);
     });
   }
   const flashAt = [-9, -9];

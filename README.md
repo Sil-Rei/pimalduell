@@ -23,28 +23,34 @@ Danach `http://NAS-IP:18743` auf beiden Geräten öffnen. Nicht öffentlich ins 
 
 | Spiel | So geht es |
 |---|---|
-| Pi mal Daumen | 416 Schätzfragen. Die Einheit steht direkt am Eingabefeld, mitgetippte Einheiten werden umgerechnet. |
+| Pi mal Daumen | 530 Schätzfragen. Die Einheit steht direkt am Eingabefeld, mitgetippte Einheiten werden umgerechnet. |
 | Was kostet der Spaß? | 64 Preise mit Foto und Beschreibung: Startpreise, Auktionen, Bauwerke, Ablösen. |
 | Zeitreise | 75 historische Bilder auf einem Zeitstrahl von 1820 bis heute einordnen. |
-| Wo liegt das denn? | 223 Orte in Deutschland, Europa und der Welt per Pin finden. |
-| Ordnung muss sein | 423 Sortieraufgaben, fünf Karten, 35 Sekunden. |
-| Nenn mir was | 16 Themen, abwechselnd nennen. Wem in 16 Sekunden nichts einfällt, der verliert. |
-| Buzzer-Duell | 111 Fragen. Falsche Antwort gibt den Punkt an das andere Pult. Zwei Punkte gewinnen. |
-| Was seh ich da? | 154 Bilder, die langsam erkennbar werden: unscharf, verdeckt, verpixelt oder ganz nah dran. Wer falsch buzzert, ist bei diesem Bild raus. Zwei Bilder gewinnen. |
-| Wer lügt? | Eine Behauptung, bis zu zehn Namen. Beide sagen verdeckt Stimmt oder Lügt. Sobald nur einer recht hat, gewinnt er. |
+| Wo liegt das denn? | 413 Orte in Deutschland, Europa und der Welt per Pin finden, dazu Drehorte, Stadien, Festivals und Heimatstädte von Streamern. |
+| Ordnung muss sein | 33 Themen in 707 Zusammenstellungen, fünf Karten, 35 Sekunden. |
+| Nenn mir was | 87 Themen, abwechselnd nennen. Wem in 16 Sekunden nichts einfällt, der verliert. |
+| Buzzer-Duell | 376 Fragen. Bei falscher Antwort geht die Frage an das andere Pult. |
+| Was seh ich da? | 154 Bilder, die langsam erkennbar werden: unscharf, verdeckt, verpixelt oder ganz nah dran. Wer falsch buzzert, ist bei diesem Bild raus. |
+| Wer lügt? | 84 Behauptungen mit je bis zu zehn Namen. Beide sagen verdeckt Stimmt oder Lügt. Sobald nur einer recht hat, gewinnt er. |
 
-In der Lobby stellt der Host Spiele, Rundenzahl (5 bis 20) und Wertung ein: ein Punkt pro Runde, oder steigend (Runde 7 zählt sieben Punkte). Alle Spielstände liegen im Arbeitsspeicher, ein Neustart des Servers beendet laufende Duelle.
+**Best of 5:** Jedes Spiel läuft, bis jemand drei Fragen gewonnen hat. Dafür gibt es den Punkt. Steht es nach fünf Fragen gleich, folgen bis zu zwei Entscheidungsfragen, danach bekommen beide den Punkt. „Nenn mir was“ geht über höchstens drei Themen, zwei gewinnen.
+
+**Kategorien:** Allgemeinwissen, Deutschland, Pop-Kultur, Streaming, Serien, Filme, Gaming und Sport lassen sich in der Lobby an- und abwählen. Hat ein Spiel für die Auswahl zu wenig Fragen, ist es ausgegraut.
+
+In der Lobby stellt der Host außerdem Spiele, Anzahl (3 bis 9) und Wertung ein: immer ein Punkt, oder steigend (das dritte Spiel zählt drei Punkte). Alle Spielstände liegen im Arbeitsspeicher, ein Neustart des Servers beendet laufende Duelle.
 
 ## Aufbau
 
 | Datei | Inhalt |
 |---|---|
-| `server.js` | Räume, Rundenablauf, Wertung, Auslieferung |
+| `server.js` | Räume, Ablauf, Best of 5, Wertung, Auslieferung |
+| `deck.js` | Kartenstapel: zieht Fragen passend zu Kategorien und Spielen |
+| `themes.js` | Die Kategorien und welche ältere Frage wohin gehört |
 | `desk-games.js` | Regeln der vier Pult-Spiele |
 | `liar-questions.js` | Behauptungen, Wahrheiten und Lügen für „Wer lügt?“ |
 | `picture-questions.js`, `eigene-bilder/` | Motive fürs Bilderrätsel und eigene Bilder: Dateiname ist die Lösung, Anleitung in `eigene-bilder/LIESMICH.txt` |
 | `photos.js` | Fotos von Wikimedia Commons samt Zwischenspeicher |
-| `*questions.js` | Alle Fragen. Lösungen gehen nie vor der Auflösung an die Browser. |
+| `*questions.js` | Alle Fragen, die neueren in `*-extra-questions.js` nach Kategorie sortiert. Lösungen gehen nie vor der Auflösung an die Browser. |
 | `public/js/studio.mjs` | 3D-Studio: Bühne, Licht, Kamera, Regie |
 | `public/js/set.mjs`, `logo-shape.mjs` | Tisch, LED-Wand mit Punktestand, 3D-Logo, Maßband-Ring |
 | `public/js/people.mjs`, `lowpoly.mjs` | Low-Poly-Figuren (Besetzung ganz unten in `lowpoly.mjs`), Haltungen, Publikum |
@@ -72,6 +78,8 @@ node tools/voice-lines.js > lines.json
 python3 tools/build-voice.py lines.json <Ordner mit Stimmen> voice/
 python3 tools/build-sound.py public/audio
 ```
+
+Wie fremde Namen ausgesprochen werden, steht in `tools/aussprache.txt`.
 
 Für eigene Fragen die Nummerierung beachten: neue Zeilen immer ans Ende der Listen setzen.
 

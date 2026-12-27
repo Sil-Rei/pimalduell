@@ -2,42 +2,17 @@
 /* Zustand und Regeln der vier Pult-Spiele. Der Server entscheidet alles,
    die Browser zeigen nur an. Zeiten in Millisekunden. */
 const crypto=require('node:crypto');
-const {buzzer,names,checkBuzzer,findEntry}=require('./desk-questions');
+const {checkBuzzer,findEntry}=require('./desk-questions');
 const pictures=require('./picture-questions');
-const {topics}=require('./liar-questions');
 const T={read:20_000,answer:10_000,show:4_500,name:16_000,load:15_000,lead:1_800,reveal:26_000,hold:7_000,picture:5_500,claim:4_500,vote:9_000,rush:6_500,truth:3_400,split:5_000};
-const NEED=2,MAX_QUESTIONS=5,MAX_NAMES=40,MAX_PICTURES=4,SPARE=3,MAX_CARDS=10,EFFECTS=['blur','tiles','zoom','pixel'];
-const pickFrom=list=>list[crypto.randomInt(list.length)];
-
-function pickQuestions(type,count,used){
-  const pool=type==='buzzer'?buzzer:names,out=[];
-  for(let i=0;i<count;i++){
-    const need=type==='buzzer'?MAX_QUESTIONS:1,items=[];
-    for(let k=0;k<need;k++){
-      let fresh=pool.filter(q=>!used.has(q.id));
-      if(!fresh.length){pool.forEach(q=>used.delete(q.id));fresh=pool.filter(q=>!items.includes(q)&&!out.some(o=>o.items?.includes(q)));if(!fresh.length)fresh=pool;}
-      const q=pickFrom(fresh);items.push(q);used.add(q.id);
-    }
-    out.push({id:type+'-'+items[0].id,type,category:type==='buzzer'?'Buzzer-Duell':'Nenn mir was',items});
-  }
-  return out;
-}
+// Wer zuerst drei Fragen hat, gewinnt. Steht es nach fünf gleich, gibt es noch zwei Entscheidungsfragen.
+const NEED=3,MAX=5,EXTRA=2,MAX_NAMES=40,SPARE=3,MAX_CARDS=10,EFFECTS=['blur','tiles','zoom','pixel'];
 const mixed=list=>{const a=[...list];for(let i=a.length-1;i>0;i--){const j=crypto.randomInt(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;};
-/* Vier Bilder aus verschiedenen Bereichen, dazu Ersatz, falls eins nicht lädt. Eigene Bilder machen bis zur Hälfte aus. */
-function pickPictures(count,used){
-  const mine=pictures.own(),out=[];
-  const fresh=pool=>{let list=pool.filter(p=>!used.has(p.id));if(!list.length){pool.forEach(p=>used.delete(p.id));list=pool;}return list;};
-  for(let i=0;i<count;i++){
-    const items=[],kinds=new Set();
-    for(const p of mine.length?mixed(fresh(mine)).slice(0,MAX_PICTURES/2):[]){items.push(p);used.add(p.id);}
-    while(items.length<MAX_PICTURES+SPARE){
-      let list=fresh(pictures.questions).filter(p=>!items.includes(p));const other=list.filter(p=>!kinds.has(p.kind));if(other.length)list=other;else kinds.clear();
-      const p=pickFrom(list);items.push(p);kinds.add(p.kind);used.add(p.id);
-    }
-    out.push({id:'picture-'+items[0].id,type:'picture',category:'Was seh ich da?',items:[...mixed(items.slice(0,MAX_PICTURES)),...items.slice(MAX_PICTURES)],effects:mixed(EFFECTS)});
-  }
-  return out;
-}
+/* Baut aus gezogenen Fragen die fertigen Spielrunden. */
+const buzzerDuel=items=>({id:'buzzer-'+items[0].id,type:'buzzer',category:'Buzzer-Duell',items});
+const nameRound=item=>({id:item.id,type:'name',category:'Nenn mir was',items:[item]});
+const pictureDuel=items=>({id:'picture-'+items[0].id,type:'picture',category:'Was seh ich da?',items,effects:mixed(EFFECTS)});
+const liarRound=topic=>({id:topic.id,type:'liar',category:'Wer lügt?',topic,cards:dealCards(topic)});
 /* Zehn Namen, etwa halb wahr, halb gelogen. Leichte kommen zuerst, und nie mehr als dreimal dasselbe hintereinander. */
 function dealCards(topic){
   const yes=4+crypto.randomInt(3),take=(truth,n)=>mixed(topic.entries.filter(e=>e.truth===truth)).slice(0,n);
@@ -45,14 +20,6 @@ function dealCards(topic){
   const streak=()=>cards.some((c,i)=>i>=3&&[1,2,3].every(k=>cards[i-k].truth===c.truth));
   for(let i=0;i<200&&streak();i++){const k=crypto.randomInt(cards.length-1);[cards[k],cards[k+1]]=[cards[k+1],cards[k]];}
   return cards;
-}
-function pickLiars(count,used){
-  const out=[];
-  for(let i=0;i<count;i++){
-    let list=topics.filter(t=>!used.has(t.id));if(!list.length){topics.forEach(t=>used.delete(t.id));list=topics.filter(t=>!out.some(o=>o.topic===t));if(!list.length)list=topics;}
-    const topic=pickFrom(list);used.add(topic.id);out.push({id:topic.id,type:'liar',category:'Wer lügt?',topic,cards:dealCards(topic)});
-  }
-  return out;
 }
 function begin(q,roundIndex,now){
   const first=roundIndex%2;
@@ -63,6 +30,7 @@ function begin(q,roundIndex,now){
 }
 // Jede Änderung zählt step hoch, damit verspätete Klicks ins Leere laufen.
 function set(d,stage,ms,now){d.stage=stage;d.since=now;d.deadline=now+ms;d.step++;}
+const decided=(wins,played)=>wins.some(w=>w>=NEED)||played>=MAX&&(wins[0]!==wins[1]||!wins[0])||played>=MAX+EXTRA;
 function finish(d,winner,reason){d.done={winner,reason};d.step++;}
 function settleBuzzer(d,q,right,text,now){
   const by=d.by,item=q.items[d.index];
@@ -76,7 +44,7 @@ function settleBuzzer(d,q,right,text,now){
 function look(d,now,lead){d.by=null;d.stage='read';d.since=now+lead;d.deadline=d.since+Math.max(T.reveal-d.shown,0)+T.hold;d.step++;}
 function ready(d,now){if(d.stage==='load')look(d,now,T.lead);}
 function nextPicture(d,q,now){
-  const over=d.wins.some(w=>w>=NEED)||d.round>=MAX_PICTURES||d.index+1>=q.items.length,[a,b]=d.wins;
+  const over=decided(d.wins,d.round)||d.index+1>=q.items.length,[a,b]=d.wins;
   if(over)return finish(d,a===b?null:a>b?0:1,!d.round?'missing':a+b?'score':'none');
   d.index++;d.shown=0;d.out=[false,false];d.wrong=d.last=null;d.by=null;set(d,'load',T.load,now);
 }
@@ -113,7 +81,7 @@ function tick(d,q,now){
   if(d.kind==='buzzer'){
     if(d.stage==='read'||d.stage==='answer')settleBuzzer(d,q,false,'',now);
     else{
-      const over=d.wins.some(w=>w>=NEED)||d.index+1>=q.items.length;
+      const over=decided(d.wins,d.index+1)||d.index+1>=q.items.length;
       if(over)finish(d,d.wins[0]===d.wins[1]?null:d.wins[0]>d.wins[1]?0:1,'score');
       else{d.index++;d.by=null;d.last=null;set(d,'read',T.read,now);}
     }
@@ -160,9 +128,9 @@ function play(d,q,who,b,now,fail){
 }
 function view(d,q,me){
   const base={kind:d.kind,step:d.step,stage:d.stage,since:d.since,deadline:d.deadline};
-  if(d.kind==='buzzer'){const item=q.items[d.index];return {...base,prompt:item.prompt,voice:item.id,index:d.index,by:d.by,wins:[...d.wins],need:NEED,last:d.stage==='show'?d.last:null};}
+  if(d.kind==='buzzer'){const item=q.items[d.index];return {...base,prompt:item.prompt,voice:item.id,index:d.index,count:MAX,by:d.by,wins:[...d.wins],need:NEED,last:d.stage==='show'?d.last:null};}
   if(d.kind==='liar'){const c=q.cards[d.index],on=d.stage!=='claim';return {...base,claim:q.topic.claim,voice:q.topic.id,number:d.index+1,count:q.cards.length,name:on?c.name:null,nameVoice:on?c.voice:null,answered:d.picks.map(p=>p!==null),pick:d.picks[me]??null,trail:d.trail};}
-  if(d.kind==='picture'){const p=q.items[d.index],nth=d.stage==='show'?d.round-1:Math.min(d.round,MAX_PICTURES-1);return {...base,photoId:p.id,hint:p.hint,topic:p.kind,effect:q.effects[nth%q.effects.length],seed:parseInt(crypto.createHash('sha256').update(p.id+nth).digest('hex').slice(0,7),16),number:nth+1,count:MAX_PICTURES,shown:d.shown,reveal:T.reveal,by:d.by,out:[...d.out],wins:[...d.wins],need:NEED,wrong:d.wrong,last:d.stage==='show'?d.last:null};}
+  if(d.kind==='picture'){const p=q.items[d.index],nth=d.stage==='show'?d.round-1:Math.min(d.round,MAX+EXTRA-1);return {...base,photoId:p.id,hint:p.hint,topic:p.kind,effect:q.effects[nth%q.effects.length],seed:parseInt(crypto.createHash('sha256').update(p.id+nth).digest('hex').slice(0,7),16),number:nth+1,count:MAX,shown:d.shown,reveal:T.reveal,by:d.by,out:[...d.out],wins:[...d.wins],need:NEED,wrong:d.wrong,last:d.stage==='show'?d.last:null};}
   return {...base,title:q.items[0].title,prompt:q.items[0].prompt,voice:q.items[0].id,turn:d.turn,said:d.said,total:q.items[0].entries.length,reject:d.reject};
 }
 function result(d,q){
@@ -173,4 +141,4 @@ function result(d,q){
   const list=q.items[0],rest=list.entries.filter((_,i)=>!d.taken.has(i)).map(e=>e.label);
   return {title:list.title,question:list.prompt,detail:d.said.length+' von '+list.entries.length+' genannt',missing:rest.slice(0,14),more:Math.max(0,rest.length-14),tallies:[0,1].map(i=>d.said.filter(s=>s.by===i).length+' genannt'),reason,winner};
 }
-module.exports={pickQuestions,pickPictures,pickLiars,ready,nextPicture,begin,tick,play,view,result,T};
+module.exports={buzzerDuel,nameRound,pictureDuel,liarRound,SPARE,ready,nextPicture,begin,tick,play,view,result,T};

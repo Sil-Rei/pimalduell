@@ -3,14 +3,19 @@ import { fallbackArt } from './fallback-art.mjs';
 export const $ = id => document.getElementById(id);
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const COLORS = ['#ff3d57', '#2e9bff'], SIDES = ['Rot', 'Blau'];
+export const THEMES = { wissen: 'Allgemeinwissen', de: 'Deutschland', pop: 'Pop-Kultur', stream: 'Streaming', serien: 'Serien', filme: 'Filme', gaming: 'Gaming', sport: 'Sport' };
+const WORDS = ['null', 'eine', 'zwei', 'drei', 'vier', 'fünf'];
+export const inWords = n => WORDS[n] || String(n);
+/* Teilstriche wie auf dem Maßband: So viele Fragen hat jemand in diesem Spiel schon gewonnen. */
+export const pips = (n, need) => `<span class="pips" role="img" aria-label="${n} von ${need} Fragen">${Array.from({ length: Math.max(need, n) }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
 export const GAMES = {
-  estimate: { name: 'Pi mal Daumen', short: 'Schätzen', rule: 'Schätze die Zahl. Wer näher dran ist, holt den Punkt.' },
+  estimate: { name: 'Pi mal Daumen', short: 'Schätzen', rule: 'Schätze die Zahl. Wer näher dran ist, gewinnt die Frage.' },
   price: { name: 'Was kostet der Spaß?', short: 'Preis raten', rule: 'Foto und Beschreibung ansehen, Preis nennen. Der nähere Tipp gewinnt.' },
   time: { name: 'Zeitreise', short: 'Zeitstrahl', rule: 'Ordne das historische Bild auf dem Zeitstrahl ein. Jedes Jahr zählt.' },
   map: { name: 'Wo liegt das denn?', short: 'Landkarte', rule: 'Setz deinen Pin auf die Karte. Der kürzere Abstand gewinnt.' },
   sort: { name: 'Ordnung muss sein', short: 'Sortieren', rule: 'Bring fünf Karten in die richtige Reihenfolge. Du hast 35 Sekunden.' },
   name: { name: 'Nenn mir was', short: 'Aufzählen', rule: 'Nennt abwechselnd Begriffe zum Thema. Wem nichts mehr einfällt, der verliert.' },
-  buzzer: { name: 'Buzzer-Duell', short: 'Buzzern', rule: 'Buzzern und antworten. Falsche Antwort: Der Punkt geht an das andere Pult.' },
+  buzzer: { name: 'Buzzer-Duell', short: 'Buzzern', rule: 'Buzzern und antworten. Falsche Antwort: Die Frage geht an das andere Pult.' },
   picture: { name: 'Was seh ich da?', short: 'Bild erraten', rule: 'Das Bild wird langsam sichtbar. Erkannt? Buzzern! Wer falsch liegt, ist bei diesem Bild raus.' },
   liar: { name: 'Wer lügt?', short: 'Wahrheit oder Lüge', rule: 'Eine Behauptung, viele Namen. Stimmt oder gelogen? Seid ihr euch uneinig, gewinnt, wer recht hat.' },
 };

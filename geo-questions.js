@@ -90,9 +90,10 @@ const catalogue = {
   ]
 };
 const labels={germany:'Deutschland',europe:'Europa',world:'Welt'};
-const questions=Object.entries(catalogue).flatMap(([region,places])=>places.map(([place,lat,lon],i)=>({
+const extra=require('./geo-extra-questions');
+const questions=Object.entries(catalogue).flatMap(([region,places])=>[...places,...extra[region]].map(([place,lat,lon,themes,prompt],i)=>({
   id:'geo-'+region+'-'+i,type:'map',category:'Geografie · '+labels[region],region,place,
-  prompt:'Wo liegt '+place+'?',answer:{lat,lon},unit:'km',
+  themes:themes||(region==='germany'?['de','wissen']:['wissen']),prompt:prompt||'Wo liegt '+place+'?',answer:{lat,lon},unit:'km',
   note:'Referenzpunkt: '+place+' · ungefähr '+Math.abs(lat).toFixed(2)+'° '+(lat>=0?'N':'S')+', '+Math.abs(lon).toFixed(2)+'° '+(lon>=0?'O':'W')+'.'
 })));
 const radians=n=>n*Math.PI/180;

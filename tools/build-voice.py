@@ -46,6 +46,9 @@ def number(x,last='eins'):
     a,_,b=s.partition('.')
     return whole(int(a),last) if not b else whole(int(a))+' Komma '+' '.join('null eins zwei drei vier fünf sechs sieben acht neun'.split()[int(c)] for c in b)
 def year(n): return small(n//100)+'hundert'+small(n%100) if 1100<=n<2000 else whole(n)
+# Fremde Namen in deutsche Lautschrift übersetzen, siehe aussprache.txt
+SAY=dict(l.split('=',1) for l in open(os.path.join(os.path.dirname(os.path.abspath(globals().get('__file__','.'))),'aussprache.txt'),encoding='utf-8').read().split('\n') if '=' in l and not l.startswith('#'))
+SAY_RE=re.compile(r'(?<![\wäöüÄÖÜß])(?:'+'|'.join(re.escape(k) for k in sorted(SAY,key=len,reverse=True))+r')(?![\wäöüÄÖÜß])')
 def spoken(t):
     if isinstance(t,dict):
         n=t['n'];n=int(n) if float(n).is_integer() else n
@@ -54,6 +57,10 @@ def spoken(t):
         fem=u in('Milliarde','Million');last='ein'
         if one: u={'Beine':'Bein','Herzen':'Herz','Tage':'Tag','Tonnen':'Tonne'}.get(u,u);last='eine' if u=='Tonne' else 'ein'
         return 'Richtig sind '+number(n,last)+' '+u+'.'
+    t=t.replace('90×200','neunzig mal zweihundert').replace('2×4','zwei mal vier').replace('neundreiviertel','neun drei viertel').replace('1. FC','Erster FC')
+    # Kürzel wie „KA wie Karlsruhe“ werden buchstabiert.
+    t=re.sub(r'^([A-ZÄÖÜ]{1,3}) wie ',lambda m:', '.join({'Ä':'Äh','Ö':'Öh','Ü':'Üh'}.get(c,c) for c in m[1])+', wie ',t)
+    t=SAY_RE.sub(lambda m:SAY[m[0]],t)
     t=re.sub(r'(?<=\d)\.(?=\d{3})','',t)
     t=re.sub(r'/[lL]\b',' pro Liter',t);t=re.sub(r'(?<=\d) g\b',' Gramm',t);t=re.sub(r'\b1-(?=[A-Z])','Ein-',t);t=re.sub(r'(?<=\d)-(?=[A-ZÄÖÜa-z])',' ',t).replace(' à ',' zu je ')
     t=re.sub(r'\b(1[1-9]\d\d)\b(?! (?:PS|Stück|US|Euro|Kalorien|Meter|Quadrat|Kilo|kg|m\b))',lambda m:year(int(m[1])),t)

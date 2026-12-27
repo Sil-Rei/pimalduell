@@ -12,5 +12,7 @@ async function match(options={}){
 async function next(m,phase){const round=m.room.roundIndex+1;await post('next',{...m.a,phase,round});return (await post('next',{...m.b,phase,round}))[1];}
 // Bringt ein Duell bis zur nächsten Eingabe.
 async function toGuess(m){if(m.room.phase==='intro')await next(m,'intro');if(m.room.phase==='reveal')await next(m,'reveal');if(m.room.phase==='announce')await next(m,'announce');return (await post('state',m.a))[1];}
+// Alle Fragen eines Spiels und die gerade laufende.
+const dealt=(m,g=0)=>m.room.sets[g].questions,current=m=>dealt(m,m.room.gameIndex)[m.room.part];
 function run(name,fn){(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));base='http://127.0.0.1:'+server.address().port;const info=await fn();console.log('PASS · '+name+(info?' · '+info:''));})().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>{server.close();server.closeAllConnections?.();});}
-module.exports={post,get,match,next,toGuess,run,rooms,forward:ms=>{clock+=ms;}};
+module.exports={dealt,current,post,get,match,next,toGuess,run,rooms,forward:ms=>{clock+=ms;}};

@@ -130,11 +130,14 @@ function lev(a,b,max){
 }
 const tolerance = s => /^\d+$/.test(s)?0:s.length>=9?2:s.length>=5?1:0;
 const matches = (text,accepted) => {const t=norm(text);return Boolean(t)&&accepted.some(a=>t===a||tolerance(a)>0&&lev(t,a,tolerance(a))<=tolerance(a));};
-const buzzer = buzzerRaw.split('\n').map((line,i)=>{
+const {forBuzzer,forName}=require('./themes');
+const readBuzzer=(line,id,themes)=>{
   const [prompt,answer,more='']=line.split('|');
   if(!prompt||!answer)throw Error('Ungültige Buzzer-Frage: '+line);
-  return {id:'buzz-'+i,prompt,answer,accept:[answer,...more.split(';')].map(norm).filter(Boolean)};
-});
+  return {id,prompt,answer,themes:themes||forBuzzer({prompt}),accept:[answer,...more.split(';')].map(norm).filter(Boolean)};
+};
+const buzzer = [...buzzerRaw.split('\n').map((line,i)=>readBuzzer(line,'buzz-'+i)),
+  ...Object.entries(require('./buzzer-extra-questions')).flatMap(([theme,text])=>text.split('\n').map((line,i)=>readBuzzer(line,'buzz-'+theme+'-'+i,[theme])))];
 const checkBuzzer=(q,text)=>matches(text,q.accept);
 
 // Titel | Auftrag; danach die Einträge, Varianten mit / getrennt.
@@ -156,7 +159,16 @@ const lists = [
   ['Städte mit mehr als 400.000 Einwohnern','Nennt deutsche Städte mit mehr als 400.000 Einwohnern.','Berlin;Hamburg;München;Köln/Cologne;Frankfurt/Frankfurt am Main;Düsseldorf;Stuttgart;Leipzig;Dortmund;Bremen;Essen;Dresden;Nürnberg;Hannover;Duisburg'],
   ['Harry-Potter-Figuren','Nennt Figuren aus Harry Potter. Vor- oder Nachname reicht, aber jede Figur zählt nur einmal.','Harry Potter/Harry/Potter;Ron Weasley/Ron;Hermine Granger/Hermine/Granger;Albus Dumbledore/Dumbledore;Voldemort/Lord Voldemort/Tom Riddle/Tom Vorlost Riddle/Du weißt schon wer;Severus Snape/Snape;Rubeus Hagrid/Hagrid;Draco Malfoy/Draco/Malfoy;Lucius Malfoy/Lucius;Narzissa Malfoy/Narzissa;Minerva McGonagall/McGonagall;Sirius Black/Sirius;Remus Lupin/Lupin;Nymphadora Tonks/Tonks;Neville Longbottom/Neville;Luna Lovegood/Luna;Ginny Weasley/Ginny;Fred Weasley/Fred;George Weasley/George;Percy Weasley/Percy;Bill Weasley/Bill;Charlie Weasley/Charlie;Molly Weasley/Molly;Arthur Weasley/Arthur;Dobby;Kreacher;Bellatrix Lestrange/Bellatrix/Lestrange;Dolores Umbridge/Umbridge;Gilderoy Lockhart/Lockhart;Quirinus Quirrell/Quirrell;Alastor Moody/Mad-Eye Moody/Moody;Cedric Diggory/Cedric;Cho Chang/Cho;Fleur Delacour/Fleur;Viktor Krum/Krum;Peter Pettigrew/Wurmschwanz/Krätze/Pettigrew;Lily Potter/Lily;James Potter/James;Dudley Dursley/Dudley;Vernon Dursley/Vernon;Petunia Dursley/Petunia;Argus Filch/Filch;Mrs Norris;Hedwig;Fawkes;Nagini;Seidenschnabel;Fluffy;Aragog;Vincent Crabbe/Crabbe;Gregory Goyle/Goyle;Seamus Finnigan/Seamus;Dean Thomas/Dean;Parvati Patil/Parvati;Padma Patil/Padma;Lavender Brown/Lavender;Filius Flitwick/Flitwick;Pomona Sprout/Sprout;Sybill Trelawney/Trelawney;Horace Slughorn/Slughorn;Cornelius Fudge/Fudge;Rita Kimmkorn/Kimmkorn;Bartemius Crouch/Barty Crouch/Crouch;Maulende Myrte/Myrte;Der Fast Kopflose Nick/Nick/Fast kopfloser Nick;Peeves;Ollivander/Garrick Ollivander;Rowena Ravenclaw/Ravenclaw;Godric Gryffindor/Gryffindor;Salazar Slytherin/Slytherin;Helga Hufflepuff/Hufflepuff;Gellert Grindelwald/Grindelwald;Nicolas Flamel/Flamel;Pansy Parkinson/Pansy;Oliver Wood/Wood;Kingsley Shacklebolt/Kingsley;Mundungus Fletcher/Mundungus;Firenze;Winky;Madam Hooch/Hooch;Madam Pomfrey/Pomfrey;Colin Creevey/Colin;Lee Jordan;Aberforth Dumbledore/Aberforth;Regulus Black/Regulus;Fenrir Greyback/Greyback;Igor Karkaroff/Karkaroff;Olympe Maxime/Madame Maxime/Maxime;Tante Magda/Magda;Der Blutige Baron/Blutiger Baron;Krummbein;Trevor'],
 ];
-const names = lists.map(([title,prompt,raw],i)=>({id:'name-'+i,title,prompt,entries:raw.split(';').map(e=>{const v=e.split('/');return {label:v[0].trim(),accept:v.map(norm).filter(Boolean)};})}));
+// Jede Schreibweise gehört nur zu einem Eintrag, doppelte Einträge fallen weg.
+function readList({themes,title,prompt,raw},i){
+  const taken=new Set(),entries=[];
+  for(const e of raw.split(';')){
+    const v=e.split('/'),accept=v.map(norm).filter(a=>a&&!taken.has(a));if(!accept.length)continue;
+    accept.forEach(a=>taken.add(a));entries.push({label:v[0].trim(),accept});
+  }
+  return {id:'name-'+i,title,prompt,themes:themes||forName({title}),entries};
+}
+const names = [...lists.map(([title,prompt,raw])=>({title,prompt,raw})),...require('./name-extra-questions')].map(readList);
 // Erst exakt, dann mit kleiner Tippfehler-Toleranz. Gibt den Index zurück oder -1.
 function findEntry(list,text){
   const t=norm(text);if(!t)return -1;

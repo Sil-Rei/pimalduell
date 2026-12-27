@@ -1,4 +1,5 @@
 'use strict';
+const {forSort}=require('./themes');
 const bank=new Map(require('./questions').map(q=>[q.id,q]));
 const groups=[
   ['animal-mass','Tierwelt','Sortiere die Tiere nach Gewicht großer ausgewachsener Exemplare.','kg','leicht','schwer',[
@@ -40,6 +41,23 @@ const groups=[
   ['pop-history','Popkultur & Technik','Sortiere diese Releases und Premieren nach dem jeweiligen Jahr.','Jahr','früh','spät',[
     [87,'Game Boy (Japan)'],[144,'Simpsons (reguläre Serie)'],[155,'Minecraft 1.0'],[205,'Wikipedia'],[206,'Erstes iPhone'],[207,'Erste PlayStation (Japan)']]],
 ];
+/* Gruppen ohne Foto: Kürzel, Kategorien, Auftrag, Einheit, Anfang, Ende, Mindestabstand, Karten mit Wert */
+const plain=[
+  ['film-years',['filme'],'Sortiere diese Filme nach ihrem Kinostart.','Jahr','früh','spät',0,'Vom Winde verweht:1939;Psycho:1960;Der Pate:1972;Der weiße Hai:1975;Krieg der Sterne:1977;E.T.:1982;Zurück in die Zukunft:1985;Jurassic Park:1993;Titanic:1997;Matrix:1999;Shrek:2001;Avatar:2009;Die Eiskönigin:2013;Barbie:2023'],
+  ['film-length',['filme'],'Sortiere diese Filme nach ihrer Länge.','Minuten','kurz','lang',1.12,'Toy Story:81;Kevin – Allein zu Haus:103;Matrix:136;Pulp Fiction:154;Avengers Endgame:181;Titanic:194;Vom Winde verweht:238'],
+  ['series-episodes',['serien'],'Sortiere diese Serien nach der Zahl ihrer Folgen.','Folgen','wenige','viele',1.12,'Chernobyl:5;Dark:26;Stranger Things:42;Stromberg:46;Breaking Bad:62;Game of Thrones:73;Alf:102;The Walking Dead:177;How I Met Your Mother:208;Friends:236;The Big Bang Theory:279;Lindenstraße:1758'],
+  ['series-years',['serien'],'Sortiere diese Serien nach ihrem Start.','Jahr','früh','spät',0,'Tatort:1970;Dallas:1978;Die Simpsons:1989;GZSZ:1992;Friends:1994;Die Sopranos:1999;Lost:2004;Breaking Bad:2008;Game of Thrones:2011;Stranger Things:2016;Dark:2017;Squid Game:2021'],
+  ['game-years',['gaming'],'Sortiere diese Spiele nach ihrem Erscheinen.','Jahr','früh','spät',0,'Pong:1972;Pac-Man:1980;Super Mario Bros.:1985;Doom:1993;Pokémon Rot:1996;Die Sims:2000;World of Warcraft:2004;League of Legends:2009;GTA 5:2013;Fortnite:2017;Elden Ring:2022'],
+  ['console-years',['gaming'],'Sortiere diese Konsolen nach ihrem ersten Verkaufsstart.','Jahr','früh','spät',0,'Atari 2600:1977;NES in Japan:1983;Game Boy:1989;PlayStation:1994;Nintendo 64:1996;PlayStation 2:2000;Wii:2006;PlayStation 4:2013;Nintendo Switch:2017;PlayStation 5:2020;Nintendo Switch 2:2025'],
+  ['net-years',['stream'],'Sortiere diese Plattformen nach ihrem Start.','Jahr','früh','spät',0,'Google:1998;Wikipedia:2001;Facebook:2004;YouTube:2005;Twitter:2006;WhatsApp:2009;Instagram:2010;Twitch:2011;Vine:2013;Discord:2015;Kick:2022;Threads:2023'],
+  ['net-limits',['stream'],'Sortiere diese Internet-Zahlen nach der Größe.','','klein','groß',1.12,'Sekunden in einem Vine:6;Sekunden im ersten YouTube-Video:19;Zeichen in einem alten Tweet:140;Millionen Dollar für Twitch:970;Abos für den silbernen Play Button:100000;Abos für den goldenen Play Button:1000000'],
+  ['song-years',['pop'],'Sortiere diese Songs nach ihrem Erscheinen.','Jahr','früh','spät',0,'Bohemian Rhapsody:1975;Dancing Queen:1976;99 Luftballons:1983;Last Christmas:1984;Smells Like Teen Spirit:1991;Wannabe:1996;Umbrella:2007;Satellite:2010;Gangnam Style:2012;Atemlos durch die Nacht:2013;Despacito:2017;Blinding Lights:2019'],
+  ['german-cities',['de'],'Sortiere diese Städte nach ihrer Einwohnerzahl.','Einwohner','wenige','viele',1.15,'Flensburg:95000;Ulm:128000;Kiel:250000;Bonn:330000;Nürnberg:525000;Leipzig:620000;Frankfurt:760000;Köln:1080000;München:1500000;Hamburg:1860000;Berlin:3700000'],
+  ['german-states',['de'],'Sortiere diese Bundesländer nach ihrer Fläche.','km²','klein','groß',1.15,'Bremen:419;Hamburg:755;Saarland:2570;Schleswig-Holstein:15800;Hessen:21100;Brandenburg:29600;Nordrhein-Westfalen:34100;Niedersachsen:47700;Bayern:70500'],
+  ['german-peaks',['de'],'Sortiere diese Berge nach ihrer Höhe.','Meter','niedrig','hoch',1.12,'Teufelsberg in Berlin:120;Drachenfels am Rhein:321;Großer Feldberg im Taunus:881;Brocken im Harz:1141;Feldberg im Schwarzwald:1493;Watzmann:2713;Wendelstein:1838'],
+  ['stadiums',['sport','de'],'Sortiere diese Stadien nach ihren Zuschauerplätzen.','Plätze','wenige','viele',1.12,'Heidenheim:15000;Union Berlin:22012;Freiburg:34700;Bremen:42100;Schalke:62271;FC Bayern:75000'],
+  ['sport-counts',['sport'],'Sortiere diese Sport-Zahlen nach der Größe.','','klein','groß',1.12,'Spieler einer Handballmannschaft auf dem Feld:7;Spieler einer Fußballmannschaft auf dem Feld:11;Löcher beim Golf:18;Teams in der NFL:32;Teams bei der Fußball-WM 2026:48;Minuten im Fußball:90;Höchste Punktzahl mit drei Darts:180;Bundesliga-Tore von Gerd Müller:365'],
+];
 const asBase={Tonnen:1000,kg:1,Gramm:0.001,Meter:1,cm:.01,mm:.001,km:1000,'km/h':1,'km²':1,Jahr:1};
 const unitBase={kg:1,g:.001,m:1,cm:.01,km:1000,'km/h':1,'km²':1,Jahr:1};
 const digest=s=>{let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;};
@@ -62,8 +80,15 @@ for(const [group,category,prompt,unit,low,high,refs] of groups){
   for(const set of viable.slice(0,24)){
     const id='sort-'+group+'-'+set.map(x=>x.photoId).join('-');
     const answer=[...set].sort((a,b)=>a.value-b.value).map(x=>x.id);
-    questions.push({id,type:'sort',group,category:'Sortieren · '+category,prompt,unit,low,high,items:set,answer,note:unit==='Jahr'?'Reihenfolge nach dem angegebenen Jahr.':'Referenzwerte sind teilweise gerundet. Entscheidend sind die gezeigten Vergleichswerte.'});
+    questions.push({id,type:'sort',group,themes:forSort(group),category:'Sortieren · '+category,prompt,unit,low,high,items:set,answer,note:unit==='Jahr'?'Reihenfolge nach dem angegebenen Jahr.':'Referenzwerte sind teilweise gerundet. Entscheidend sind die gezeigten Vergleichswerte.'});
   }
+}
+for(const [group,themes,prompt,unit,low,high,gap,raw] of plain){
+  const items=raw.split(';').map((s,i)=>{const at=s.lastIndexOf(':'),v=Number(s.slice(at+1));return {id:'item-'+group+'-'+i,photoId:null,label:s.slice(0,at),imageTitle:null,category:'',value:v,sourceValue:v,sourceUnit:unit};});
+  const viable=combinations(items,5).filter(set=>{const v=set.map(x=>x.value).sort((a,b)=>a-b);return v.every((x,i)=>!i||(gap?x>=v[i-1]*gap:x>v[i-1]));}).sort((a,b)=>digest(group+a.map(x=>x.id).join())-digest(group+b.map(x=>x.id).join()));
+  if(viable.length<4)throw Error('Zu wenige Kombinationen: '+group);
+  for(const set of viable.slice(0,24))questions.push({id:'sort-'+group+'-'+set.map(x=>x.id.split('-').at(-1)).join('-'),type:'sort',group,themes,category:'Sortieren',prompt,unit,low,high,items:set,answer:[...set].sort((a,b)=>a.value-b.value).map(x=>x.id),note:'Teilweise gerundete Werte.'});
+  groups.push([group,'',prompt]);
 }
 const PAIRS=10;
 function validGuess(guess,q){

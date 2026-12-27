@@ -1,6 +1,7 @@
 'use strict';
 /* Wer lügt? Jede Zeile: Behauptung | Wahrheiten | Lügen. Innerhalb der Listen stehen leichte Namen vorn, schwere hinten. */
 const {norm}=require('./desk-questions');
+const {forLiar}=require('./themes');
 const raw=`Ich war Bundeskanzler der Bundesrepublik.|Angela Merkel;Helmut Kohl;Olaf Scholz;Gerhard Schröder;Konrad Adenauer;Willy Brandt;Helmut Schmidt;Ludwig Erhard;Kurt Georg Kiesinger|Stefan Raab;Günther Jauch;Otto von Bismarck;Edmund Stoiber;Joschka Fischer;Wolfgang Schäuble;Frank-Walter Steinmeier;Walter Ulbricht;Franz Josef Strauß;Richard von Weizsäcker;Theodor Heuss
 Ich war Präsident der USA.|Barack Obama;George Washington;Abraham Lincoln;John F. Kennedy;Bill Clinton;Ronald Reagan;Joe Biden;Jimmy Carter;Gerald Ford;Herbert Hoover;Ulysses S. Grant|Arnold Schwarzenegger;Martin Luther King;Hillary Clinton;Henry Ford;Bernie Sanders;Al Gore;Benjamin Franklin;Robert Kennedy;John McCain;Henry Kissinger;Alexander Hamilton
 Ich bin als Spieler Fußball-Weltmeister geworden.|Manuel Neuer;Lionel Messi;Thomas Müller;Philipp Lahm;Pelé;Zinédine Zidane;Kylian Mbappé;Lothar Matthäus;Lamine Yamal;Rodri;Gianluigi Buffon;Shkodran Mustafi;Erik Durm|David Beckham;Cristiano Ronaldo;Zlatan Ibrahimović;Robert Lewandowski;Michael Ballack;Oliver Kahn;Marco Reus;Johan Cruyff;Mario Gómez;Luka Modrić;Uli Stielike
@@ -35,9 +36,10 @@ Ich habe einen Nobelpreis bekommen.|Albert Einstein;Marie Curie;Mutter Teresa;Ba
 Ich bin ein Cocktail.|Mojito;Caipirinha;Margarita;Cosmopolitan;Sex on the Beach;Moscow Mule;Mai Tai;Daiquiri;White Russian;Old Fashioned;Negroni;Manhattan;Zombie|Paella;Guacamole;Tortilla;Tzatziki;Lambada;Macarena;Gazpacho;Maracuja;Jalapeño;Flamenco;Bossa Nova;Capoeira
 Mich gibt es wirklich als Ort in Deutschland.|Kassel;Wuppertal;Oberhausen;Bielefeld;Bad Kleinen;Elend;Tuntenhausen;Kalifornien;Brasilien;Linsengericht;Sommerloch;Motzen;Killer;Kotzen;Kuhbier|Mordor;Entenhausen;Gotham City;Schlumpfhausen;Lummerland;Bullerbü;Taka-Tuka-Land;Kleinkleckersdorf;Büttenwarder;Hengasch`;
 const nameKey=name=>'n-'+norm(name);
-const topics=raw.split('\n').map((line,i)=>{
+const extra=require('./liar-extra-questions');
+const topics=[...raw.split('\n').map((line,i)=>({line,themes:forLiar(i)})),...extra].map(({line,themes},i)=>{
   const [claim,yes,no]=line.split('|');if(!claim||!no)throw Error('Ungültiges Lügenthema: '+line);
   const list=(text,truth)=>{const l=text.split(';');return l.map((name,k)=>({name,truth,voice:nameKey(name),level:k/(l.length-1)}));};
-  return {id:'liar-'+i,claim,entries:[...list(yes,true),...list(no,false)]};
+  return {id:'liar-'+i,claim,themes,entries:[...list(yes,true),...list(no,false)]};
 });
 module.exports={topics,nameKey};
