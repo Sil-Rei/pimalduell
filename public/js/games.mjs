@@ -35,13 +35,29 @@ function readback(text, unit) {
   return { ok: true, value: p.value, html: `${p.converted ? 'Umgerechnet' : 'Du sagst'}: <b>${num(p.value, unit)} ${esc(unitOf(unit))}</b>${other ? `<span>${same ? 'aus' : 'das sind'} ${esc(other)}</span>` : ''}${euro ? `<span>rund ${esc(euro)}</span>` : ''}` };
 }
 const rateTag = unit => { const r = rateOf(unit); return r ? `<p class="rate"><b>${esc(r.text)}</b> <span>${esc(r.when)}</span></p>` : ''; };
-function numberGuess(s, act) {
+function numberGuess(s, act, draft) {
   const q = s.question, locked = s.myGuess !== null, price = q.type === 'price';
   $('app').innerHTML = card(q.type, `<div class="ask ${q.photoId ? '' : 'solo'}">${q.photoId ? photoFrame(q.photoId) : ''}<div class="ask-text"><h1>${esc(q.prompt)}</h1>${price ? `<p class="desc">${esc(q.desc)}</p>` : ''}${rateTag(q.unit)}
     ${locked ? `<div class="answer-field locked"><output>${num(s.myGuess, q.unit)}</output>${unitBlock(q.unit)}</div>${waiting(s)}` : `<form id="guess" autocomplete="off"><label class="answer-field"><span class="hidden">${price ? 'Dein Preis' : 'Deine Schätzung'} in ${esc(q.unit)}</span><input id="field" inputmode="decimal" maxlength="30" placeholder="${price ? 'Preis' : 'Zahl'}" aria-describedby="read">${unitBlock(q.unit)}</label><p id="read" class="readback" aria-live="polite">${readback('', q.unit).html}</p><button class="go" id="send" disabled>Einloggen</button></form>`}</div></div>`);
   fillPhoto($('app').querySelector('.photo'), { title: q.imageTitle, category: q.category, art: !price, alt: price ? q.prompt : 'Foto zur Frage' });
   if (locked) return; const field = $('field');
-  field.oninput = () => { const r = readback(field.value, q.unit); $('read').innerHTML = r.html; $('read').classList.toggle('bad', Boolean(r.bad)); $('read').classList.toggle('ok', r.ok); $('send').disabled = !r.ok; audio.play('tock', { gain: .25, rate: 1.4 }); };
+  function update(){
+    const r=readback(field.value,q.unit);
+    $('read').innerHTML=r.html;
+    $('read').classList.toggle('bad',Boolean(r.bad));
+    $('read').classList.toggle('ok',r.ok);
+    $('send').disabled=!r.ok;
+    return r;
+  }
+  if(s.myDraft?.guess!=null){
+    field.value=s.myDraft.guess.toLocaleString('de-DE',{useGrouping:false,maximumSignificantDigits:21});
+    update();
+  }
+  field.oninput=()=>{
+    const r=update();
+    draft(r.ok?r.value:null);
+    audio.play('tock',{gain:.25,rate:1.4});
+  };
   $('guess').onsubmit = e => { e.preventDefault(); const r = readback(field.value, q.unit); if (r.ok) act('guess', { guess: r.value, round: s.round }); else { $('read').classList.add('bad'); audio.play('wrong', { gain: .3 }); } };
   if (matchMedia('(pointer:fine)').matches) field.focus({ preventScroll: true });
 }
@@ -74,12 +90,12 @@ function numberReveal(s, act, done) {
 }
 
 // ---------- Zeitstrahl ----------
-function timeGuess(s, act) {
-  const q = s.question, locked = s.myGuess !== null;
-  $('app').innerHTML = card('time', `<div class="ask">${photoFrame(q.photoId, 'wide')}<div class="ask-text"><h1>${esc(q.prompt)}</h1><p class="year-read" id="year">${locked ? s.myGuess : 'Zieh den Zeiger auf das Maßband'}</p>${locked ? waiting(s) : `<div class="year-buttons"><button type="button" data-nudge="-10">10 zurück</button><button type="button" data-nudge="-1">1 zurück</button><button type="button" data-nudge="1">1 vor</button><button type="button" data-nudge="10">10 vor</button></div><button class="go" id="send" disabled>Jahr einloggen</button>`}</div></div>
-    <canvas id="line" class="timeline" tabindex="${locked ? -1 : 0}" role="slider" aria-label="Zeitstrahl" aria-valuemin="${q.range[0]}" aria-valuemax="${q.range[1]}" aria-valuenow="${s.myGuess ?? 1920}"></canvas>`);
+function timeGuess(s, act, draft) {
+  const q = s.question, locked = s.myGuess !== null, year=s.myGuess??s.myDraft?.guess??null;
+  $('app').innerHTML = card('time', `<div class="ask">${photoFrame(q.photoId, 'wide')}<div class="ask-text"><h1>${esc(q.prompt)}</h1><p class="year-read" id="year">${year??'Zieh den Zeiger auf das Maßband'}</p>${locked ? waiting(s) : `<div class="year-buttons"><button type="button" data-nudge="-10">10 zurück</button><button type="button" data-nudge="-1">1 zurück</button><button type="button" data-nudge="1">1 vor</button><button type="button" data-nudge="10">10 vor</button></div><button class="go" id="send" ${year===null?'disabled':''}>Jahr einloggen</button>`}</div></div>
+    <canvas id="line" class="timeline" tabindex="${locked ? -1 : 0}" role="slider" aria-label="Zeitstrahl" aria-valuemin="${q.range[0]}" aria-valuemax="${q.range[1]}" aria-valuenow="${year??1920}"></canvas>`);
   fillPhoto($('app').querySelector('.photo'), { art: false, alt: 'Historisches Bild' });
-  live = mountTimeline($('line'), { range: q.range, value: s.myGuess, locked, color: mineColor(s), onChange: y => { const el = $('year'); el.textContent = y; el.classList.add('set'); if ($('send')) $('send').disabled = false; }, onTick: (y, hover) => audio.detent(y % 10 === 0 ? 1.7 : y % 5 === 0 ? 1.35 : 1 + (y % 5) * .02, 'detent', hover ? .28 : .6) });
+  live = mountTimeline($('line'), { range: q.range, value: year, locked, color: mineColor(s), onChange: y => { const el = $('year'); el.textContent = y; el.classList.add('set'); if ($('send')) $('send').disabled = false; draft(y); }, onTick: (y, hover) => audio.detent(y % 10 === 0 ? 1.7 : y % 5 === 0 ? 1.35 : 1 + (y % 5) * .02, 'detent', hover ? .28 : .6) });
   if (locked) return; $('app').querySelectorAll('[data-nudge]').forEach(b => b.onclick = () => live.nudge(Number(b.dataset.nudge)));
   $('send').onclick = () => { if (live.value !== null) act('guess', { guess: live.value, round: s.round }); };
 }
@@ -98,10 +114,11 @@ function wireMap() { $('app').querySelectorAll('[data-zoom]').forEach(b => b.onc
 const atlas = (type, ask, foot, extra = '') => card(type, `<div class="atlas on-${type}"><div class="legend">${ask}</div>${mapBox()}<div class="atlas-foot">${foot}</div></div>`, 'has-map ' + extra);
 const sign = (x, name = '') => x.photoId ? `<figure class="sign ${x.type}"><img alt="${name || (x.type === 'flag' ? 'Gesuchte Flagge' : 'Gesuchtes Kennzeichen')}" data-sign="${esc(x.photoId)}"></figure>` : '';
 const fillSign = () => $('app').querySelectorAll('[data-sign]').forEach(img => photoData(img.dataset.sign).then(p => { if (p && /^data:image\/svg\+xml;base64,/.test(p.src)) img.src = p.src; }));
-function mapGuess(s, act) {
-  const q = s.question, locked = s.myGuess !== null; let pin = s.myGuess;
+function mapGuess(s, act, draft) {
+  const q = s.question, locked = s.myGuess !== null; let pin = s.myGuess??s.myDraft?.guess??null;
   $('app').innerHTML = atlas(q.type, `<p class="topic">${esc(q.topic)}</p><h1>${esc(q.prompt)}</h1>${sign(q)}`, locked ? waiting(s) : `<p id="read" class="readback">Klick auf die Karte, um deinen Pin zu setzen.</p><button class="go" id="send" disabled>Pin einloggen</button>`); fillSign();
-  live = mountMap($('map'), { region: q.region, marker: pin, locked, color: mineColor(s), onSound: n => audio.play(n), onPick: p => { pin = p; $('send').disabled = false; $('read').textContent = 'Pin sitzt. Ein weiterer Klick versetzt ihn.'; } }); wireMap(); if (!locked) $('send').onclick = () => pin && act('guess', { guess: pin, round: s.round });
+  if(pin&&!locked){$('send').disabled=false;$('read').textContent='Pin sitzt. Ein weiterer Klick versetzt ihn.';}
+  live = mountMap($('map'), { region: q.region, marker: pin, locked, color: mineColor(s), onSound: n => audio.play(n), onPick: p => { pin = p; draft(p); $('send').disabled = false; $('read').textContent = 'Pin sitzt. Ein weiterer Klick versetzt ihn.'; } }); wireMap(); if (!locked) $('send').onclick = () => pin && act('guess', { guess: pin, round: s.round });
 }
 function mapReveal(s, act, done) {
   const r = s.result, hit = e => e.error === 0 && r.shape;
@@ -112,10 +129,10 @@ function mapReveal(s, act, done) {
 
 // ---------- Augenmaß ----------
 const EYE = { clock: 'Zeitgefühl', tape: 'Maßband', angle: 'Winkel', pour: 'Zapfen', circle: 'Zwei Kreise', share: 'Kuchenstück', count: 'Schnell zählen' };
-function eyeGuess(s, act) {
+function eyeGuess(s, act, draft) {
   const q = s.question, locked = s.myGuess !== null;
   $('app').innerHTML = card('eye', `<p class="topic">${EYE[q.kind]}</p><h1>${esc(q.prompt)}</h1><div class="eye-box" id="eye">${locked ? `<p class="eye-locked"><b>${fmt(s.myGuess)}</b> ${esc(q.unit)}</p>${waiting(s)}` : ''}</div>`);
-  if (!locked) live = mountEye($('eye'), q, { color: mineColor(s), onCommit: v => act('guess', { guess: v, round: s.round }) });
+  if (!locked) live = mountEye($('eye'), q, { color: mineColor(s), initial:s.myDraft?.guess??null, onDraft:draft, onCommit: v => act('guess', { guess: v, round: s.round }) });
 }
 function eyeReveal(s, act, done) {
   const r = s.result, kind = r.setup.kind, free = ['share', 'count'].includes(kind), off = e => e.error === null ? 'Kein Versuch' : e.error < 1e-9 ? 'Auf den Punkt!' : `${fmt(Number(e.error.toPrecision(3)))} ${kind === 'count' ? e.error === 1 ? 'Tomate' : 'Tomaten' : kind === 'share' || kind === 'circle' ? 'Prozentpunkte' : r.unit} ${kind === 'circle' ? e.guess > 100 ? 'zu groß' : 'zu klein' : 'daneben'}`;
@@ -125,17 +142,17 @@ function eyeReveal(s, act, done) {
 
 // ---------- Sortieren ----------
 const sortCard = (item, i, opts = {}) => `<li class="sort-card ${item.photoId ? '' : 'plain'} ${opts.cls || ''}" data-id="${esc(item.id)}" ${opts.drag ? 'tabindex="0" role="listitem" aria-roledescription="Sortierkarte"' : ''}><span class="rank">${i + 1}</span>${item.photoId ? photoFrame(item.photoId, 'mini') : ''}<span class="sort-label">${esc(item.label)}</span>${opts.value ? `<b class="sort-value">${opts.value}</b>` : ''}</li>`;
-function sortGuess(s, act) {
-  const q = s.question, locked = s.myGuess !== null, order = locked ? s.myGuess.map(id => q.items.find(x => x.id === id)) : [...q.items];
+function sortGuess(s, act, draft) {
+  const q = s.question, locked = s.myGuess !== null, ids=s.myGuess??s.myDraft?.guess, order=ids?ids.map(id=>q.items.find(x=>x.id===id)):[...q.items];
   $('app').innerHTML = card('sort', `<div class="sort-head"><h1>${esc(q.prompt)}</h1>${locked ? waiting(s) : '<button class="go" id="send">Reihenfolge einloggen</button>'}</div><div class="sort-wrap"><span class="pole">${esc(q.low)}</span><ol class="sort-list ${locked ? 'locked' : ''}" id="sort">${order.map((x, i) => sortCard(x, i, { drag: !locked })).join('')}</ol><span class="pole end">${esc(q.high)}</span></div>${locked ? '' : '<p class="readback">Karten an die richtige Stelle ziehen. Mit der Tastatur: Karte wählen, dann Pfeiltasten.</p>'}`);
   $('app').querySelectorAll('.photo').forEach((f, i) => fillPhoto(f, { title: order[i].imageTitle, category: order[i].category, art: true, alt: order[i].label })); if (locked) return;
-  live = sortable($('sort')); $('send').onclick = () => act('guess', { guess: live.order(), round: s.round });
+  live = sortable($('sort'),draft); $('send').onclick = () => act('guess', { guess: live.order(), round: s.round });
 }
-export function sortable(list) {
+export function sortable(list, onChange=()=>{}) {
   const cards = () => [...list.children], renumber = () => cards().forEach((c, i) => { c.querySelector('.rank').textContent = i + 1; }); let drag = null;
   // Karten gleiten an ihren neuen Platz, statt zu springen.
   function shift(change) { const before = new Map(cards().map(c => [c, c.getBoundingClientRect()])); change(); renumber(); if (calm()) return; for (const c of cards()) { if (c === drag?.el) continue; const a = before.get(c), b = c.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top; if (dx || dy) c.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 170, easing: 'cubic-bezier(.2,.8,.3,1)' }); } }
-  const move = (el, to) => { const all = cards(), from = all.indexOf(el); to = Math.max(0, Math.min(all.length - 1, to)); if (to === from) return false; shift(() => list.insertBefore(el, to > from ? all[to].nextSibling : all[to])); audio.play('flip', { gain: .6, rate: .9 + to * .06 }); return true; };
+  const move = (el, to) => { const all = cards(), from = all.indexOf(el); to = Math.max(0, Math.min(all.length - 1, to)); if (to === from) return false; shift(() => list.insertBefore(el, to > from ? all[to].nextSibling : all[to])); onChange(cards().map(c=>c.dataset.id)); audio.play('flip', { gain: .6, rate: .9 + to * .06 }); return true; };
   // offsetLeft/Top ignorieren Transformationen, so bleibt der Platz einer Karte auch beim Ziehen bekannt.
   const slot = c => { const r = list.getBoundingClientRect(); return { x: r.left + c.offsetLeft - list.scrollLeft, y: r.top + c.offsetTop }; };
   const follow = e => { const p = slot(drag.el); drag.el.style.transform = `translate(${e.clientX - drag.dx - p.x}px,${e.clientY - drag.dy - p.y}px) rotate(2deg)`; };
@@ -262,18 +279,18 @@ function deskReveal(s, act, done) {
   const r = s.result, why = { timeout: r.winner === null ? '' : `${esc(s.players[1 - r.winner].name)} ist nichts mehr eingefallen.`, complete: 'Ihr habt alles gefunden.', score: '', missing: 'Die Bilder waren gerade nicht erreichbar.', none: 'Kein einziges Bild erkannt.', count: '', even: 'Alle zehn Namen durch, und ihr habt gleich oft recht gehabt.', proved: r.bidder == null ? '' : `${esc(s.players[r.bidder].name)} hat wirklich geliefert.`, bluff: r.bidder == null ? '' : `${esc(s.players[r.bidder].name)} hat den Mund zu voll genommen.`, silent: 'Keiner hat sich getraut.' }[r.reason] || '', one = !r.set.single, win = r.reason === 'missing' ? 'Dieses Spiel fällt aus' : r.reason === 'none' ? 'Kein Bild für niemanden' : r.winner === null ? 'Unentschieden, zählt für niemanden' : esc(s.players[r.winner].name) + (one ? ' gewinnt die Runde' : ' gewinnt das Spiel');
   $('app').innerHTML = card(r.type, `<p class="asked">${esc(r.title)}${r.trail || r.type === 'bid' ? ` <span class="claim-note">${esc(r.question)}</span>` : ''}</p><h1 class="desk-win ${r.winner === null ? '' : 'side' + r.winner}">${win}</h1><p class="note">${why} ${esc(r.detail)}.</p>${tips(s, e => esc(e.tally), e => r.reason === 'missing' ? 'Nicht gewertet' : e.tie ? 'Unentschieden' : e.won ? one ? 'Runde gewonnen' : 'Spiel gewonnen' : one ? 'Runde verloren' : 'Spiel verloren')}${r.missing?.length ? `<p class="missing"><b>Gefehlt haben zum Beispiel:</b> ${r.missing.map(esc).join(', ')}${r.more ? ` und ${r.more} weitere` : ''}</p>` : ''}${r.trail ? `<ul class="trail-list">${r.trail.map(t => `<li class="${t.truth ? 'yes' : 'no'}">${t.truth ? '✓' : '✗'} ${esc(t.name)}</li>`).join('')}</ul>` : ''}${nextRow(s)}`); wireNext(s, act); later(done, 60);
 }
-function colorGuess(s,act){
+function colorGuess(s,act,draft){
  $('app').innerHTML=card('color','<div id="palette"></div>');
- live=mountMixer($('palette'),s,guess=>act('guess',{round:s.round,guess}));
+ live=mountMixer($('palette'),s,guess=>act('guess',{round:s.round,guess}),draft);
 }
 function colorReveal(s,act,done){
  $('app').innerHTML=card('color',comparison(s)+nextRow(s));
  wireNext(s,act);later(done,750);
 }
-function propGameGuess(s,act){
+function propGameGuess(s,act,draft){
  const mount=s.type==='checkout'?mountCheckout:mountProps;
  $('app').innerHTML=card(s.type,'<div id="propGame"></div>');
- live=mount($('propGame'),s,guess=>act('guess',{round:s.round,guess}));
+ live=mount($('propGame'),s,guess=>act('guess',{round:s.round,guess}),draft);
 }
 function propGameReveal(s,act,done){
  const checkout=s.result.type==='checkout';
@@ -282,19 +299,30 @@ function propGameReveal(s,act,done){
  if(checkout)scanBaskets($('app'),s,later,done);
  else later(done,650);
 }
-function studioGuess(s,act){
+function studioGuess(s,act,draft){
  const race=s.type==='arcade';
  $('app').innerHTML=card(s.type,'<div id="playset"></div>');
  const el=$('playset');
  if(s.myGuess!==null){el.textContent=(race?s.myGuess+' Punkte':s.myGuess)+' · Eingeloggt';return}
- live=(race?mountRun:mountDictation)(el,s,guess=>act('guess',{round:s.round,guess}));
+ live=(race?mountRun:mountDictation)(el,s,guess=>act('guess',{round:s.round,guess}),draft);
 }
 function studioReveal(s,act,done){
  const r=s.result,race=r.type==='arcade';
  $('app').innerHTML=card('studio','<p class="topic">'+(race?'Gametime':'So wird’s geschrieben')+'</p><h1>'+esc(race?r.question:r.answer)+'</h1>'+tips(s,e=>esc(e.guess??'–')+(race?' Pkt.':''),e=>e.error===null?'Keine Eingabe':race?'von 1.200 Punkten':e.error+' Fehler')+nextRow(s));
  wireNext(s,act);later(done,600);
 }
-export function renderGuess(s, act) { clear(); ({ checkout:propGameGuess,props:propGameGuess,color:colorGuess,arcade:studioGuess,dictation:studioGuess,estimate: numberGuess, price: numberGuess, time: timeGuess, map: mapGuess, plate: mapGuess, flag: mapGuess, eye: eyeGuess, sort: sortGuess })[s.question.type](s, act); }
+export function renderGuess(s,act,draft){
+ clear();
+ const render={checkout:propGameGuess,props:propGameGuess,color:colorGuess,arcade:studioGuess,dictation:studioGuess,estimate:numberGuess,price:numberGuess,time:timeGuess,map:mapGuess,plate:mapGuess,flag:mapGuess,eye:eyeGuess,sort:sortGuess}[s.question.type];
+ render(s,act,draft);
+ if(s.myGuess!==null||s.type==='arcade'||(s.type==='eye'&&s.question.kind==='clock'))return;
+ const status=document.createElement('p');
+ status.id='draftStatus';
+ status.className='draft-status';
+ status.setAttribute('role','status');
+ status.textContent=s.myDraft?.guess!=null?'Gespeichert. Du kannst noch ändern oder direkt einloggen.':'Bei Zeitablauf zählt dein aktueller Tipp.';
+ $('app').querySelector('.card').append(status);
+}
 export function renderReveal(s, act, finish) { clear(); const done = () => { finish(); $('app').querySelectorAll('.tip-card.wild').forEach(c => splatter(c, 3, 5700)); }; (({ checkout:propGameReveal,props:propGameReveal,color:colorReveal,arcade:studioReveal,dictation:studioReveal,estimate: numberReveal, price: numberReveal, time: timeReveal, map: mapReveal, plate: mapReveal, flag: mapReveal, eye: eyeReveal, sort: sortReveal })[s.result.type] || deskReveal)(s, act, done); }
 // Eine Zeile je Runde für die Rückschau am Ende.
 export function historyLine(r) {

@@ -9,8 +9,8 @@ const picture=item=>item ? `<img draggable="false" alt="" src="${propImage(item.
 const itemIndex=items=>new Map(items.map(item=>[item.id,item]));
 const withPrice=item=>`${picture(item)}<span>${esc(item.name)}</span><b>${euros(item.price)}</b>`;
 
-export function mountCheckout(el,s,submit){
- const q=s.question, locked=s.myGuess!==null, chosen=new Set(s.myGuess||[]);
+export function mountCheckout(el,s,submit,draft){
+ const q=s.question, locked=s.myGuess!==null, chosen=new Set(s.myGuess??s.myDraft?.guess??[]);
  el.innerHTML=`
  <div class="game-strip"><h1>Kassensturz</h1><div class="register-label"><small>Budget</small><b>${euros(q.budget)}</b></div></div>
  <div class="checkout-items">
@@ -38,10 +38,11 @@ export function mountCheckout(el,s,submit){
  buttons.forEach(b=>b.onclick=()=>{
   const id=b.dataset.item;
   if(chosen.has(id))chosen.delete(id);else chosen.add(id);
+  draft(chosen.size?[...chosen]:null);
   audio.detent(1,'click',.65);
   render();
  });
- empty.onclick=()=>{chosen.clear();render()};
+ empty.onclick=()=>{chosen.clear();draft(null);render()};
  send.onclick=()=>submit([...chosen]);
  render();
 }
@@ -109,10 +110,11 @@ function stageMarkup(inner,cls=''){
  return `<div class="mini-stage ${cls}"><div class="mini-stage-grid">${inner}</div></div>`;
 }
 
-export function mountProps(el,state,submit){
+export function mountProps(el,state,submit,draft){
  const q=state.question, count=q.items.length, index=itemIndex(q.items);
  const locked=state.myGuess!==null;
- const places=locked?[...state.myGuess]:Array(count).fill(null);
+ const places=[...(state.myGuess??state.myDraft?.guess??Array(count).fill(null))];
+ const save=()=>draft(places.some(Boolean)?[...places]:null);
  let chosen=null,frame=0,preview=Boolean(q.sample&&!locked);
  el.innerHTML=`
   <div class="game-strip"><h1>Requisiten-Memory</h1><div class="position-count" aria-live="polite"></div></div>
@@ -155,6 +157,7 @@ export function mountProps(el,state,submit){
   if(previous>=0)places[previous]=places[slot];
   places[slot]=id;
   chosen=null;
+  save();
   audio.detent(1,'pin',.7);
   render();
  }
@@ -182,9 +185,9 @@ export function mountProps(el,state,submit){
   e.preventDefault();
   if(preview||locked||state.veto)return;
   const i=places.indexOf(e.dataTransfer.getData('text/plain'));
-  if(i>=0){places[i]=null;chosen=null;render()}
+  if(i>=0){places[i]=null;chosen=null;save();render()}
  };
- reset.onclick=()=>{places.fill(null);chosen=null;render()};
+ reset.onclick=()=>{places.fill(null);chosen=null;save();render()};
  send.onclick=()=>submit([...places]);
  function tick(){
   const left=state.question.until-(state.veto?.since??(Date.now()+state.offset));

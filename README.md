@@ -29,6 +29,7 @@ node test-ui.js
 node test-audio.js
 node test-studio.js
 node test-props.js
+node test-draft.js
 node test-color.js
 node test-geo.js
 node test-sort.js
@@ -62,6 +63,8 @@ Lokal läuft der Server auf Port 8080, im Compose-Setup auf 18743. Änderbar üb
 | Wer lügt? | 119 Behauptungen mit je bis zu zehn Namen. Beide sagen verdeckt Stimmt oder Lügt. Alle Namen werden durchgespielt, wer öfter recht hat, gewinnt. |
 
 **Best of 5:** Jedes Spiel läuft, bis jemand drei Fragen gewonnen hat oder nicht mehr einzuholen ist. Dafür gibt es den Punkt. Ein Gleichstand zählt für niemanden. Steht es nach fünf Fragen gleich, folgt ein Stechen mit bis zu zwei Fragen, danach gibt es keinen Punkt. „Nenn mir was“, „Große Klappe“ und „Wer lügt?“ gehen über höchstens drei Runden, zwei gewinnen. Bei „Nenn mir was“ hat jeder einen Notizzettel, der nach jeder Runde leer ist.
+
+Bei Spielen mit einem einstellbaren Tipp zählt bei Zeitablauf die letzte gespeicherte Einstellung. Wer vorher abschließen möchte, kann wie gewohnt einloggen.
 
 **Gleich gute Antworten** ergeben ein Unentschieden ohne Punkt. Das gilt auch, wenn auf der Karte beide dieselbe Zielfläche oder denselben Fluss treffen.
 

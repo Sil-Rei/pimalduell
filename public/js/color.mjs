@@ -49,35 +49,48 @@ function hex(h,s,l){
   return Math.round(255*(l/100-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0');
  }).join('');
 }
-export function mountMixer(el,state,submit){
- const q=state.question,locked=state.myGuess!==null;
+function components(color){
+ const [r,g,b]=color.slice(1).match(/../g).map(channel=>parseInt(channel,16)/255);
+ const min=Math.min(r,g,b), max=Math.max(r,g,b), span=max-min;
+ const light=(min+max)/2;
+ if(!span)return [0,0,Math.round(light*100)];
+ let hue;
+ if(max===r)hue=(g-b)/span;
+ else if(max===g)hue=(b-r)/span+2;
+ else hue=(r-g)/span+4;
+ hue=Math.round(((hue+6)%6)*60)%360;
+ return [hue,Math.round(span/(1-Math.abs(2*light-1))*100),Math.round(light*100)];
+}
+export function mountMixer(el,state,submit,draft){
+ const q=state.question,locked=state.myGuess!==null,saved=state.myDraft?.guess;
+ const sliders=saved?components(saved):[20,45,60];
  el.innerHTML=`<div class="dye-portrait">${doll(q.figure,state.myGuess||q.sample||'#999999')}</div>
  <div class="dye-panel"><p class="topic">Farbgefühl · ${esc(q.prompt)}</p>
  <h1>${locked?'Farbe eingeloggt':'Merk dir die Wollfarbe!'}</h1>
  <div class="memorize"><p>Gleich verschwindet die Farbe. Achte auf den Pullover.</p><progress max="4500"></progress></div>
- <form hidden>${['Farbton','Sättigung','Helligkeit'].map((label,i)=>`<label>${label}<input type="range" min="0" max="${i?100:359}" value="${[20,45,60][i]}"><output></output></label>`).join('')}
+ <form hidden>${['Farbton','Sättigung','Helligkeit'].map((label,i)=>`<label>${label}<input type="range" min="0" max="${i?100:359}" value="${sliders[i]}"><output></output></label>`).join('')}
  <button class="go"><i></i>Farbe einloggen</button></form></div>`;
  const form=el.querySelector('form'),portrait=el.querySelector('.doll'),memory=el.querySelector('.memorize'),ranges=[...form.querySelectorAll('input')];
  memory.hidden=locked;
  if(locked)return null;
  let id,editing=false,color;
- function mix(){
+ function mix(exact){
   const [h,s,l]=ranges.map(r=>+r.value);
-  color=hex(h,s,l);
+  color=exact??hex(h,s,l);
   portrait.style.setProperty('--dye',color);
   form.style.setProperty('--dye',color);
   ranges[1].style.background='linear-gradient(to right,#888,hsl('+h+' 100% 50%))';
   ranges[2].style.background='linear-gradient(to right,#111,hsl('+h+' '+s+'% 50%),#fff)';
   ranges.forEach((r,i)=>r.nextElementSibling.value=r.value+(i?'%':'°'));
  }
- form.oninput=()=>{mix();audio.detent()};
+ form.oninput=()=>{mix();draft(color);audio.detent()};
  form.onsubmit=e=>{e.preventDefault();submit(color)};
  function frame(){
   const left=state.question.until-(state.veto?.since??(Date.now()+state.offset));
   if(left>0&&q.sample){memory.querySelector('progress').value=left;id=requestAnimationFrame(frame);return}
   editing=true;memory.hidden=true;form.hidden=false;
   el.querySelector('h1').textContent='Misch die Farbe nach!';
-  mix();audio.play('flip');ranges[0].focus({preventScroll:true});
+  mix(saved);audio.play('flip');ranges[0].focus({preventScroll:true});
  }
  frame();
  return {destroy(){cancelAnimationFrame(id)},syncStudio(next){state=next;if(!editing){cancelAnimationFrame(id);if(!next.veto)frame()}}};

@@ -1,9 +1,11 @@
 import {run,frames,countdown} from './run.mjs';
 import * as audio from './audio.mjs';
 
-export function mountDictation(el,s,submit){
+export function mountDictation(el,s,submit,draft){
  el.innerHTML='<form class="dict"><div class="deck"><div class="cassette"><i></i><b></b><i></i></div><div><h1>Diktat</h1><p>Großschreibung und Satzzeichen zählen.</p></div><button type="button" class="go">▶ Noch mal hören</button></div><label>Dein Satz<input id="field" placeholder="Genau hinhören …" required maxlength="160" spellcheck="false" autocomplete="off" autocorrect="off"></label><button class="go">Einloggen ↵</button></form>';
  const field=el.querySelector('input'),button=el.querySelector('button');
+ field.value=s.myDraft?.guess??'';
+ field.oninput=()=>draft(field.value.trim()||null);
  const playLabel='▶ Noch mal hören';
  let recording,source,request=0,paused=Boolean(s.veto),closed=false;
  function stop(){

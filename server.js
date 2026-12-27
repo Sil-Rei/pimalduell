@@ -70,6 +70,7 @@ function nextRound(room) {
 }
 function openRound(room) {
   const current = question(room);
+  room.drafts = new Map();
   room.vetoed = new Set(); room.vetoEnd = null; room.undo = { players: room.players.map(({ score, streak, bestStreak }) => ({ score, streak, bestStreak })), wins: [...room.wins], active: room.active };
   room.used.add(current.id);
   if (current.type === 'sort') {
@@ -152,7 +153,7 @@ function reveal(room) {
   const q = question(room), type = typeOf(q);
   const isMap = PINS.has(type), isSort = type==='sort', isTime = type==='time';
   const entries = room.players.map(p => {
-    const guess = room.guesses.get(p.id) ?? null;
+    const guess = room.guesses.get(p.id) ?? room.drafts.get(p.id)?.guess ?? null;
     if(type==='checkout'||type==='props'){
       const score=type==='checkout'?propGames.checkoutScore:propGames.propScore;
       return {name:p.name,guess,won:false,...score(guess,q)};
@@ -162,6 +163,7 @@ function reveal(room) {
     const full = type==='color'?100:type==='dictation'?q.answer.length:isMap?geo.scale[q.region]:isSort?sorting.PAIRS:isTime?60:type==='eye'?q.span:q.answer;
     return { name:p.name, guess, error, at:hit?.at, won:false, accuracy:error===null?0:Math.max(0,100*(1-error/full)) };
   });
+  if(entries.some(entry=>entry.guess!==null))room.active=true;
   const errors = entries.map(e => e.error === null ? Infinity : e.error);
   const best = Math.min(...errors);
   const near = entries.map((e, i) => Number.isFinite(best) && Math.abs(errors[i] - best) <= (isMap?0.001:Math.max(1e-10, Math.abs(best) * 1e-12))), tie = near.every(Boolean);
@@ -223,6 +225,40 @@ function publicQuestion(room, q) {
   if (type==='price') return {...base,photoId:q.id,desc:q.desc};
   return {...base,photoId:photoOf(q),imageTitle:q.imageTitle};
 }
+function validateGuess(room, q, guess) {
+  if(PINS.has(q.type)){
+    if(!geo.validGuess(guess,q.region))fail('Setze einen gültigen Pin innerhalb der Karte.');
+    return {lat:guess.lat,lon:guess.lon};
+  }else if(q.type==='sort'){
+    if(!sorting.validGuess(guess,q))fail('Ordne alle fünf Karten genau einmal an.');
+    return [...guess];
+  }else if(q.type==='checkout'||q.type==='props'){
+    const placement=q.type==='props';
+    if(placement&&Date.now()<room.opened+propGames.previewMs)fail('Präge dir erst die Bühne ein.');
+    if(!propGames.validSelection(guess,q,placement))fail(placement?'Setze mindestens eine Requisite und verwende jede nur einmal.':'Wähle mindestens einen Artikel und lege jeden nur einmal in den Korb.');
+    return [...guess];
+  }else if(q.type==='color'){
+    if(Date.now()<room.opened+colors.previewMs)fail('Präge dir zuerst die Farbe ein.');
+    if(typeof guess!=='string'||!/^#[0-9a-f]{6}$/i.test(guess))fail('Ungültige Farbe.');
+    return guess.toLowerCase();
+  }else if(q.type==='dictation'){
+    if(typeof guess!=='string'||guess.length>160||!clean(guess))fail('Bitte trage einen Satz ein.');
+    return clean(guess);
+  }else if(q.type==='arcade'){
+    const points=replay(q.seed,guess);
+    if(points===null||Date.now()-room.opened<22600)fail('Ungültiger Lauf.');
+    return points;
+  }else if(q.type==='eye'){
+    if(!eye.validGuess(guess,q))fail('Das liegt außerhalb der Skala.');
+    return guess;
+  }else if(q.type==='time'){
+    if(!timeline.validGuess(guess))fail('Wähle ein Jahr auf dem Zeitstrahl.');
+    return guess;
+  }else{
+    if (typeof guess !== 'number' || !Number.isFinite(guess) || guess < 0 || guess > 1e18) fail('Gib eine gültige positive Zahl ein.');
+    return guess;
+  }
+}
 function snapshot(room, p) {
   advance(room);
   const idx = room.players.indexOf(p), q = question(room), set = game(room), playing = room.phase === 'guess';
@@ -234,6 +270,7 @@ function snapshot(room, p) {
     desk: playing && room.desk ? desk.view(room.desk, q, idx) : null,
     veto: room.veto ? {by: room.veto.by, since: room.veto.since, until: room.veto.until} : null, vetoEnd: room.vetoEnd || null, mayVeto: mayVeto(room, idx), redo: Boolean(room.redo),
     myGuess: playing ? (room.guesses.get(p.id) ?? null) : null,
+    myDraft: playing && !room.desk ? (room.drafts.get(p.id) ?? null) : null,
     result: room.phase === 'reveal' ? room.result : null,
     history: room.phase === 'finished' ? room.history : undefined,
   };
@@ -253,7 +290,7 @@ function auth(code, id) {
   p.lastSeen = Date.now(); room.touched = Date.now(); advance(room);
   return [room,p];
 }
-const routes = new Set(['create','join','state','wait','settings','start','guess','play','veto','next','rematch','leave']);
+const routes = new Set(['create','join','state','wait','settings','start','draft','guess','play','veto','next','rematch','leave']);
 const types = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.mp3':'audio/mpeg','.wav':'audio/wav','.woff2':'font/woff2','.json':'application/json; charset=utf-8','.txt':'text/plain; charset=utf-8'};
 const zipped = new Map();
 function serveStatic(req, res, pathname) {
@@ -352,44 +389,24 @@ const server = http.createServer(async (req,res) => {
       else if ((b.move === 'yes' || b.move === 'no') && !mine) endVeto(room, b.move);
       else fail('Darüber entscheidet das andere Pult.');
     }
-    if (room.veto && ['guess','play','next'].includes(action)) fail('Erst muss der Einspruch geklärt werden.',409);
+    if (room.veto && ['draft','guess','play','next'].includes(action)) fail('Erst muss der Einspruch geklärt werden.',409);
+    if (action === 'draft') {
+      if (room.phase !== 'guess' || b.round !== room.roundIndex + 1 || room.guesses.has(p.id)) fail('Diese Runde nimmt keine Tipps mehr an.',409);
+      const q=question(room);
+      if(room.desk || q.type==='arcade' || (q.type==='eye' && q.kind==='clock')) fail('In diesem Modus gibt es keinen Zwischenstand.');
+      if(!Number.isSafeInteger(b.revision) || b.revision<1)fail('Ungültiger Zwischenstand.');
+      if(b.revision>(room.drafts.get(p.id)?.revision ?? 0)){
+        const guess=b.guess===null?null:validateGuess(room,q,b.guess);
+        room.drafts.set(p.id,{guess,revision:b.revision});
+      }
+      return reply(res,200,{ok:true});
+    }
     if (action === 'guess') {
       if (room.phase !== 'guess' || b.round !== room.roundIndex + 1) fail('Diese Runde ist vorbei.',409);
       if (room.guesses.has(p.id)) fail('Dein Tipp ist bereits eingeloggt.',409);
       const q=question(room);
       if(room.desk)fail('In diesem Spiel gibt es keinen Tipp.');
-      if(PINS.has(q.type)){
-        if(!geo.validGuess(b.guess,q.region))fail('Setze einen gültigen Pin innerhalb der Karte.');
-        room.guesses.set(p.id,{lat:b.guess.lat,lon:b.guess.lon});
-      }else if(q.type==='sort'){
-        if(!sorting.validGuess(b.guess,q))fail('Ordne alle fünf Karten genau einmal an.');
-        room.guesses.set(p.id,[...b.guess]);
-      }else if(q.type==='checkout'||q.type==='props'){
-        const placement=q.type==='props';
-        if(placement&&Date.now()<room.opened+propGames.previewMs)fail('Präge dir erst die Bühne ein.');
-        if(!propGames.validSelection(b.guess,q,placement))fail(placement?'Setze mindestens eine Requisite und verwende jede nur einmal.':'Wähle mindestens einen Artikel und lege jeden nur einmal in den Korb.');
-        room.guesses.set(p.id,[...b.guess]);
-      }else if(q.type==='color'){
-        if(Date.now()<room.opened+colors.previewMs)fail('Präge dir zuerst die Farbe ein.');
-        if(typeof b.guess!=='string'||!/^#[0-9a-f]{6}$/i.test(b.guess))fail('Ungültige Farbe.');
-        room.guesses.set(p.id,b.guess.toLowerCase());
-      }else if(q.type==='dictation'){
-        if(typeof b.guess!=='string'||b.guess.length>160||!clean(b.guess))fail('Bitte trage einen Satz ein.');
-        room.guesses.set(p.id,clean(b.guess));
-      }else if(q.type==='arcade'){
-        const points=replay(q.seed,b.guess);
-        if(points===null||Date.now()-room.opened<22600)fail('Ungültiger Lauf.');
-        room.guesses.set(p.id,points);
-      }else if(q.type==='eye'){
-        if(!eye.validGuess(b.guess,q))fail('Das liegt außerhalb der Skala.');
-        room.guesses.set(p.id,b.guess);
-      }else if(q.type==='time'){
-        if(!timeline.validGuess(b.guess))fail('Wähle ein Jahr auf dem Zeitstrahl.');
-        room.guesses.set(p.id,b.guess);
-      }else{
-        if (typeof b.guess !== 'number' || !Number.isFinite(b.guess) || b.guess < 0 || b.guess > 1e18) fail('Gib eine gültige positive Zahl ein.');
-        room.guesses.set(p.id,b.guess);
-      }
+      room.guesses.set(p.id,validateGuess(room, q, b.guess));
       room.active = true; bump(room); advance(room);
     }
     if (action === 'play') {

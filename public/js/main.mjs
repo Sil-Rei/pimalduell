@@ -50,6 +50,53 @@ async function api(action, data = {}, auth = true, ms = 8000) {
   if (!res.ok) throw Object.assign(Error(body.error || 'Das hat nicht geklappt.'), { status: res.status }); return body;
 }
 function toast(text) { const el = $('toast'); el.textContent = text; el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, 3600); }
+let draftJob=null,draftTimer=0,draftRevision=0,lastDraftSend=-Infinity;
+function discardDraft(){
+  clearTimeout(draftTimer);
+  draftTimer=0;
+  draftJob=null;
+}
+function draftInPlay(job){
+  return job && job.session===session && state?.phase==='guess' && state.round===job.round && state.myGuess===null;
+}
+function draftMessage(text){
+  const el=$('draftStatus');
+  if(el)el.textContent=text;
+}
+function scheduleDraft(retry=0){
+  clearTimeout(draftTimer);
+  if(!draftInPlay(draftJob)||state.veto)return;
+  const left=state.deadline-(Date.now()+offset);
+  if(left<=0)return;
+  const throttle=left<850?0:Math.max(0,100-(performance.now()-lastDraftSend));
+  draftTimer=setTimeout(sendDraft,Math.max(retry,throttle));
+}
+async function sendDraft(){
+  const job=draftJob;
+  if(!draftInPlay(job)||state.veto||Date.now()+offset>=state.deadline)return;
+  lastDraftSend=performance.now();
+  try{
+    await api('draft',{round:job.round,revision:job.revision,guess:job.guess},true,2500);
+    if(draftJob!==job)return;
+    draftJob=null;
+    draftMessage(job.guess===null?'Bei Zeitablauf zählt dein aktueller Tipp.':'Gespeichert. Du kannst noch ändern oder direkt einloggen.');
+  }catch(error){
+    if(draftJob!==job||!draftInPlay(job))return;
+    if(error.status===409){
+      api('state').then(commit).then(()=>scheduleDraft(180)).catch(()=>scheduleDraft(300));
+      return;
+    }
+    draftMessage('Der aktuelle Tipp ist noch nicht gespeichert.');
+    if(!error.status||error.status>=500)scheduleDraft(300);
+  }
+}
+function saveDraft(guess){
+  if(!session||state?.phase!=='guess'||state.myGuess!==null||state.veto)return;
+  draftRevision=Math.max(Date.now(),draftRevision+1,(state.myDraft?.revision??0)+1);
+  draftJob={session,round:state.round,revision:draftRevision,guess};
+  draftMessage('Tipp wird gespeichert …');
+  scheduleDraft();
+}
 async function act(action, data = {}) {
   if (pending) return; pending = true; if (action !== 'settings') audio.play('click', { gain: .5 });
   try { const s = await api(action, data); if (action === 'leave') return reset(); commit(s); } catch (e) { if (e.status === 409) { api('state').then(commit).catch(() => {}); return; } toast(e.message); if (e.status === 404 || e.status === 403) reset(); } finally { pending = false; }
@@ -66,12 +113,14 @@ async function listen() {
     catch (e) { if (id !== pollId) return; if (e.status === 404 || e.status === 403) { reset(); toast(e.message); return; } document.body.classList.add('offline'); await new Promise(r => setTimeout(r, 1200)); }
   }
 }
-function reset() { pollId++; vetoSeen = ''; $('veto').hidden = true; $('vetoOpen').hidden = true; session = null; state = null; view = ''; seen = {}; store.set(sessionStorage, 'pmd-session', null); games.clear(); audio.hush(); audio.stopTheme(); audio.music('lobby'); $('bug').hidden = true; $('leave').hidden = true; document.body.dataset.phase = 'landing'; history.replaceState(null, '', location.pathname); show().setPlayers([]); show().lobby(); show().wall(innerWidth > 820 ? doorWall : { mode: 'title' }); landing(); raise(); }
+function reset() { discardDraft(); pollId++; vetoSeen = ''; $('veto').hidden = true; $('vetoOpen').hidden = true; session = null; state = null; view = ''; seen = {}; store.set(sessionStorage, 'pmd-session', null); games.clear(); audio.hush(); audio.stopTheme(); audio.music('lobby'); $('bug').hidden = true; $('leave').hidden = true; document.body.dataset.phase = 'landing'; history.replaceState(null, '', location.pathname); show().setPlayers([]); show().lobby(); show().wall(innerWidth > 820 ? doorWall : { mode: 'title' }); landing(); raise(); }
 const PINS = ['map', 'plate', 'flag'];
 const VISUAL_GAMES = ['checkout','props','color','dictation','arcade'];
 const keyOf = s => s.phase === 'lobby' ? ['lobby', s.players.length, s.total, s.scoring, s.games.join(), s.themes.join()].join(':') : s.phase === 'guess' ? s.desk ? ['desk', s.round, s.desk.kind === 'name' ? 'n' : s.desk.step + (s.desk.answered || []).join() + (s.veto && s.desk.stage === 'read' ? 'v' : '')].join(':') : ['guess', s.round, s.myGuess !== null].join(':') : [s.phase, s.round].join(':');
 function commit(s) {
   if (!s || !session || s.code !== session.code || state && s.v < state.v) return; const before = state; offset = s.now - Date.now(); s.offset = offset; state = s; $('leave').hidden = false;
+  if(draftJob&&!draftInPlay(draftJob))discardDraft();
+  if(draftJob&&before?.veto&&!s.veto)scheduleDraft();
   const key = keyOf(s), fresh = key !== view; if (fresh) { view = key; document.body.dataset.phase = s.phase; document.body.dataset.side = s.me; bug(s); render(s, before); } else if (s.desk?.kind === 'name') games.renderDesk(s, act, false);
   games.syncStudio(s);
   const frame = stageState(s);
@@ -110,7 +159,7 @@ function render(s, before) {
   if (s.phase === 'lobby') return lobby(s);
   if (s.phase === 'intro') { app.innerHTML = `<div class="skip-row"><button class="go plain" id="next">Intro überspringen</button></div>`; $('next').onclick = () => act('next', { phase: 'intro', round: s.round }); return; }
   if (s.phase === 'announce') { const g = GAMES[s.announce.type], ball = s.playoff ? '' : s.matchballs.length > 1 ? 'Wer dieses Spiel gewinnt, gewinnt die Show' : s.matchballs.length ? 'Matchball für ' + s.players[s.matchballs[0]].name : ''; app.innerHTML = `<section class="card announce"><div class="tape" aria-hidden="true"><i id="tapeFill"><b id="tapeNo"></b></i></div><p class="round-no">${s.playoff ? 'Es steht unentschieden' : `Spiel ${s.game}, Best of ${s.total}`}</p><h1>${s.playoff ? 'Stechen!' : esc(g.name)}</h1>${ball ? `<p class="matchball ${s.matchballs.length > 1 ? '' : 'side' + s.matchballs[0]}">${esc(ball)}</p>` : ''}<p class="rule">${s.playoff ? 'Eine Schätzfrage. Wer näher dran ist, gewinnt das ganze Duell.' : esc(g.rule)}</p><p class="best" ${s.playoff ? 'hidden' : ''}>Wer zuerst <b>${inWords(s.need)} ${{ checkout:'Körbe', props:'Aufbauten', color:'Farben', arcade:'Läufe', dictation:'Sätze', picture: 'Bilder', name: 'Themen', bid: 'Themen', liar: 'Runden', eye: 'Proben' }[s.type] || 'Fragen'}</b> gewinnt, bekommt <b>${s.points === 1 ? 'einen Punkt' : s.points + ' Punkte'}</b>.</p><button class="go" id="next">Bereit</button></section>`; $('next').onclick = () => act('next', { phase: 'announce', round: s.round }); if (PINS.includes(s.announce.type)) ['europe', 'world'].forEach(r => preload(r).catch(() => {})); return; }
-  if (s.phase === 'guess') return s.desk ? games.renderDesk(s, act, !before?.desk || before.round !== s.round) : games.renderGuess(s, act);
+  if (s.phase === 'guess') return s.desk ? games.renderDesk(s, act, !before?.desk || before.round !== s.round) : games.renderGuess(s, act, saveDraft);
   if (s.phase === 'reveal') return games.renderReveal(s, act, () => { if (state?.phase === 'reveal' && state.round === s.round && !seen['done' + s.round]) { seen['done' + s.round] = true; finish(state); show().setPlayers(state.players.map((p, i) => ({ ...p, locked: false, wins: state.wins[i], need: state.need }))); bugPatch(state); } });
   finale(s);
 }

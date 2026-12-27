@@ -18,27 +18,31 @@ const circles = (size, d, color, label) => `<circle cx="215" cy="200" r="${size 
 // ---------- Bedienung ----------
 const BUTTON = { tape: 'Marke einloggen', angle: 'Winkel einloggen', pour: 'Maß einloggen', circle: 'Kreis einloggen', share: 'Prozentwert einloggen', count: 'Anzahl einloggen' };
 /* onCommit bekommt die fertige Zahl. Die Stoppuhr loggt sich beim Stoppen selbst ein. */
-export function mountEye(box, q, { color, onCommit }) {
+export function mountEye(box, q, { color, onCommit, onDraft=()=>{}, initial=null }) {
   let value = null, alive = true, raf = 0; const kind = q.kind, foot = `<button class="go" id="send" disabled>${BUTTON[kind]}</button>`, q$ = s => box.querySelector(s);
-  const ready = v => { value = v; const b = q$('#send'); if (b) b.disabled = v === null; }, send = () => { const b = q$('#send'); if (b) b.onclick = () => { if (value !== null) onCommit(value); }; };
+  let restoring=true;
+  const ready = v => { if(!restoring&&v!==value)onDraft(v); value = v; const b = q$('#send'); if (b) b.disabled = v === null; }, send = () => { const b = q$('#send'); if (b) b.onclick = () => { if (value !== null) onCommit(value); }; };
   /* Ziehen auf einer Zeichnung: fn bekommt Koordinaten im Bild. */
   const drag = (el, fn) => { let on = false; const go = e => { const s = el.querySelector('svg'), m = s.getScreenCTM(); if (!m) return; fn((e.clientX - m.e) / m.a, (e.clientY - m.f) / m.d); }; el.onpointerdown = e => { on = true; el.setPointerCapture?.(e.pointerId); go(e); }; el.onpointermove = e => { if (on) go(e); }; el.onpointerup = el.onpointercancel = () => { on = false; }; };
   const keys = (el, step, fn) => { el.tabIndex = 0; el.setAttribute('role', 'slider'); el.onkeydown = e => { const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (d) { e.preventDefault(); fn(d * step * (e.shiftKey ? 8 : 1)); } }; };
   if (kind === 'tape') {
     let v = null; box.innerHTML = `<div class="eye-stage" id="pad" aria-label="Maßband ohne Striche">${svg(800, 176, band(false) + '<g id="mark"></g>', 'Maßband ohne Striche')}</div><p class="readback">Klick aufs Band und zieh die Marke an die richtige Stelle.</p>${foot}`;
-    const put = n => { v = clamp(n, 0, 100); q$('#mark').innerHTML = pinMark(TX + v * TW / 100, 40, 108, color); ready(Math.round(v * 10) / 10); audio.detent(.9 + v / 200, 'detent', .35); }; drag(q$('#pad'), x => put((x - TX) / TW * 100)); keys(q$('#pad'), .4, d => put((v ?? 50) + d));
+    const put = n => { v = clamp(n, 0, 100); q$('#mark').innerHTML = pinMark(TX + v * TW / 100, 40, 108, color); ready(Math.round(v * 10) / 10); audio.detent(.9 + v / 200, 'detent', .35); }; drag(q$('#pad'), x => put((x - TX) / TW * 100)); keys(q$('#pad'), .4, d => put((v ?? 50) + d)); if(initial!==null)put(initial);
   } else if (kind === 'angle') {
     let v = null; box.innerHTML = `<div class="eye-stage round" id="pad" aria-label="Winkel">${svg(400, 360, `<circle cx="200" cy="180" r="166" fill="#fff" stroke="${INK}" stroke-width="4"/><g id="mark"></g>${ray(0, INK, 5)}<circle cx="200" cy="180" r="9" fill="${INK}"/>`, 'Winkel')}</div><p class="readback">Zieh den farbigen Schenkel im Kreis herum. Gemessen wird von rechts gegen den Uhrzeigersinn.</p>${foot}`;
-    const put = n => { v = (n % 360 + 360) % 360; q$('#mark').innerHTML = arc(v, 60, 'rgba(255,196,46,.55)') + ray(v, color); ready(Math.round(v * 10) / 10); audio.detent(.8 + v / 500, 'detent', .35); }; drag(q$('#pad'), (x, y) => put(Math.atan2(180 - y, x - 200) * 180 / Math.PI)); keys(q$('#pad'), 1, d => put((v ?? 0) + d)); q$('#mark').innerHTML = ray(12, color);
+    const put = n => { v = (n % 360 + 360) % 360; q$('#mark').innerHTML = arc(v, 60, 'rgba(255,196,46,.55)') + ray(v, color); ready(Math.round(v * 10) / 10); audio.detent(.8 + v / 500, 'detent', .35); }; drag(q$('#pad'), (x, y) => put(Math.atan2(180 - y, x - 200) * 180 / Math.PI)); keys(q$('#pad'), 1, d => put((v ?? 0) + d)); if(initial!==null)put(initial);else q$('#mark').innerHTML = ray(12, color);
   } else if (kind === 'circle') {
     let v = 22; box.innerHTML = `<div class="eye-stage" id="pad" aria-label="Zwei Kreise">${svg(800, 400, `<g id="mark">${circles(q.size, v, color)}</g>`, 'Zwei Kreise')}</div><p class="readback">Zieh am rechten Kreis, bis beide gleich groß sind.</p>${foot}`;
-    const put = n => { v = clamp(n, 4, 300 * 1); const most = 78 / q.size * 100; v = Math.min(v, most); q$('#mark').innerHTML = circles(q.size, v, color); ready(Math.round(v * 10) / 10); audio.detent(.7 + v / 260, 'detent', .35); }; let from = null; drag(q$('#pad'), (x, y) => put(Math.hypot(x - 585, y - 200) / 2.4 / q.size * 100)); keys(q$('#pad'), 1, d => put(v + d)); void from;
+    const put = n => { v = clamp(n, 4, 300 * 1); const most = 78 / q.size * 100; v = Math.min(v, most); q$('#mark').innerHTML = circles(q.size, v, color); ready(Math.round(v * 10) / 10); audio.detent(.7 + v / 260, 'detent', .35); }; let from = null; drag(q$('#pad'), (x, y) => put(Math.hypot(x - 585, y - 200) / 2.4 / q.size * 100)); keys(q$('#pad'), 1, d => put(v + d)); if(initial!==null)put(initial); void from;
   } else if (kind === 'share') {
     box.innerHTML = `<div class="eye-stage round">${svg(400, 360, `<circle cx="200" cy="180" r="160" fill="#8f7fd0"/>${slice(200, 180, 160, q.slice, GOLD)}<circle cx="200" cy="180" r="160" fill="none" stroke="${INK}" stroke-width="5"/>`, 'Kreis, ein Teil davon ist gold')}</div><div class="eye-value"><output id="out">? %</output><input type="range" id="range" min="0" max="100" step="1" value="50" aria-label="Prozent"></div>${foot}`;
     q$('#range').oninput = e => { const v = Number(e.target.value); q$('#out').textContent = v + ' %'; e.target.style.setProperty('--v', v + '%'); ready(v); audio.detent(.8 + v / 200, 'detent', .35); };
+    if(initial!==null){const range=q$('#range');range.value=initial;range.oninput({target:range});}
   } else if (kind === 'count') {
     box.innerHTML = `<div class="eye-stage" id="pad">${svg(800, 400, q.dots.map(tomato).join(''), 'Tomaten')}</div><form id="reply" class="reply" autocomplete="off"><input id="field" inputmode="numeric" maxlength="3" placeholder="Gut hinschauen" aria-label="Anzahl der Tomaten" disabled><button class="go" id="send" disabled>${BUTTON.count}</button></form>`;
     audio.play('splat', { gain: .5 }); const t = setTimeout(() => { if (!alive) return; q$('#pad').classList.add('gone'); q$('#pad').innerHTML = `<p>Weg sind sie. Wie viele waren es?</p>`; const f = q$('#field'); f.disabled = false; f.placeholder = 'Anzahl'; f.focus({ preventScroll: true }); audio.play('whoosh', { gain: .5 }); }, 3000);
+    if(initial!==null){q$('#field').value=String(initial);ready(initial);}
+    restoring=false;
     q$('#field').oninput = e => { const s = e.target.value.replace(/\D/g, ''); e.target.value = s; ready(s ? Number(s) : null); }; q$('#reply').onsubmit = e => { e.preventDefault(); if (value !== null) onCommit(value); }; return { destroy() { alive = false; clearTimeout(t); } };
   } else if (kind === 'clock') {
     let begun = 0; box.innerHTML = `<div class="eye-stage round" id="pad">${svg(400, 370, `<g id="mark">${dial([[0, color, 8]])}</g>`, 'Stoppuhr')}</div><p class="readback">Du hast genau einen Versuch. Gestoppt ist eingeloggt.</p><button class="go" id="run">Uhr starten</button>`;
@@ -46,12 +50,13 @@ export function mountEye(box, q, { color, onCommit }) {
     const press = () => { const b = q$('#run'); if (!begun) { begun = performance.now(); b.textContent = 'Stopp!'; b.classList.add('stop'); audio.play('tick', { gain: .8 }); run(); return; } const t = (performance.now() - begun) / 1000; if (t < .4) return; cancelAnimationFrame(raf); alive = false; b.disabled = true; audio.play('hit', { gain: .5 }); onCommit(Math.round(Math.min(60, t) * 100) / 100); };
     q$('#run').onpointerdown = e => { e.preventDefault(); press(); }; q$('#run').onclick = e => { if (e.detail === 0) press(); }; return { destroy() { alive = false; cancelAnimationFrame(raf); } };
   } else if (kind === 'pour') {
-    let v = 0, on = 0, last = 0, sound = 0; box.innerHTML = `<div class="eye-stage mugs">${svg(290, 350, '<g id="mark"></g>', 'Maßkrug')}</div><button type="button" class="tap" id="tap">Gedrückt halten zum Zapfen</button>${foot}`;
-    const paint = () => { q$('#mark').innerHTML = mug(v, '#f2a81d'); }; paint();
-    const flow = now => { if (!alive || !on) return; const dt = Math.min(.1, (now - last) / 1000); last = now; v = Math.min(1, v + dt * (.1 + Math.min(1, (now - on) / 900) * .13)); paint(); if (now - sound > 130) { sound = now; audio.play('tock', { gain: .16, rate: .7 + v * 1.1 }); } raf = requestAnimationFrame(flow); };
+    let v = initial??0, on = 0, last = 0, sound = 0; box.innerHTML = `<div class="eye-stage mugs">${svg(290, 350, '<g id="mark"></g>', 'Maßkrug')}</div><button type="button" class="tap" id="tap">Gedrückt halten zum Zapfen</button>${foot}`;
+    const paint = () => { q$('#mark').innerHTML = mug(v, '#f2a81d'); }; paint(); if(initial!==null)ready(initial); restoring=false;
+    const flow = now => { if (!alive || !on) return; const dt = Math.min(.1, (now - last) / 1000); last = now; v = Math.min(1, v + dt * (.1 + Math.min(1, (now - on) / 900) * .13)); paint(); if(v>0)ready(Math.round(v*1000)/1000); if (now - sound > 130) { sound = now; audio.play('tock', { gain: .16, rate: .7 + v * 1.1 }); } raf = requestAnimationFrame(flow); };
     const start = () => { if (on) return; on = last = performance.now(); q$('#tap').classList.add('on'); raf = requestAnimationFrame(flow); }, stop = () => { if (!on) return; on = 0; q$('#tap')?.classList.remove('on'); if (v > 0) ready(Math.round(v * 1000) / 1000); };
     const t = q$('#tap'); t.onpointerdown = e => { t.setPointerCapture?.(e.pointerId); start(); }; t.onpointerup = t.onpointercancel = t.onblur = stop; t.oncontextmenu = e => e.preventDefault(); t.onkeydown = e => { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); if (!e.repeat) start(); } }; t.onkeyup = stop; send(); return { destroy() { alive = false; cancelAnimationFrame(raf); } };
   }
+  restoring=false;
   send(); return { destroy() { alive = false; cancelAnimationFrame(raf); } };
 }
 /* Bild zur Auflösung: beide Versuche neben dem Sollwert. */
