@@ -1,3 +1,4 @@
+import {makeRug} from './atelier.js';
 import {createAudience,faceRig,textile,yarn,felt,crochet,stock,roll,tissueMat} from './cast.js';
 import * as T from './three.js';
 
@@ -59,7 +60,7 @@ const signal={
   leftPool:{value:new T.Vector2()},rightPool:{value:new T.Vector2()},cloth:{value:yarn},lace:{value:crochet}
 };
 const rug=new T.ShaderMaterial({uniforms:signal,
- vertexShader:`varying vec2 p;void main(){p=vec2(position.x,-position.y);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ vertexShader:`varying vec2 p;void main(){p=(modelMatrix*vec4(position,1.)).xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
  fragmentShader:`
  varying vec2 p;
  uniform vec3 leftTint,rightTint;
@@ -71,7 +72,14 @@ const rug=new T.ShaderMaterial({uniforms:signal,
   vec3 indigo=vec3(.075,.111,.111),rose=vec3(.45,.137,.057),cream=vec3(.91,.79,.64);
   vec3 tint=mix(leftTint,rightTint,.5+.48*sin(6.*a));
   vec3 col=mix(vec3(.145,.076,.085),vec3(.34,.18,.145),.5+.5*cos(p.x*3.1));
-  if(r<6.45)col=vec3(.29,.215,.158);
+  if(r>6.45){
+   float plank=p.x*1.6;
+   float grain=sin(93.*p.x+sin(7.*p.x+p.y)*2.+.55*sin(p.y*6.));
+   col=vec3(.31,.142,.073)*(.75+.12*sin(floor(plank)*56.)+.044*grain);
+   col*=.52+.48*smoothstep(0.,.04,abs(fract(plank)-.5));
+   col*=.35+.65*smoothstep(6.45,7.23,r);
+   thread=.56+.07*thread;
+  }else col=vec3(.29,.215,.158);
   if(r<6.16)col=rose;
   if(r<5.96)col=mix(indigo,tint,.24);
   if(r<5.54)col=indigo;
@@ -95,8 +103,15 @@ const rug=new T.ShaderMaterial({uniforms:signal,
   float seams=min(min(abs(r-2.36),abs(r-2.66)),min(abs(r-3.72),abs(r-4.02)));
   seams=min(seams,min(abs(r-5.4),abs(r-6.28)));
   if(seams<.033&&cos(a*(r<2.5?70.:r<3.?80.:r<3.8?97.:r<4.2?112.:r<6.?152.:176.))>-.45)col=cream;
-  if(abs(r-3.2)+abs(fract(a*6.3662+.5)-.5)*.81<.242)col=cream;
-  if(abs(r-5.)+.18*cos(a*44.)<.052&&abs(r-5.)+.18*cos(a*44.)>-.052)col=rose;
+  float rimDist=r>5.56?r-5.56:r>2.79?r-2.79:r>2.25?r-2.25:1.;
+  col*=.32+.68*smoothstep(0.,.31,rimDist);
+  float garland=min(abs(r-3.20),abs(r-5.04));
+  col*=.48+.52*smoothstep(.04,.265,garland);
+  float rib=abs(fract(r*12.+.072*sin(46.*a))-.5);
+  col*=.82+.21*smoothstep(.0,.32,rib);
+  col*=.8+.16*cos(a*3.+r*.32)+.12*sin(2.*a);
+  float den=length((p-vec2(-3.04,1.76))*vec2(.82,1.22));
+  col*=.52+.48*smoothstep(.28,1.,den);
   float shadow=length((abs(p)-vec2(4.55,.65))*vec2(.73,1.1));
   col*=.42+.58*smoothstep(.35,1.2,shadow);
   col*=.55+.45*smoothstep(.0,1.5,length(p-vec2(0.,.46)));
@@ -106,9 +121,8 @@ const rug=new T.ShaderMaterial({uniforms:signal,
   #include <colorspace_fragment>
  }`
 });
-const floor=mesh(scene,new T.PlaneGeometry(42,36),rug,0,-.018,0);
+const floor=mesh(scene,new T.PlaneGeometry(42,36),rug,0,-.41,0);
 floor.rotation.x=-pi/2;
-for(const r of [2.26,3.54,3.87,5.55,5.99,6.45])ring(scene,r===5.55?navy:0xe9c9ad,0,-.015,0,r,.028).rotation.x=pi/2;
 const sideLights=[],floorLabels=[],lockTime=[-90,-90],lockedBefore=[false,false];
 for(const side of sides){
  const x=side*4.55,color=side<0?0xffb47c:0x6a97ac;
@@ -121,8 +135,8 @@ for(const side of sides){
  sideLights.push({fill,kicker,strip,rimGlow});
  const canvas=document.createElement('canvas');canvas.width=768;canvas.height=256;
  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
- const label=mesh(scene,new T.PlaneGeometry(2.43,1.24),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,blending:T.AdditiveBlending}),side*3.72,.012,2.28);
- label.rotation.x=-pi/2;label.rotation.z=side*.19;
+ const label=mesh(scene,new T.PlaneGeometry(1.86,.755),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}),side*3.58,.075,2.72);
+ label.rotation.x=-pi/2;label.rotation.z=side*.88;
  floorLabels.push({canvas,map,label});
 }
 function labelFloor(s,showPoints){
@@ -139,7 +153,11 @@ function labelFloor(s,showPoints){
   label.visible=!!player&&s.phase!=='landing'&&s.phase!=='lobby';
   if(!label.visible)return;
   const g=canvas.getContext('2d'),tint=i?'#bad6e2':'#ffb47c';
-  g.clearRect(0,0,768,256);g.textAlign='center';g.fillStyle=tint;g.shadowColor=tint;g.shadowBlur=0;
+  g.clearRect(0,0,768,256);
+   g.beginPath();g.roundRect(16,8,736,240,90);g.fillStyle=i?'#233b46':'#623624';g.fill();
+   g.save();g.clip();g.globalAlpha=.16;g.drawImage(crochet.image,0,0,768,256);g.restore();
+   g.setLineDash([17,11]);g.lineWidth=5;g.strokeStyle=tint;g.stroke();
+   g.textAlign='center';g.fillStyle=tint;g.shadowColor=tint;g.shadowBlur=0;
   g.font='900 88px Arial';g.fillText(player.name.toUpperCase(),384,99,685);
   const score=total;
   g.font='700 91px Arial';g.fillText(String(score).padStart(2,'0'),384,218);
@@ -398,7 +416,7 @@ for(const s of sides){
  for(let i=0;i<16;i++)box(edge,0x774632,0,i*.311-2.37,.174,.26,.034,.02).rotation.z=i%2?.42:-.42;
  for(let j=0;j<2;j++)button(edge,0,j?2.36:-2.36,.222,.21,j?c:0xc76030);
 }
-scallops(scene,0,.005,0,2.64,74,.103,0xefbb96,true);
+const relax=makeRug({scene,rug,hook,paper,mesh,group,ball,cyl,cord,halo,ink});
 scallops(scene,0,.007,0,3.93,96,.115,0x98a68b,true);
 const ropeY=x=>5.96+.016*x*x+.083*cos(x*1.2);
 cord(scene,0xe5d4ba,.024,Array.from({length:45},(_,i)=>[i*.44-9.68,ropeY(i*.44-9.68),-2.6]));
@@ -674,14 +692,14 @@ const mic=group(presenter.elbows[0],0,-.434,0);mic.rotation.x=-.31;
 cyl(mic,steel,0,0,0,.033,.34,.033);
 ball(mic,ink,0,-.2,0,.076,.094,.076);
 cyl(mic,frost,0,-.129,0,.054,.018,.054);
-const footShade=mesh(scene,new T.PlaneGeometry(1.94,1.18),new T.MeshBasicMaterial({map:halo,color:0x523b2b,transparent:true,opacity:.94,depthWrite:false}),0,.01,.51);
+const footShade=mesh(scene,new T.PlaneGeometry(1.94,1.18),new T.MeshBasicMaterial({map:halo,color:0x523b2b,transparent:true,opacity:.94,depthWrite:false}),0,.355,.51);
 footShade.rotation.x=-pi/2;
 function host(t,visible){
  const p=presenter;p.root.visible=visible;
  footShade.visible=visible;footShade.position.x=p.root.position.x;
  if(!visible)return;
  const talking=document.body.dataset.speaking==='host';
- p.root.position.set(.3*sin(t*.71),0,.46);p.root.rotation.y=.27*sin(t*.83);
+ p.root.position.set(.3*sin(t*.71),.34,.46);p.root.rotation.y=.27*sin(t*.83);
  const address=sin(t*.94),gesture=talking?smooth(.5+.6*sin(4*t)):.12;
  p.head.rotation.y=.56*address;p.head.rotation.x=.042*sin(t*3)+gesture*.12;
  p.head.rotation.z=.074*sin(t*1.7);
@@ -1167,7 +1185,7 @@ function draw(){
  }
  if(landing){
   const glide=reduced?0:Math.exp(-elapsed*1.14);
-  camera.position.set((reduced?0:.38*sin(t*.22))+glide*2.7,2.08+glide*1.4,Math.max(7.7,distance*1.09)+glide*4);
+  camera.position.set((reduced?0:.38*sin(t*.22))+glide*2.7,2.47+glide*1.4,Math.max(7.7,distance*1.09)+glide*4);
   camera.lookAt(0,2.05,-2.5);
  }
  rig(current,t,now,b,opening);
@@ -1182,7 +1200,7 @@ function draw(){
  }
  if(demo&&current.round===3&&elapsed>1.12&&elapsed<4.2&&!reduced){
   const u=(elapsed-1.12)/3.08,push=sin(pi*u)**2;
-  camera.position.y+=push*6.28;camera.position.x+=push*(u-.5)*8;camera.position.z-=push*2.35;camera.lookAt(0,1.83-push*1.6,push);
+  camera.position.y+=push*6.28;camera.position.x+=push*(u-.5)*8;camera.position.z-=push*2.35;camera.lookAt(0,1.83-push*1.35,push);
  }
  if(audienceCam){
    const u=cutaway?waiting:encore?b*.88:elapsed-4.6;
@@ -1212,6 +1230,13 @@ function draw(){
  if(!reduced&&!opening&&now-focusAt<2.1&&!cutaway){
   const u=Math.sin(pi*(now-focusAt)/2.1);
   camera.position.x+=focusSide*u*.86;camera.position.z-=.44*u;
+ }
+ const catClose=demo&&current.round===3&&elapsed>7.23&&!reduced;
+ relax(reduced?0:demo&&current.round===3?elapsed:t,current);
+ if(catClose){
+  const slide=smooth((elapsed-7.23)/4.8);
+  camera.position.set(-2.78-.57*slide,.91-.29*slide,4.04-.45*slide);
+  camera.lookAt(-3.04+.18*slide,.37,1.82);
  }
  filmCart(now);
  renderer.render(scene,camera);
