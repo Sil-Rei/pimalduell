@@ -1,6 +1,6 @@
 /* Augenmaß: sieben kleine Proben. Jede liefert am Ende eine Zahl, der Server vergleicht sie mit dem Sollwert. */
 import * as audio from './audio.mjs';
-const TAU = Math.PI * 2, INK = '#25304a', GOLD = '#f6b93b', PAPER = '#fff';
+const TAU = Math.PI * 2, INK = '#33292b', GOLD = '#e3a650', PAPER = '#fff';
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), polar = (cx, cy, r, deg) => [cx + r * Math.cos(deg * Math.PI / 180), cy - r * Math.sin(deg * Math.PI / 180)];
 const svg = (w, h, body, label) => `<svg class="eye-art" viewBox="0 0 ${w} ${h}" role="img" aria-label="${label}">${body}</svg>`;
 const pinMark = (x, y, h, fill, text = '', low = false) => `<g transform="translate(${x} 0)"><rect x="-3" y="${y}" width="6" height="${h}" rx="2" fill="${fill}" stroke="${INK}" stroke-width="1.5"/>${text ? `<text x="0" y="${low ? y + h + 20 : y - 7}" text-anchor="middle" class="eye-label" fill="${fill === GOLD ? INK : fill}">${text}</text>` : ''}</g>`;
@@ -51,7 +51,7 @@ export function mountEye(box, q, { color, onCommit, onDraft=()=>{}, initial=null
     q$('#run').onpointerdown = e => { e.preventDefault(); press(); }; q$('#run').onclick = e => { if (e.detail === 0) press(); }; return { destroy() { alive = false; cancelAnimationFrame(raf); } };
   } else if (kind === 'pour') {
     let v = initial??0, on = 0, last = 0, sound = 0; box.innerHTML = `<div class="eye-stage mugs">${svg(290, 350, '<g id="mark"></g>', 'Maßkrug')}</div><button type="button" class="tap" id="tap">Gedrückt halten zum Zapfen</button>${foot}`;
-    const paint = () => { q$('#mark').innerHTML = mug(v, '#f2a81d'); }; paint(); if(initial!==null)ready(initial); restoring=false;
+    const paint = () => { q$('#mark').innerHTML = mug(v, '#d99a3f'); }; paint(); if(initial!==null)ready(initial); restoring=false;
     const flow = now => { if (!alive || !on) return; const dt = Math.min(.1, (now - last) / 1000); last = now; v = Math.min(1, v + dt * (.1 + Math.min(1, (now - on) / 900) * .13)); paint(); if(v>0)ready(Math.round(v*1000)/1000); if (now - sound > 130) { sound = now; audio.play('tock', { gain: .16, rate: .7 + v * 1.1 }); } raf = requestAnimationFrame(flow); };
     const start = () => { if (on) return; on = last = performance.now(); q$('#tap').classList.add('on'); raf = requestAnimationFrame(flow); }, stop = () => { if (!on) return; on = 0; q$('#tap')?.classList.remove('on'); if (v > 0) ready(Math.round(v * 1000) / 1000); };
     const t = q$('#tap'); t.onpointerdown = e => { t.setPointerCapture?.(e.pointerId); start(); }; t.onpointerup = t.onpointercancel = t.onblur = stop; t.oncontextmenu = e => e.preventDefault(); t.onkeydown = e => { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); if (!e.repeat) start(); } }; t.onkeyup = stop; send(); return { destroy() { alive = false; cancelAnimationFrame(raf); } };
@@ -64,7 +64,7 @@ export function solved(r, colors, names) {
   const v = r.entries.map(e => e.guess), a = r.answer, s = r.setup, kind = s.kind, each = fn => v.map((x, i) => x === null ? '' : fn(x, i)).join('');
   if (kind === 'tape') return `<div class="eye-stage">${svg(800, 176, band(true) + each((x, i) => pinMark(TX + x * TW / 100, 40, 108, colors[i])) + pinMark(TX + a * TW / 100, 30, 122, GOLD, a), 'Maßband')}</div>`;
   if (kind === 'angle') return `<div class="eye-stage round">${svg(400, 360, `<circle cx="200" cy="180" r="166" fill="#fff" stroke="${INK}" stroke-width="4"/>${arc(a, 150, 'rgba(246,185,59,.55)')}${each((x, i) => ray(x, colors[i], 5))}${ray(a, GOLD, 9)}${ray(0, INK, 5)}<circle cx="200" cy="180" r="9" fill="${INK}"/>`, 'Winkel')}</div>`;
-  if (kind === 'pour') return `<div class="eye-stage mugs">${svg(890, 392, [v[0], a, v[1]].map((x, i) => mug(x ?? 0, i === 1 ? '#f2a81d' : colors[i >> 1], i * 300, 'mug' + i) + `<text x="${i * 300 + 116}" y="382" text-anchor="middle" class="eye-cap">${i === 1 ? 'Gesucht' : names[i >> 1]}</text>`).join(''), 'Drei Maßkrüge')}</div>`;
+  if (kind === 'pour') return `<div class="eye-stage mugs">${svg(890, 392, [v[0], a, v[1]].map((x, i) => mug(x ?? 0, i === 1 ? '#d99a3f' : colors[i >> 1], i * 300, 'mug' + i) + `<text x="${i * 300 + 116}" y="382" text-anchor="middle" class="eye-cap">${i === 1 ? 'Gesucht' : names[i >> 1]}</text>`).join(''), 'Drei Maßkrüge')}</div>`;
   if (kind === 'circle') return `<div class="eye-stage">${svg(800, 400, `<circle cx="215" cy="200" r="${s.size * 2.4}" fill="${GOLD}" stroke="${INK}" stroke-width="4"/><circle cx="585" cy="200" r="${s.size * 2.4}" fill="rgba(246,185,59,.5)"/>${each((x, i) => `<circle cx="585" cy="200" r="${x * s.size / 100 * 2.4}" fill="none" stroke="${colors[i]}" stroke-width="7"/>`)}`, 'Kreise im Vergleich')}</div>`;
   if (kind === 'share') return `<div class="eye-stage round">${svg(400, 360, `<circle cx="200" cy="180" r="160" fill="#8cc4dd"/>${slice(200, 180, 160, s.slice, GOLD)}<circle cx="200" cy="180" r="160" fill="none" stroke="${INK}" stroke-width="5"/>`, 'Kreis')}</div>`;
   if (kind === 'count') return `<div class="eye-stage">${svg(800, 400, s.dots.map(tomato).join(''), 'Tomaten')}</div>`;

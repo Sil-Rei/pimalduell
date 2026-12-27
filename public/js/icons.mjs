@@ -1,5 +1,5 @@
 /* Filz-Aufnäher: ein kleines Bild je Spiel, für Lobby und Ansage. */
-const R = '#e2503a', G = '#f6b93b', B = '#3a8acb', T = '#1f7a78', C = '#fff6e6', N = '#25304a', P = '#ef9ab0', L = '#7fb35a', S = '#f4c49d';
+const R = '#cd6242', G = '#e3a650', B = '#4e82a9', T = '#3b6a5c', C = '#fff6e6', N = '#33292b', P = '#ef9ab0', L = '#7fb35a', S = '#f4c49d';
 const p = (d, f) => `<path d="${d}" fill="${f}"/>`, c = (x, y, r, f) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`, r = (x, y, w, h, f, q = 2) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${q}" fill="${f}"/>`, l = (d, s, w = 3) => `<path d="${d}" fill="none" stroke="${s}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const ART = {
   estimate: r(5, 23, 9, 17, R, 3) + p('M14 24l7-15c1-3 7-2 7 2l-1 9h11c4 0 5 4 3 6 2 2 1 5-1 6 1 3 0 5-3 5H20c-3 0-6-2-6-4z', S), price: p('M6 22L24 5l17 1 1 17-18 18c-1 1-3 1-4 0L6 26c-1-1-1-3 0-4z', L) + c(34, 14, 3.4, C) + l('M27 20c-5-2-9 2-9 5s4 7 9 5M15 24h8M15 28h7', C, 2.6),

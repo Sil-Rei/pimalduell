@@ -2,7 +2,7 @@
 import { fallbackArt } from './fallback-art.mjs';
 export const $ = id => document.getElementById(id);
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-export const COLORS = ['#e2503a', '#3a8acb'], SIDES = ['Rot', 'Blau'];
+export const COLORS = ['#cd6242', '#4e82a9'], SIDES = ['Rot', 'Blau'];
 export const THEMES = { wissen: 'Allgemeinwissen', de: 'Deutschland', pop: 'Pop-Kultur', stream: 'Streaming', serien: 'Serien', filme: 'Filme', gaming: 'Gaming', sport: 'Sport' };
 const WORDS = ['null', 'eine', 'zwei', 'drei', 'vier', 'fünf'];
 export const inWords = n => WORDS[n] || String(n);

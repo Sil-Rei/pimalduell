@@ -18,7 +18,7 @@ const SHOTS = {
 };
 function build() {
   const canvas = document.createElement('canvas'); canvas.id = 'set'; canvas.setAttribute('aria-hidden', 'true');
-  const renderer = new T.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false }); renderer.setClearColor(0x14213a, 1); renderer.autoClear = true; renderer.info.autoReset = false; body.prepend(canvas); const post = createPost(renderer);
+  const renderer = new T.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false }); renderer.setClearColor(0x1f1a20, 1); renderer.autoClear = true; renderer.info.autoReset = false; body.prepend(canvas); const post = createPost(renderer);
   const scene = new T.Scene(), shadows = new T.Scene(), camera = new T.PerspectiveCamera(30, 1, .3, 90); scene.matrixWorldAutoUpdate = true;
   light.uWool.value = makeWool(min(4, renderer.capabilities.getMaxAnisotropy()));
   const depth = new T.DepthTexture(2048, 2048, 1014); depth.compareFunction = 515; depth.minFilter = depth.magFilter = 1006; const target = new T.WebGLRenderTarget(2048, 2048, { depthTexture: depth, minFilter: 1003, magFilter: 1003, generateMipmaps: false }); light.uShadow.value = depth;

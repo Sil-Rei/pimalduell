@@ -4,7 +4,7 @@ import { bulb, glyph, yarnBall, RED, BLUE, GOLD, CREAM, INK, GREEN, PINK, SKY, W
 import { PIT, CENTER } from './arena.mjs';
 /* Gegenlicht links und rechts je Welt */
 /* Farbe des Bühnenvorhangs je Welt */
-export const DRAPE = { mix: 0xc42a20, map: 0x12627c, time: 0x4a3296, price: 0x1c7a4c, measure: 0xc4581c, sort: 0x146a66, photo: 0x8c1c34, words: 0x24589c, liar: 0x6a2288, buzz: 0xb81c18, color: 0xc43a74, arcade: 0x3424a0 };
+export const DRAPE = { mix: 0xa8301f, map: 0x12627c, time: 0x4a3296, price: 0x1c7a4c, measure: 0xc4581c, sort: 0x146a66, photo: 0x8c1c34, words: 0x24589c, liar: 0x6a2288, buzz: 0x9c2a20, color: 0xc43a74, arcade: 0x3424a0 };
 export const RIMS = { mix: [1.1, .36, .16, .14, .48, 1.15], map: [1.1, .6, .16, .05, .8, .95], time: [1.1, .6, .14, .55, .28, 1.25], price: [1.05, .78, .12, .08, .95, .38], measure: [1.2, .48, .1, .25, .55, 1.0], sort: [1.05, .55, .14, .08, .85, .72], photo: [1.2, .22, .32, .9, .66, .36], words: [1.1, .68, .18, .22, .46, 1.25], liar: [1.05, .13, .7, .26, .85, .3], buzz: [1.5, .14, .08, .08, .36, 1.6], color: [1.2, .28, .6, .16, .8, .9], arcade: [1.2, .1, .95, .08, .85, 1.2] };
 
 // ---------- Böden ----------

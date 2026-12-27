@@ -72,7 +72,7 @@ export function createPlane() {
   const bones = rig(joints), g = k.build(), mesh = new T.Mesh(g, wool({ rig: bones.out })), shade = new T.Mesh(g, caster(bones.out)); mesh.frustumCulled = shade.frustumCulled = false; mesh.visible = shade.visible = false; const P = bones.pose, set = (b, ...v) => v.forEach((x, i) => { P[b * 9 + i] = x; }), CRASH = 3.15;
   // Feuerball aus Wollknäueln und dunkle Filzwolken
   const fk = new Kit(), N = 110, q0 = dice(12); for (let i = 0; i < 7; i++) { const a = i * 2.4, r = i ? .42 : 0, y = i ? (i - 3.5) * .17 : 0; fk.ball(i ? .34 : .5, i ? .31 : .47, i ? .34 : .5, { color: 0xffffff, mat: YARN, st: .32, seg: 10, glow: .62, at: [cos(a) * r, y, sin(a) * r], rot: [q0() * 3, q0() * 3, 0] }); }
-  const boom = new T.InstancedMesh(fk.build(), wool({ shadow: false }), N), M = new T.Object3D(), hue = new T.Color(), ramp = [0xffe070, 0xffa21a, 0xff5410, 0xc81e10, 0x5c2430, 0x3a3440].map(c => new T.Color().setRGB((c >> 16 & 255) / 255, (c >> 8 & 255) / 255, (c & 255) / 255, '')); for (let i = 0; i < N; i++) boom.setColorAt(i, ramp[0]); boom.frustumCulled = false; boom.visible = false; const rnd = Array.from({ length: N * 4 }, q0);
+  const boom = new T.InstancedMesh(fk.build(), wool({ shadow: false, extra: { uEarth: { value: .15 } } }), N), M = new T.Object3D(), hue = new T.Color(), ramp = [0xffe070, 0xffa21a, 0xff5410, 0xc81e10, 0x5c2430, 0x3a3440].map(c => new T.Color().setRGB((c >> 16 & 255) / 255, (c >> 8 & 255) / 255, (c & 255) / 255, '')); for (let i = 0; i < N; i++) boom.setColorAt(i, ramp[0]); boom.frustumCulled = false; boom.visible = false; const rnd = Array.from({ length: N * 4 }, q0);
   return {
     mesh, shade, boom, crash: CRASH, place: [0, 0, 0],
     update(a) {
