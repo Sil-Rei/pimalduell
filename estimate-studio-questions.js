@@ -1,0 +1,48 @@
+'use strict';
+
+// Exact values unless the question explicitly asks for a rounded value.
+const rows = [
+  ['wissen','Wie viele Tage braucht Merkur ungefähr für einen Umlauf um die Sonne?',88,'Tage','Merkur hat das kürzeste Jahr aller Planeten.'],
+  ['wissen','Wie viele Erdentage dauert ein Sonnenumlauf des Mars ungefähr?',687,'Tage','Das sind knapp 1,9 Erdjahre.'],
+  ['wissen','Bei wie viel Grad Celsius siedet reines Wasser bei Normdruck, auf ganze Grad gerundet?',100,'°C','Der Siedepunkt sinkt bei geringerem Luftdruck.'],
+  ['wissen','Wie viele Chromosomen hat eine menschliche Körperzelle mit typischem diploidem Chromosomensatz?',46,'Chromosomen','Das entspricht 23 Paaren.'],
+  ['wissen','Wie viele Wirbel hat der Mensch normalerweise in der Halswirbelsäule?',7,'Wirbel','Die Wirbel heißen C1 bis C7.'],
+  ['wissen','Wie viele Herzen hat ein Oktopus?',3,'Herzen','Zwei versorgen die Kiemen, eines den Körper.'],
+  ['wissen','Wie viele Flächen hat ein regelmäßiges Ikosaeder?',20,'Flächen','Es besteht aus gleichseitigen Dreiecken.'],
+  ['wissen','Wie viele Meter hat eine internationale Seemeile?',1852,'Meter','Die internationale Seemeile ist exakt definiert.'],
+  ['wissen','Wie lang ist der kürzere Schenkel eines A4-Blatts?',210,'mm','A4 misst 210 mal 297 Millimeter.'],
+  ['wissen','Wie viele Tasten hat ein modernes Standardklavier mit vollem Tonumfang?',88,'Tasten','52 weiße und 36 schwarze Tasten.'],
+  ['de','Wie viele Länder waren vor der Wiedervereinigung Teil der westdeutschen Bundesrepublik, West-Berlin ausgenommen?',10,'Länder','Das Saarland war seit 1957 Teil der Bundesrepublik.'],
+  ['de','In welchem Jahr trat das Saarland der Bundesrepublik bei?',1957,'Jahr','Die Währungsumstellung von Franc auf D-Mark folgte 1959.'],
+  ['de','In welchem Jahr wurde die Frankfurter Nationalversammlung in der Paulskirche eröffnet?',1848,'Jahr','Sie tagte ab dem 18. Mai 1848.'],
+  ['de','In welchem Jahr wurde das Grundgesetz verkündet?',1949,'Jahr','Das war am 23. Mai 1949.'],
+  ['de','In welchem Jahr begann der Bau der Berliner Mauer?',1961,'Jahr','In der Nacht zum 13. August wurden Straßen und Bahnverbindungen abgeriegelt.'],
+  ['de','In welchem Jahr kam in Deutschland Euro-Bargeld in Umlauf?',2002,'Jahr','Der Euro existierte bereits ab 1999 als Buchgeld.'],
+  ['sport','Wie viele persönliche Fouls darf ein NBA-Spieler begehen, bevor er in der Regel aus dem Spiel ausscheidet?',6,'Fouls','Mit dem sechsten persönlichen Foul ist der Spieler für diese Partie raus.'],
+  ['sport','Wie lange dauert ein Viertel nach regulären NBA-Regeln?',12,'Minuten','Die normale Spielzeit beträgt vier Viertel.'],
+  ['sport','Wie viele Minuten dauert ein reguläres Drittel im NHL-Eishockey?',20,'Minuten','Drei Drittel ergeben 60 Minuten reguläre Spielzeit.'],
+  ['sport','Wie viele Frames umfasst ein reguläres Spiel im Ten-Pin-Bowling?',10,'Frames','Der letzte Frame erlaubt Zusatzwürfe bei Strike oder Spare.'],
+  ['sport','Wie viele Punkte sind im Ten-Pin-Bowling pro Spiel maximal möglich?',300,'Punkte','Dafür sind zwölf Strikes nötig.'],
+  ['sport','Wie viele Tore erzielte Deutschland im WM-Halbfinale 2014 gegen Brasilien?',7,'Tore','Deutschland gewann 7:1.'],
+  ['gaming','Wie viele verschiedene Formen von Tetrominos gibt es in Tetris, Drehungen ausgenommen?',7,'Formen','I, O, T, S, Z, J und L.'],
+  ['gaming','In welchem Jahr erschien das erste Portal?',2007,'Jahr','Portal gehörte zur Orange Box von Valve.'],
+  ['gaming','In welchem Jahr erschien das erste Doom?',1993,'Jahr','Gemeint ist das Original von id Software.'],
+  ['gaming','In welchem Jahr erschien die erste Wii in Nordamerika?',2006,'Jahr','Japan und Europa folgten noch im selben Jahr.'],
+  ['filme','In welchem Jahr kam der erste Toy Story in die US-Kinos?',1995,'Jahr','Er war Pixars erster Kinolangfilm.'],
+  ['filme','In welchem Jahr erschien Ratatouille?',2007,'Jahr','Der Pixar-Film spielt in Paris.'],
+  ['serien','In welchem Jahr lief die erste Folge der britischen Serie Sherlock mit Benedict Cumberbatch?',2010,'Jahr','Die erste Folge heißt Ein Fall von Pink.'],
+  ['serien','In welchem Jahr begann die ursprüngliche Ausstrahlung von Friends?',1994,'Jahr','Die erste US-Folge wurde im September ausgestrahlt.'],
+  ['stream','Welche vertikale Auflösung hat Full HD bei 1920 Pixeln Bildbreite?',1080,'Pixel','Gemeint ist 1920 mal 1080.'],
+  ['stream','Welche Breite hat das Format 4K UHD bei 2160 Pixeln in der Höhe?',3840,'Pixel','UHD im Fernsehen unterscheidet sich vom DCI-Kinoformat.'],
+  ['stream','In welchem Jahr startete Twitch als eigener Dienst?',2011,'Jahr','Die Plattform ging aus Justin.tv hervor.'],
+  ['pop','Wie viele Musiker waren bei der ersten Veröffentlichung von Abbey Road Mitglieder der Beatles?',4,'Musiker','John Lennon, Paul McCartney, George Harrison und Ringo Starr.'],
+  ['pop','In welchem Jahr erschien das Album Nevermind von Nirvana?',1991,'Jahr','Es war das zweite Studioalbum der Band.'],
+  ['pop','In welchem Jahr wurde das Studioalbum Thriller von Michael Jackson erstmals veröffentlicht?',1982,'Jahr','Es erschien in den USA Ende November.'],
+];
+
+module.exports = rows.map(([theme,prompt,answer,unit,note],i)=>({
+  id:'estimate-studio-'+i,
+  themes:[theme],
+  category:require('./themes').THEMES[theme],
+  prompt,answer,unit,note,
+}));

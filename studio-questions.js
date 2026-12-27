@@ -32,7 +32,7 @@ const dictation=[
 'Die Zuschauer hielten für einen Augenblick den Atem an.',
 'Wer zuletzt lacht, hat den Witz zu spät verstanden.',
 'Der Papierflieger landete mitten im Kartoffelsalat.'
-].map((answer,i)=>({type:'dictation',id:'satz-'+i,answer,themes,prompt:'Schreibe den gehörten Satz auf.',category:'Diktat'}));
+].concat(require('./dictation-extra-questions')).map((answer,i)=>({type:'dictation',id:'satz-'+i,answer,themes,prompt:'Schreibe den gehörten Satz auf.',category:'Diktat'}));
 const arcade=Array.from({length:64},(_,i)=>({type:'arcade',id:'lauf-'+i,seed:i+1,themes,answer:1200,prompt:'Wollflucht · Strecke '+(i+1),category:'Gametime'}));
 const clean=s=>s.normalize('NFC').trim().replace(/\s+/gu,' ');
 function distance(a,b){

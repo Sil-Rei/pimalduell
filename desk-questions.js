@@ -137,7 +137,8 @@ const readBuzzer=(line,id,themes)=>{
   return {id,prompt,answer,themes:themes||forBuzzer({prompt}),accept:[answer,...more.split(';')].map(norm).filter(Boolean)};
 };
 const buzzer = [...buzzerRaw.split('\n').map((line,i)=>readBuzzer(line,'buzz-'+i)),
-  ...Object.entries(require('./buzzer-extra-questions')).flatMap(([theme,text])=>text.split('\n').map((line,i)=>readBuzzer(line,'buzz-'+theme+'-'+i,[theme])))];
+  ...Object.entries(require('./buzzer-extra-questions')).flatMap(([theme,text])=>text.split('\n').map((line,i)=>readBuzzer(line,'buzz-'+theme+'-'+i,[theme]))),
+  ...Object.entries(require('./buzzer-studio-questions')).flatMap(([theme,text])=>text.split('\n').map((line,i)=>readBuzzer(line,'buzz-studio-'+theme+'-'+i,[theme])))];
 const checkBuzzer=(q,text)=>matches(text,q.accept);
 
 // Titel | Auftrag; danach die Einträge, Varianten mit / getrennt.
@@ -168,7 +169,7 @@ function readList({themes,title,prompt,raw},i){
   }
   return {id:'name-'+i,title,prompt,themes:themes||forName({title}),entries};
 }
-const names = [...lists.map(([title,prompt,raw])=>({title,prompt,raw})),...require('./name-extra-questions')].map(readList);
+const names = [...lists.map(([title,prompt,raw])=>({title,prompt,raw})),...require('./name-extra-questions'),...require('./name-studio-questions')].map(readList);
 // Hersteller und Oberbegriffe dürfen dabeistehen oder fehlen: „Nintendo Wii“ zählt als „Wii“, „Gouda Käse“ als „Gouda“.
 const EXTRA=new Set('der die das ein eine nintendo sony microsoft sega atari google apple samsung konsole spielkonsole handy kaese brot salat stadt land insel see fluss gebirge berg baum pflanze blume tier hund hunderasse fisch vogel wurst bier wein getraenk saft likoer schokolade eis suppe sauce sosse nudeln pizza burger gewuerz obst gemuese beere film serie spiel videospiel band rapper rapperin saenger saengerin trainer spieler team verein fc sv vfl vfb tsg borussia auto marke app'.split(' '));
 function variants(text){

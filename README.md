@@ -1,6 +1,6 @@
 # Pi mal Duell
 
-Browserbasierte 1v1-Gameshow zum Selfhosting: 16 Spiele mit 3.736 Fragen und Aufgaben. Keine npm-Abhängigkeiten. Die Spielmechanik läuft vollständig lokal.
+Browserbasierte 1v1-Gameshow zum Selfhosting: 16 Spiele mit 4.455 Fragen und Aufgaben. Keine npm-Abhängigkeiten. Die Spielmechanik läuft vollständig lokal.
 
 ## Studio ansehen
 
@@ -42,21 +42,21 @@ Lokal läuft der Server auf Port 8080, im Compose-Setup auf 18743. Änderbar üb
 | Spiel | So geht es |
 |---|---|
 | Farbgefühl | Acht Märchenfiguren mit 32 Wollfarben. 4,5 Sekunden merken, dann 25 Sekunden nachmischen. Der kleinere Abstand in OKLab gewinnt. |
-| Diktat | 32 deutsche Aufnahmen mit der Windows-Stimme Katja. 45 Sekunden pro Satz. Weniger Zeichenfehler gewinnen. Bei zwei fehlerfreien Eingaben zählt die Zeit. Leerzeichen werden vereinheitlicht. |
+| Diktat | 132 deutsche Aufnahmen mit der Windows-Stimme Katja. 45 Sekunden pro Satz. Weniger Zeichenfehler gewinnen. Bei zwei fehlerfreien Eingaben zählt die Zeit. Leerzeichen werden vereinheitlicht. |
 | Gametime · Wollflucht | 64 Strecken, zwei gewonnene Läufe entscheiden. Nach drei Sekunden Countdown läuft die Strecke 20 Sekunden. A/D oder Pfeile zum Laufen, S oder ↓ zum Ducken, Leertaste oder ↑ zum Springen. Jedes überstandene Hindernis zählt 75 Punkte, jedes Knäuel 25. Der Server wertet die Tasteneingaben aus. |
-| Pi mal Daumen | 530 Schätzfragen. Die Einheit steht direkt am Eingabefeld, mitgetippte Einheiten werden umgerechnet. |
+| Pi mal Daumen | 566 Schätzfragen. Die Einheit steht direkt am Eingabefeld, mitgetippte Einheiten werden umgerechnet. |
 | Was kostet der Spaß? | 64 Preise mit Foto und Beschreibung: Startpreise, Auktionen, Bauwerke, Ablösen. |
 | Zeitreise | 75 historische Bilder auf einem Zeitstrahl von 1820 bis heute einordnen. |
 | Wo liegt das denn? | 705 Ziele in Deutschland, Europa und der Welt per Pin finden: Städte, Flüsse, Gebirge, Landschaften, historische Orte und Ereignisse, Drehorte, Stadien. Bei Flüssen und Gebirgen zählt die nächste Stelle. |
 | Falsch geparkt | 262 Kennzeichen zuordnen: deutsche Städte und Kreise, Österreich, Schweiz, 56 Länder, US-Bundesstaaten, Kanada und Australien. |
 | Flagge zeigen | 195 Flaggen dem richtigen Land zuordnen. |
 | Augenmaß | 69 Proben ohne Wissen: Uhr blind stoppen, Maß zapfen, Winkel öffnen, Kreise angleichen, Tomaten zählen. |
-| Ordnung muss sein | 33 Themen in 707 Zusammenstellungen, fünf Karten, 35 Sekunden. |
-| Nenn mir was | 87 Themen, abwechselnd nennen. Wem in 16 Sekunden nichts einfällt, der verliert. |
-| Große Klappe | 76 Themen. Überbietet euch, wie viele Begriffe ihr schafft, bis einer „Zeig’s mir!“ sagt. Dann muss der andere liefern. |
-| Buzzer-Duell | 376 Fragen. Bei falscher Antwort geht die Frage an das andere Pult. |
+| Ordnung muss sein | 48 Themen in 1.067 Zusammenstellungen, fünf Karten, 35 Sekunden. |
+| Nenn mir was | 105 Themen, abwechselnd nennen. Wem in 16 Sekunden nichts einfällt, der verliert. |
+| Große Klappe | 93 Themen. Überbietet euch, wie viele Begriffe ihr schafft, bis einer „Zeig’s mir!“ sagt. Dann muss der andere liefern. |
+| Buzzer-Duell | 550 Fragen. Bei falscher Antwort geht die Frage an das andere Pult. |
 | Was seh ich da? | 154 Bilder, die langsam erkennbar werden: unscharf, verdeckt, verpixelt oder ganz nah dran. Wer falsch buzzert, ist bei diesem Bild raus. |
-| Wer lügt? | 84 Behauptungen mit je bis zu zehn Namen. Beide sagen verdeckt Stimmt oder Lügt. Alle Namen werden durchgespielt, wer öfter recht hat, gewinnt. |
+| Wer lügt? | 98 Behauptungen mit je bis zu zehn Namen. Beide sagen verdeckt Stimmt oder Lügt. Alle Namen werden durchgespielt, wer öfter recht hat, gewinnt. |
 
 **Best of 5:** Jedes Spiel läuft, bis jemand drei Fragen gewonnen hat oder nicht mehr einzuholen ist. Dafür gibt es den Punkt. Ein Gleichstand zählt für niemanden. Steht es nach fünf Fragen gleich, folgt ein Stechen mit bis zu zwei Fragen, danach gibt es keinen Punkt. „Nenn mir was“, „Große Klappe“ und „Wer lügt?“ gehen über höchstens drei Runden, zwei gewinnen. Bei „Nenn mir was“ hat jeder einen Notizzettel, der nach jeder Runde leer ist.
 
@@ -79,6 +79,16 @@ In der Lobby stellt der Host außerdem Spiele, Länge (Best of 3 bis 9) und Wert
 Der Server lädt die Fotos beim Start eines Duells von Wikimedia Commons vor und legt sie in `cache/` ab (Docker: Volume `pictures`). Übertragen werden nur Bildtitel, keine Namen oder Raumcodes. Es werden nur frei lizenzierte Bilder gezeigt, mit Urheber und Lizenz darunter. Bei der Zeitreise erscheint der Nachweis erst nach der Auflösung, weil er oft das Jahr verrät. `PMD_IMAGES=off` schaltet Abrufe ab, dann gibt es bei Schätz- und Sortierfragen teils gekennzeichnete KI-Symbolbilder.
 
 ## Lizenzen und Quellen
+
+Weitere Referenzen für Buzzer, Schätzfragen, Sortieren und Aufzählspiele:
+
+- [NASA Planetary Fact Sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/) für Planetenmaße und Umlaufzeiten
+- [Pixar-Filmografie](https://www.pixar.com/feature-films/), [Oscars 2020](https://www.oscars.org/oscars/ceremonies/2020) und [Star Trek: Deep Space Nine](https://www.startrek.com/series/deep-space-nine) für Film und Fernsehen
+- [Nintendo-Hardwaregeschichte](https://www.nintendo.com/en-gb/Hardware/Nintendo-History/Nintendo-History-625945.html), [OBS-Filter](https://obsproject.com/kb/Filters-Guide) und [OBS-Übersicht](https://obsproject.com/kb/OBS-studio-overview) für Games und Streaming
+- [Eurovision-Handbuch 2023](https://eurovision.tv/sites/default/files/uploads/2023-04/EUROVISION%202023%20MEDIA%20HANDBOOK_0.pdf) und [Eurovision-Handbuch 2025](https://eurovision.tv/document/165924) für die Austragungsorte
+- [Deutscher Bundestag zur Frankfurter Nationalversammlung](https://www.bundestag.de/parlament/geschichte/parlamentarismus/1848) für deutsche Geschichte
+- [FIFA zu Deutschlands WM-Titeln](https://www.fifa.com/de/tournaments/mens/worldcup/articles/wm-titel-deutschland-ueberblick-ergebnisse-torschuetzen-kader), [UEFA-Siegerliste](https://www.uefa.com/uefachampionsleague/news/0275-1541637ad1db-88aeeefefefd-1000--all-time-honours-board-which-teams-have-won-the-european/), [IOC zu den Winterspielen](https://stillmed.olympics.com/media/Documents/Olympic-Games/Factsheets/The-Olympic-Winter-Games.pdf) und [World Curling](https://worldcurling.org/about/curling/) für Sport
+
 
 - Stimmen: [Thorsten-Voice](https://github.com/thorstenMueller/Thorsten-Voice) und [Kerstin](https://github.com/rhasspy/dataset-voice-kerstin), beide CC0, gerendert mit Piper-Modellen über [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx)
 - 3D: [three.js](https://threejs.org), MIT. Schriften: Anybody und Schibsted Grotesk, SIL OFL 1.1. Lizenztexte liegen neben den Dateien.
