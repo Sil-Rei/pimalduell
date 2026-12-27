@@ -105,20 +105,30 @@ export function scanBaskets(el,s,after,done){
  },reduced()?0:300+count*335);
 }
 
-const spots=['Hinten links','Hinten Mitte','Hinten rechts','Vorne links','Vorne Mitte','Vorne rechts'];
-function stageMarkup(inner,cls=''){
- return `<div class="mini-stage ${cls}"><div class="mini-stage-grid">${inner}</div></div>`;
+const classicStage={
+ id:'classic',
+ name:'Bühnenbrett',
+ spots:['Hinten links','Hinten Mitte','Hinten rechts','Vorne links','Vorne Mitte','Vorne rechts']
+  .map((label,i)=>({x:20+30*(i%3),y:i<3?27:73,label,surface:'plank'})),
+};
+function stageMarkup(layout,inner,cls=''){
+ return `<div class="mini-stage ${cls}" data-layout="${esc(layout.id)}" role="group" aria-label="Bühne · ${esc(layout.name)}">
+  <div class="mini-stage-label" aria-hidden="true">${esc(layout.name)}</div>
+  <div class="mini-stage-floor">${inner}</div>
+ </div>`;
 }
+const spotPosition=({x,y})=>`style="--spot-x:${x}%;--spot-y:${y}%"`;
 
 export function mountProps(el,state,submit,draft){
  const q=state.question, count=q.items.length, index=itemIndex(q.items);
+ const layout=q.layout??classicStage,spots=layout.spots;
  const locked=state.myGuess!==null;
  const places=[...(state.myGuess??state.myDraft?.guess??Array(count).fill(null))];
  const save=()=>draft(places.some(Boolean)?[...places]:null);
  let chosen=null,frame=0,preview=Boolean(q.sample&&!locked);
  el.innerHTML=`
   <div class="game-strip"><h1>Requisiten-Memory</h1><div class="position-count" aria-live="polite"></div></div>
-  ${stageMarkup(spots.map((name,i)=>`<button type="button" class="prop-slot" data-spot="${i}"><span>${name}</span></button>`).join(''))}
+  ${stageMarkup(layout,spots.map((spot,i)=>`<button type="button" class="prop-slot" data-spot="${i}" data-surface="${esc(spot.surface)}" ${spotPosition(spot)}><span>${esc(spot.label)}</span></button>`).join(''))}
   <progress class="observation" max="5000" aria-label="Zeit zum Einprägen"></progress>
   <div class="prop-controls" hidden><div class="prop-tray">
    ${q.items.map(item=>`<button type="button" data-item="${esc(item.id)}" draggable="true" aria-pressed="false">${picture(item)}<span>${esc(item.name)}</span></button>`).join('')}
@@ -132,8 +142,9 @@ export function mountProps(el,state,submit,draft){
   const display=preview?q.sample:places;
   slots.forEach((slot,i)=>{
    const item=index.get(display[i]);
-   slot.innerHTML=`${picture(item)}<span>${spots[i]}</span>`;
-   slot.setAttribute('aria-label',spots[i]+(item?' · '+item.name:' · frei'));
+   const label=spots[i].label;
+   slot.innerHTML=`${picture(item)}<span>${esc(label)}</span>`;
+   slot.setAttribute('aria-label',label+(item?' · '+item.name:' · frei'));
    slot.setAttribute('aria-pressed',String(Boolean(item&&item.id===chosen)));
    slot.disabled=preview||locked;
    slot.draggable=Boolean(item&&!slot.disabled);
@@ -204,16 +215,18 @@ export function mountProps(el,state,submit,draft){
 
 export function propsResult(s){
  const r=s.result,index=itemIndex(r.items);
+ const layout=r.layout??classicStage;
  return `<div class="game-strip"><h1>So stand die Bühne</h1><p class="prop-legend"><i></i> Originalposition</p></div>
  <div class="prop-results">${r.entries.map((entry,i)=>{
-  const cells=spots.map((name,j)=>{
+  const cells=layout.spots.map((spot,j)=>{
+   const name=esc(spot.label);
    const item=index.get(entry.guess?.[j]),original=index.get(r.answer[j]),correct=item?.id===original.id;
    const overlay=correct?'':`<div class="prop-ghost" title="${esc(original.name)} am Originalplatz">${picture(original)}<span>Original</span></div>`;
-   return `<div class="prop-slot ${correct?'correct':''}" title="${name} · ${item?esc(item.name):'frei'}">${picture(item)}${overlay}<span>${correct?'✓ ':''}${name}</span></div>`;
+   return `<div class="prop-slot ${correct?'correct':''}" data-surface="${esc(spot.surface)}" ${spotPosition(spot)} title="${name} · ${item?esc(item.name):'frei'}">${picture(item)}${overlay}<span>${correct?'✓ ':''}${name}</span></div>`;
   }).join('');
-  return `<article class="prop-result side${i} ${entry.won?'best':''}">
+  return `<article class="prop-result side${i} ${entry.won?'won':''}">
    <div class="scan-header"><b>${esc(entry.name)}${i===s.me?' (du)':''}</b><strong>${entry.hits===null?'Kein Aufbau':`${entry.hits} von 6 richtig`}</strong></div>
-   ${stageMarkup(cells,'comparison-stage')}
+   ${stageMarkup(layout,cells,'comparison-stage')}
   </article>`;
  }).join('')}</div>`;
 }

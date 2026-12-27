@@ -179,7 +179,7 @@ function reveal(room) {
   });
   const set = settle(room, entries);
   room.result = { type, id:String(q.id), set, question:q.prompt, answer:q.answer, unit:q.unit, note:q.note, category:q.category, voice:voiceOf(q),
-    ...(type==='checkout'||type==='props'?{items:q.items,budget:q.budget}:type==='color'?{figure:q.figure}:isMap?{region:q.region,place:q.place,topic:q.topic,shape:q.shape,...(q.svg?{photoId:String(q.id)}:{})}:type==='eye'?{setup:eye.setup(q),span:q.span}:isSort?{items:q.items,low:q.low,high:q.high,pairs:sorting.PAIRS}:{photoId:photoOf(q),imageTitle:q.imageTitle,desc:q.desc,...(isTime?{range:timeline.RANGE}:{})}), entries };
+    ...(type==='checkout'?{items:q.items,budget:q.budget}:type==='props'?{items:q.items,layout:q.layout}:type==='color'?{figure:q.figure}:isMap?{region:q.region,place:q.place,topic:q.topic,shape:q.shape,...(q.svg?{photoId:String(q.id)}:{})}:type==='eye'?{setup:eye.setup(q),span:q.span}:isSort?{items:q.items,low:q.low,high:q.high,pairs:sorting.PAIRS}:{photoId:photoOf(q),imageTitle:q.imageTitle,desc:q.desc,...(isTime?{range:timeline.RANGE}:{})}), entries };
   room.history.push(room.result); setPhase(room, 'reveal', REVEAL_MS + (entries.some(e => e.wild) ? 7_000 : 0));
 }
 // Ein Bilderrätsel läuft erst los, wenn der Server das Bild wirklich hat. Fehlt es, kommt das nächste.
@@ -220,7 +220,7 @@ function publicQuestion(room, q) {
   if(type==='props'){
     const until=room.opened+propGames.previewMs;
     const sample=(room.veto?.since??Date.now())<until?q.answer:null;
-    return {...base,items:q.items,until,sample};
+    return {...base,items:q.items,layout:q.layout,until,sample};
   }
   if(type==='dictation')return {...base,clip:q.id};
   if(type==='arcade')return {...base,seed:q.seed};
