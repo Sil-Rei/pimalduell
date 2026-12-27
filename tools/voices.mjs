@@ -1,5 +1,5 @@
 /* Aufnahmen für Joachim Jürgen und das Publikum verwalten.
-   node tools/voices.mjs                 zeigt, welche Zeilen aus public/js/lines.mjs fehlen oder veraltet sind
+   node tools/voices.mjs                 zeigt, welche Zeilen aus public/js/lines.mjs und ears-questions.js fehlen oder veraltet sind
    node tools/voices.mjs pack <ordner>   nimmt <schlüssel>.mp3 aus dem Ordner in voice/ auf
    Aufgenommen wird mit ElevenLabs, Modell eleven_v4, der Text samt Regieanweisung in eckigen Klammern.
    Liegt im Ordner eine gain.json ({"h-intro-0": 2}), wird jede Aufnahme um so viele Stufen zu 1,5 dB angehoben, ohne neu zu kodieren. */
@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { HOST, CROWD, hostKey, crowdKey } from '../public/js/lines.mjs';
+import ears from '../ears-questions.js';
 
 export const VOICES = {
   host: ['Jay', 'obyuvMAc6jLqllEAMDlv'],
@@ -14,9 +15,12 @@ export const VOICES = {
   klara: ['Beschwerde', 'vPFocGjG5CEBbSByU2UY'], inge: ['Tante', 'SAOUP5N5SWWofScPAMW1'], wien: ['Wiener Dandy', 'EHTxz8eIknhFQeMgNsM6'],
   rufus: ['Theke', '6H3bSMYtaOIq4PGDaXum'], grischa: ['trocken', 'LHRqPC87uHa77HDPRfkd'], fiona: ['frech', 'YSsw6Xh8H4vnTOiBI2n5'],
   opa: ['Opa', 'U2swAVvmpE98PJAkPUMP'], prof: ['zerstreut', 'BjsDKUXtLmAu98RSzqH0'], vincent: ['Charmeur', '1FLOQ8zPnEEsXsdrq4Hc'],
+  // Geräusche für Ohren auf: 5 Sekunden, Prompt-Einfluss 0,5
+  sound: ['Geräusch', 'eleven_text_to_sound_v3'],
 };
 const each = (table, keyOf, pick) => Object.entries(table).flatMap(([group, list]) => list.map((entry, i) => ({ key: keyOf(group, i), ...pick(entry) })));
-export const lines = [...each(HOST, hostKey, text => ({ who: 'host', text })), ...each(CROWD, crowdKey, ([who, text]) => ({ who, text }))];
+export const lines = [...each(HOST, hostKey, text => ({ who: 'host', text })), ...each(CROWD, crowdKey, ([who, text]) => ({ who, text })),
+  ...ears.noises.map(q => ({ key: q.keys[0], who: 'sound', text: q.sound })), ...ears.reversed.map(q => ({ key: q.keys[0], who: q.who, text: q.line }))];
 // Der Fingerabdruck steht im Index. Ändert jemand Text oder Stimme, fällt die alte Aufnahme auf.
 export const print = line => createHash('sha1').update(VOICES[line.who][1] + '|' + line.text).digest('hex').slice(0, 8);
 
@@ -51,7 +55,7 @@ function status(index) {
 function pack(index, from) {
   const gains = path.join(from, 'gain.json'), gain = fs.existsSync(gains) ? JSON.parse(fs.readFileSync(gains, 'utf8')) : {};
   const wanted = new Map(lines.map(l => [l.key, l])), fresh = lines.filter(l => fs.existsSync(path.join(from, l.key + '.mp3')));
-  for (const key of Object.keys(index)) if (/^[hc]-/.test(key) && !wanted.has(key)) delete index[key];
+  for (const key of Object.keys(index)) if (/^[hcgr]-/.test(key) && !wanted.has(key)) delete index[key];
   let n = 1 + Math.max(-1, ...fs.readdirSync(dir).map(f => Number(/^pack-(\d+)\.bin$/.exec(f)?.[1] ?? -1))), parts = [], size = 0;
   const flush = () => { if (size) fs.writeFileSync(packFile(n++), Buffer.concat(parts)); parts = []; size = 0; };
   for (const l of fresh) {

@@ -1,18 +1,21 @@
 'use strict';
-/* Zustand und Regeln der fünf Pult-Spiele. Der Server entscheidet alles,
+/* Zustand und Regeln der Pult-Spiele. Die vier mit eigenem Spielbrett stehen in party-games.js. Der Server entscheidet alles,
    die Browser zeigen nur an. Zeiten in Millisekunden. */
 const crypto=require('node:crypto');
+const {mixed,set,finish}=require('./desk-core'),{GAMES:PARTY}=require('./party-games');
 const {checkBuzzer,findEntry}=require('./desk-questions');
 const pictures=require('./picture-questions');
 const T={read:20_000,answer:10_000,show:4_500,name:16_000,choose:12_000,load:15_000,lead:1_800,reveal:26_000,hold:7_000,picture:5_500,claim:4_500,vote:9_000,rush:6_500,truth:3_600,open:20_000,bid:14_000,proof:n=>Math.min(90_000,8_000+4_500*n)};
 // Wer zuerst drei Fragen hat, gewinnt. Wer nicht mehr einzuholen ist, auch. Steht es nach fünf gleich, kommt ein Stechen mit bis zu zwei Fragen.
 const NEED=3,MAX=5,EXTRA=2,MAX_NAMES=40,SPARE=3,MAX_CARDS=10,EFFECTS=['blur','tiles','zoom','pixel'];
-const mixed=list=>{const a=[...list];for(let i=a.length-1;i>0;i--){const j=crypto.randomInt(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;};
 /* Baut aus gezogenen Fragen die fertigen Spielrunden. */
 const buzzerDuel=items=>({id:'buzzer-'+items[0].id,type:'buzzer',category:'Buzzer-Duell',items});
 const nameRound=item=>({id:item.id,type:'name',category:'Nenn mir was',items:[item]});
 const pictureDuel=items=>({id:'picture-'+items[0].id,type:'picture',category:'Was seh ich da?',items,effects:mixed(EFFECTS)});
 const bidRound=item=>({id:'bid-'+item.id,type:'bid',category:'Große Klappe',items:[item]});
+// Mehrere Fragen am Stück: Alles oder nichts, Fake-Lexikon und Ohren auf.
+const partyDuel=(type,items)=>({id:type+'-'+items[0].id,type,category:items[0].category,items});
+const curlingRound=item=>({id:item.id,type:'curling',category:'Klorollen-Curling',items:[item]});
 const liarRound=topic=>({id:topic.id,type:'liar',category:'Wer lügt?',topic,cards:dealCards(topic)});
 /* Zehn Namen, etwa halb wahr, halb gelogen. Leichte kommen zuerst, und nie mehr als dreimal dasselbe hintereinander. */
 function dealCards(topic){
@@ -23,6 +26,7 @@ function dealCards(topic){
   return cards;
 }
 function begin(q,turn,now){
+  if(PARTY[q.type])return PARTY[q.type].begin(q,turn,now);
   const first=turn%2;
   if(q.type==='picture')return {kind:'picture',step:0,index:0,round:0,stage:'load',since:now,deadline:now+T.load,by:null,wins:[0,0],out:[false,false],shown:0,wrong:null,last:null};
   if(q.type==='liar')return {kind:'liar',step:0,index:0,stage:'claim',since:now,deadline:now+T.claim,picks:[null,null],hits:[0,0],trail:[]};
@@ -32,8 +36,6 @@ function begin(q,turn,now){
   const listRound={kind:q.type,step:0,turn:first,choice:null,said:[],taken:new Set(),stage,since:now,deadline:now+duration,reject:null};
   return bidding?{...listRound,high:0,holder:null,passed:0,bids:[]}:listRound;
 }
-// Jede Änderung zählt step hoch, damit verspätete Klicks ins Leere laufen.
-function set(d,stage,ms,now){d.stage=stage;d.since=now;d.deadline=now+ms;d.step++;}
 const listFor=(d,q)=>q.items[0].choices?.[d.choice]??q.items[0];
 function chooseTopic(d,choice,now){
   d.choice=choice;
@@ -41,7 +43,6 @@ function chooseTopic(d,choice,now){
   else set(d,'play',T.name,now);
 }
 const decided=(wins,played)=>{const lead=Math.abs(wins[0]-wins[1]);return lead>0&&(Math.max(...wins)>=NEED||lead>MAX-played)||played>=MAX&&!wins[0]&&!wins[1]||played>=MAX+EXTRA;};
-function finish(d,winner,reason){d.done={winner,reason};d.step++;}
 function settleBuzzer(d,q,right,text,now){
   const by=d.by,item=q.items[d.index];
   const point=by===null?null:right?by:1-by;
@@ -109,6 +110,7 @@ function playBid(d,q,who,b,text,now,fail){
 }
 /* Nach einem erfolgreichen Einspruch: letzte Frage zurücknehmen und an derselben Stelle eine neue stellen. */
 function redo(d,q,item,now){
+  if(PARTY[d.kind])return PARTY[d.kind].redo(d,q,item,now);
   if(d.stage==='show'){const {point}=d.last;if(point!==null)d.wins[point]--;if(d.kind==='picture')d.round--;}
   q.items[d.index]=item;d.done=null;d.by=null;d.last=d.wrong=null;
   if(d.kind==='picture'){d.shown=0;d.out=[false,false];d.loading=null;return set(d,'load',T.load,now);}
@@ -118,6 +120,7 @@ function redo(d,q,item,now){
 function pause(d,ms){d.since+=ms;d.deadline+=ms;d.step++;}
 function tick(d,q,now){
   if(d.done||now<d.deadline)return false;
+  if(PARTY[d.kind]){PARTY[d.kind].tick(d,q,now);return true;}
   if(d.stage==='choose'){chooseTopic(d,crypto.randomInt(q.items[0].choices.length),now);return true;}
   if(d.kind==='liar'){tickLiar(d,q,now);return true;}
   if(d.kind==='bid'){tickBid(d,now);return true;}
@@ -134,6 +137,7 @@ function tick(d,q,now){
 }
 function play(d,q,who,b,now,fail){
   if(d.done)fail('Diese Runde ist vorbei.',409);
+  if(PARTY[d.kind])return PARTY[d.kind].play(d,q,who,b,now,fail);
   if(d.stage==='choose'){
     if(b.move!=='choose')fail('Zuerst muss ein Thema gewählt werden.',409);
     if(who!==d.turn)fail('Du bist gerade nicht dran.',409);
@@ -181,6 +185,7 @@ function play(d,q,who,b,now,fail){
 }
 function view(d,q,me){
   const base={kind:d.kind,step:d.step,stage:d.stage,since:d.since,deadline:d.deadline};
+  if(PARTY[d.kind])return {...base,...PARTY[d.kind].view(d,q,me)};
   if(d.kind==='buzzer'){const item=q.items[d.index];return {...base,prompt:item.prompt,voice:item.id,index:d.index,count:MAX,by:d.by,wins:[...d.wins],need:NEED,last:d.stage==='show'?d.last:null};}
   if(d.kind==='liar'){const c=q.cards[d.index],on=d.stage!=='claim';return {...base,hits:[...d.hits],claim:q.topic.claim,voice:q.topic.id,number:d.index+1,count:q.cards.length,name:on?c.name:null,nameVoice:on?c.voice:null,answered:d.picks.map(p=>p!==null),pick:d.picks[me]??null,trail:d.trail};}
   if(d.kind==='picture'){const p=q.items[d.index],nth=d.stage==='show'?d.round-1:Math.min(d.round,MAX+EXTRA-1);return {...base,photoId:p.id,hint:p.hint,topic:p.kind,effect:q.effects[nth%q.effects.length],seed:parseInt(crypto.createHash('sha256').update(p.id+nth).digest('hex').slice(0,7),16),number:nth+1,count:MAX,shown:d.shown,reveal:T.reveal,by:d.by,out:[...d.out],wins:[...d.wins],need:NEED,wrong:d.wrong,last:d.stage==='show'?d.last:null};}
@@ -191,6 +196,7 @@ function view(d,q,me){
 }
 function result(d,q){
   const {winner,reason}=d.done;
+  if(PARTY[d.kind])return {...PARTY[d.kind].result(d,q),reason,winner};
   if(d.kind==='buzzer')return {title:'Buzzer-Duell',question:'Buzzer-Duell',detail:'Endstand '+d.wins[0]+' zu '+d.wins[1],tallies:d.wins.map(w=>w+(w===1?' Frage':' Fragen')),reason,winner};
   if(d.kind==='liar')return {title:'Wer lügt?',question:q.topic.claim,detail:'Endstand '+d.hits[0]+' zu '+d.hits[1],trail:d.trail,tallies:d.hits.map(h=>h+' von '+d.trail.length+' richtig'),reason,winner};
   if(d.kind==='picture')return {title:'Was seh ich da?',question:'Was seh ich da?',detail:'Endstand '+d.wins[0]+' zu '+d.wins[1],tallies:d.wins.map(w=>w+(w===1?' Bild':' Bilder')+' erkannt'),reason,winner};
@@ -199,4 +205,4 @@ function result(d,q){
   const rest=list.entries.filter((_,i)=>!d.taken.has(i)).map(e=>e.label);
   return {title:list.title,question:list.prompt,detail:d.said.length+' von '+list.entries.length+' genannt',missing:rest.slice(0,14),more:Math.max(0,rest.length-14),tallies:[0,1].map(i=>d.said.filter(s=>s.by===i).length+' genannt'),reason,winner};
 }
-module.exports={bidRound,redo,pause,buzzerDuel,nameRound,pictureDuel,liarRound,SPARE,ready,nextPicture,begin,tick,play,view,result,T};
+module.exports={partyDuel,curlingRound,bidRound,redo,pause,buzzerDuel,nameRound,pictureDuel,liarRound,SPARE,ready,nextPicture,begin,tick,play,view,result,T};

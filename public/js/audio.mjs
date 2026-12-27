@@ -70,6 +70,41 @@ export async function play(name, options = {}) {
   const b = await buffer(name); if (!b) return null;
   return source(b, CROWD_SOUNDS.has(name) ? bus.people : bus.sfx, { gain: .8, ...options });
 }
+// ---------- Ohren auf ----------
+const backwards = new WeakMap();
+function turned(b) {
+  if (!backwards.has(b)) { const r = ctx.createBuffer(b.numberOfChannels, b.length, b.sampleRate); for (let c = 0; c < b.numberOfChannels; c++) r.copyToChannel(b.getChannelData(c).slice().reverse(), c); backwards.set(b, r); }
+  return backwards.get(b);
+}
+/* Spielt eine Aufnahme oder mehrere zugleich, auf Wunsch rückwärts. null heißt: Der Browser lässt noch keinen Ton zu oder die Aufnahme fehlt. */
+export async function playClips(keys, { reverse = false, bus: target = 'sfx', gain = 1.1 } = {}) {
+  if (!available()) return null; const list = await Promise.all(keys.map(clip)); if (ctx.state !== 'running' || list.some(b => !b)) return null;
+  const all = list.map((b, i) => source(reverse ? turned(b) : b, bus[target], { gain: gain / Math.sqrt(list.length), pan: list.length > 1 ? [-.8, .8, 0][i % 3] : 0, at: .03 }));
+  return { ms: Math.max(...list.map(b => b.duration)) * 1000, stop: () => all.forEach(h => fadeOut(h, .06)) };
+}
+// ---------- Schlagwerk für Taktgefühl ----------
+// Jeder Klang wird einmal ausgerechnet, dann sitzt er auf die Millisekunde.
+const TWO_PI = Math.PI * 2, fade = (t, v) => Math.exp(-t * v), hiss = () => Math.random() * 2 - 1;
+const KIT = {
+  knock: [.16, t => Math.sin(TWO_PI * (190 * t + 5 * (1 - fade(t, 60)))) * fade(t, 34) + hiss() * fade(t, 260) * .5],
+  wood: [.12, t => (Math.sin(TWO_PI * 930 * t) + .5 * Math.sin(TWO_PI * 1480 * t)) * fade(t, 62) * .8 + hiss() * fade(t, 500) * .3],
+  clap: [.2, t => hiss() * (.8 * fade(t, 190) + .8 * (t > .011 ? fade(t - .011, 190) : 0) + (t > .024 ? fade(t - .024, 32) : 0)) * .62],
+  stomp: [.32, t => Math.sin(TWO_PI * (52 * t + 1.6 * (1 - fade(t, 30)))) * fade(t, 13) * 1.15 + hiss() * fade(t, 90) * .28],
+  drum: [.36, t => Math.sin(TWO_PI * (88 * t + 2.4 * (1 - fade(t, 26)))) * fade(t, 11) + hiss() * fade(t, 70) * .22],
+  pan: [.5, t => [523, 811, 1337, 2093, 2711].reduce((a, f, i) => a + Math.sin(TWO_PI * f * t) * fade(t, 9 + i * 5) / (1 + i * .5), 0) * .42 + hiss() * fade(t, 400) * .3],
+  tick: [.07, t => Math.sin(TWO_PI * 1250 * t) * fade(t, 70) * .6],
+  tock: [.07, t => Math.sin(TWO_PI * 1750 * t) * fade(t, 60) * .75],
+}, kit = new Map();
+function drumOf(kind) {
+  if (!kit.has(kind)) { const [seconds, f] = KIT[kind], b = ctx.createBuffer(1, Math.ceil(seconds * ctx.sampleRate), ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) { const t = i / ctx.sampleRate; d[i] = Math.max(-1, Math.min(1, f(t) * Math.min(1, t * 1500) * Math.min(1, (seconds - t) * 90))); } kit.set(kind, b); }
+  return kit.get(kind);
+}
+export const canPlay = () => ctx?.state === 'running';
+/* Ein Schlag in inMs Millisekunden. Gibt eine Funktion zum Absagen zurück. */
+export function drum(kind, inMs = 0, { gain = .9, pan = 0 } = {}) {
+  if (!canPlay() || inMs < -40) return () => {}; const h = source(drumOf(kind), bus.sfx, { gain, pan, at: Math.max(0, inMs / 1000) });
+  return () => { try { h.src.stop(); } catch {} };
+}
 // Kurze Klicks beim Ziehen und Überfahren, gebremst auf ein erträgliches Tempo.
 let lastDetent = 0;
 export function detent(rate = 1, name = 'detent', gain = .5) { const now = performance.now(); if (now - lastDetent < 26) return; lastDetent = now; play(name, { rate, gain }); }

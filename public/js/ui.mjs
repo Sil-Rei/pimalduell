@@ -26,6 +26,11 @@ export const GAMES = {
   bid: { name: 'Große Klappe', short: 'Überbieten', rule: 'Bei zwei Themen wählt, wer das Bieten eröffnet. Überbietet euch, bis einer „Zeig’s mir!“ sagt. Dann muss der andere liefern.' },
   buzzer: { name: 'Buzzer-Duell', short: 'Buzzern', rule: 'Buzzern und antworten. Falsche Antwort: Die Frage geht an das andere Pult.' },
   picture: { name: 'Was seh ich da?', short: 'Bild erraten', rule: 'Das Bild wird langsam sichtbar. Erkannt? Buzzern! Wer falsch liegt, ist bei diesem Bild raus.' },
+  allin: { name: 'Alles oder nichts', short: 'Zocken', rule: 'Jeder startet mit 100 Wollknäueln. Ihr seht nur das Thema, dann wird gesetzt. Richtig heißt Einsatz dazu, falsch heißt Einsatz weg. Nach sechs Fragen gewinnt der größere Haufen.' },
+  lexikon: { name: 'Fake-Lexikon', short: 'Lügen und erkennen', rule: 'Ein absurdes, aber echtes Wort. Jeder erfindet eine Erklärung dazu. Einen Punkt gibt es für die echte Erklärung und einen, wenn das andere Pult auf deine reinfällt. Drei Punkte gewinnen.' },
+  ears: { name: 'Ohren auf!', short: 'Hören und erkennen', rule: 'Geräusche, rückwärts gesprochene Sätze und Atzen, die durcheinander reden. Erkannt? Buzzern und eine von vier Antworten wählen. Falsch heißt: Das andere Pult darf.' },
+  rhythm: { name: 'Taktgefühl', short: 'Nachklopfen', rule: 'Hör dir den Rhythmus an und klopf ihn nach dem Einzählen nach. Leertaste oder tippen. Wer sauberer klopft, gewinnt. Es wird immer fieser.' },
+  curling: { name: 'Klorollen-Curling', short: 'Schieben', rule: 'Jeder schiebt abwechselnd drei Klorollen Richtung Schüssel. Gegnerische Rollen wegkicken ist ausdrücklich erwünscht. Wer am Ende am nächsten liegt, gewinnt.' },
   liar: { name: 'Wer lügt?', short: 'Wahrheit oder Lüge', rule: 'Eine Behauptung, viele Namen. Zehn Mal stimmt oder gelogen. Wer öfter richtig liegt, gewinnt.' },
 };
 export const tape = () => '<div class="tape" id="tape" aria-hidden="true"><i id="tapeFill"></i><b id="tapeNo"></b></div>';

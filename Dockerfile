@@ -1,7 +1,7 @@
 FROM node:22-alpine
 WORKDIR /app
 RUN mkdir -p /app/cache && chown node:node /app/cache
-COPY --chown=node:node server.js deck.js themes.js photos.js desk-games.js signs.js *-questions.js questions.js geo-shapes.json sign-art.json sign-art.LICENSE.txt ./
+COPY --chown=node:node server.js deck.js themes.js photos.js desk-games.js desk-core.js party-games.js signs.js *-questions.js questions.js geo-shapes.json sign-art.json sign-art.LICENSE.txt ./
 COPY --chown=node:node eigene-bilder ./eigene-bilder
 COPY --chown=node:node voice ./voice
 COPY --chown=node:node public ./public

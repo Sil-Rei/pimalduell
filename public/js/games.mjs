@@ -1,4 +1,4 @@
-/* Alle Spielrunden: Eingabe, Auflösung und die vier Pult-Spiele. */
+/* Alle Spielrunden: Eingabe, Auflösung und die Pult-Spiele. */
 import { $, esc, COLORS, pips, tape, photoFrame, fillPhoto, photoData } from './ui.mjs';
 import { fmt, km, parseGuess, unitInfo, alsoAs, rateOf, inEuro } from './units.mjs';
 import { mountMap } from './map.mjs';
@@ -11,12 +11,15 @@ export const syncStudio=s=>live?.syncStudio?.(s);
 import { mountEye, solved } from './eye.mjs';
 import * as audio from './audio.mjs';
 import { splatter } from './splat.mjs';
+import { allinView, lexikonView, earsView, curlingView, rhythmGuess, rhythmReveal, patchDesk, curveOf, drawResult } from './party.mjs';
+export { patchDesk };
 let live = null, timers = [], puzzle = null, puzzleLoop = 0;
-const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+export const sounding = handle => { live = handle; };
+export const later = (fn, ms) => timers.push(setTimeout(fn, ms));
 export function clear() { cancelAnimationFrame(puzzleLoop); live?.destroy?.(); live = null; timers.forEach(clearTimeout); timers = []; }
-const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const listHeading = d => '<h1>' + esc(d.prompt) + '</h1>';
-const card = (type, body, extra = '') => `<section class="card game-${type} ${extra}">${tape()}${body}</section>`;
+export const card = (type, body, extra = '') => `<section class="card game-${type} ${extra}">${tape()}${body}</section>`;
 const waiting = s => `<p class="waiting">Eingeloggt. ${esc(s.players[1 - s.me]?.name)} ist noch dran.</p>`;
 const mineColor = s => COLORS[s.me];
 
@@ -66,7 +69,7 @@ function scaleTape(r, s) {
   return `<div class="scale" aria-hidden="true">${list.map(x => mark(x.v, 'tip t' + x.i, s.players[x.i].name, COLORS[x.i])).join('')}${mark(r.answer, 'true', num(r.answer, r.unit), '#33292b')}</div>${wide ? '<p class="scale-note">Die Skala ist gestaucht, sonst passt ein Tipp nicht aufs Band.</p>' : ''}`;
 }
 const outcome = (s, e, i, main, sub) => `<div class="tip-card side${i} ${e.won ? 'won' : ''} ${e.wild ? 'wild' : ''}"><span class="who">${esc(e.name)}${i === s.me ? ' (du)' : ''}</span><strong>${main}</strong><span class="off">${sub}</span>${e.won ? '<span class="plus" aria-label="Frage gewonnen">✓</span>' : e.tie ? '<span class="plus tie" aria-label="Gleichstand">=</span>' : ''}</div>`;
-const tips = (s, main, sub) => `<div class="tips">${s.result.entries.map((e, i) => outcome(s, e, i, main(e, i), sub(e, i))).join('')}</div>`;
+export const tips = (s, main, sub) => `<div class="tips">${s.result.entries.map((e, i) => outcome(s, e, i, main(e, i), sub(e, i))).join('')}</div>`;
 /* Zwischenstand des Spiels, nach der letzten Frage der Spielgewinn. */
 export function standing(s) {
   const r = s.result, t = r.set, [a, b] = t.wins, name = i => esc(s.players[i].name), hi = Math.max(a, b), lo = Math.min(a, b), score = `${hi} zu ${lo}`, p = t.points === 1 ? 'einen Punkt' : t.points + ' Punkte', even = r.entries.every(e => e.tie);
@@ -77,8 +80,8 @@ export function standing(s) {
   if (a === b) return { text: no + (last ? `Es steht ${a} zu ${b}. Jetzt kommt das Stechen.` : a ? `Es steht ${a} zu ${b}.${t.part + 1 === t.max ? ' Alles hängt an der nächsten Frage.' : ''}` : even ? '' : 'Noch steht es null zu null.') };
   const w = a > b ? 0 : 1, left = t.max - t.part, close = t.need - hi === 1 || hi - lo + 1 > left - 1; return { side: w, text: no + `<b>${name(w)} führt ${score}.</b>${close ? ' Noch eine gewonnene Frage bis zum Punkt.' : ''}` };
 }
-const nextRow = s => { const t = s.result.set, st = standing(s); return `<div class="set-line late ${t.over ? 'over' : ''} ${st.side === undefined ? '' : 'side' + st.side}"><div class="side0">${pips(t.wins[0], t.need)}</div><p>${st.text}</p><div class="side1">${pips(t.wins[1], t.need)}</div></div><div class="next-row"><button type="button" class="object" data-veto="ask">Stimmt was nicht? Einspruch</button><span id="auto"></span><button class="go" id="next">${{ question: 'Nächste Frage', game: 'Nächstes Spiel', playoff: 'Zum Stechen', end: 'Zum Ergebnis' }[t.next]}</button></div>`; };
-function wireNext(s, act) { $('next').onclick = () => act('next', { round: s.round, phase: 'reveal' }); }
+export const nextRow = s => { const t = s.result.set, st = standing(s); return `<div class="set-line late ${t.over ? 'over' : ''} ${st.side === undefined ? '' : 'side' + st.side}"><div class="side0">${pips(t.wins[0], t.need)}</div><p>${st.text}</p><div class="side1">${pips(t.wins[1], t.need)}</div></div><div class="next-row"><button type="button" class="object" data-veto="ask">Stimmt was nicht? Einspruch</button><span id="auto"></span><button class="go" id="next">${{ question: 'Nächste Frage', game: 'Nächstes Spiel', playoff: 'Zum Stechen', end: 'Zum Ergebnis' }[t.next]}</button></div>`; };
+export function wireNext(s, act) { $('next').onclick = () => act('next', { round: s.round, phase: 'reveal' }); }
 function numberReveal(s, act, done) {
   const r = s.result, sub = e => e.error === null ? 'Kein Tipp' : e.error === 0 ? 'Exakt getroffen!' : `${fmt(Number(e.error.toPrecision(6)))} ${r.unit === 'Jahr' ? e.error === 1 ? 'Jahr' : 'Jahre' : esc(r.unit)} daneben`;
   $('app').innerHTML = card(r.type, `<div class="ask ${r.photoId ? '' : 'solo'}">${r.photoId ? photoFrame(r.photoId, 'small') : ''}<div class="ask-text"><p class="asked">${esc(r.question)}</p><p class="big-answer"><output id="roll">0</output> <span>${esc(unitOf(r.unit))}</span></p>${inEuro(r.answer, r.unit) ? `<p class="in-euro late">Nach heutigem Kurs rund <b>${esc(inEuro(r.answer, r.unit))}</b></p>` : ''}<p class="note late">${esc(r.note)}</p></div></div><div class="late">${tips(s, e => e.guess === null ? '–' : num(e.guess, r.unit) + (unitOf(r.unit) ? ` <small>${esc(unitInfo(r.unit).short)}</small>` : ''), sub)}${scaleTape(r, s)}</div>${nextRow(s)}`, 'rolling');
@@ -173,8 +176,8 @@ function sortReveal(s, act, done) {
 }
 
 // ---------- Pult-Spiele ----------
-const slots = (n, need, side) => `<span class="slots side${side}" aria-label="${n} von ${need}">${Array.from({ length: need }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
-const duelHead = (s, a, b) => `<div class="duel-head"><div class="side0"><i class="face"></i><span>${esc(s.players[0].name)}</span>${a}</div><div class="side1">${b}<span>${esc(s.players[1].name)}</span><i class="face"></i></div></div>`;
+export const slots = (n, need, side) => `<span class="slots side${side}" aria-label="${n} von ${need}">${Array.from({ length: need }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
+export const duelHead = (s, a, b) => `<div class="duel-head"><div class="side0"><i class="face"></i><span>${esc(s.players[0].name)}</span>${a}</div><div class="side1">${b}<span>${esc(s.players[1].name)}</span><i class="face"></i></div></div>`;
 function buzzerView(s, act) {
   const d = s.desk, mine = d.by === s.me, other = s.players[1 - s.me].name;
   let low = ''; if (d.stage === 'read') low = `<button class="buzzer side${s.me}" id="buzz"><b>Buzzern</b><small>oder Leertaste</small></button>`;
@@ -284,10 +287,11 @@ function bidView(s, act) {
   if ($('reply')) { $('field').focus({ preventScroll: true }); $('reply').onsubmit = e => { e.preventDefault(); if ($('field').value.trim()) act('play', { move: 'say', text: $('field').value, round: s.round }); }; }
 }
 let bidSeen = '';
-export function renderDesk(s, act, fresh) { if (s.desk.stage === 'choose') return topicChoiceView(s, act); if (s.desk.kind === 'name') return nameView(s, act, fresh); if (s.desk.kind === 'bid') return bidView(s, act); clear(); return ({ picture: pictureView, liar: liarView }[s.desk.kind] || buzzerView)(s, act); }
+export function renderDesk(s, act, fresh) { if (s.desk.stage === 'choose') return topicChoiceView(s, act); if (s.desk.kind === 'name') return nameView(s, act, fresh); if (s.desk.kind === 'bid') return bidView(s, act); clear(); return ({ picture: pictureView, liar: liarView, allin: allinView, lexikon: lexikonView, ears: earsView, curling: curlingView }[s.desk.kind] || buzzerView)(s, act); }
 function deskReveal(s, act, done) {
-  const r = s.result, why = { timeout: r.winner === null ? '' : `${esc(s.players[1 - r.winner].name)} ist nichts mehr eingefallen.`, complete: 'Ihr habt alles gefunden.', score: '', missing: 'Die Bilder waren gerade nicht erreichbar.', none: 'Kein einziges Bild erkannt.', count: '', even: 'Alle zehn Namen durch, und ihr habt gleich oft recht gehabt.', proved: r.bidder == null ? '' : `${esc(s.players[r.bidder].name)} hat wirklich geliefert.`, bluff: r.bidder == null ? '' : `${esc(s.players[r.bidder].name)} hat den Mund zu voll genommen.`, silent: 'Keiner hat sich getraut.' }[r.reason] || '', one = !r.set.single, win = r.reason === 'missing' ? 'Dieses Spiel fällt aus' : r.reason === 'none' ? 'Kein Bild für niemanden' : r.winner === null ? 'Unentschieden, zählt für niemanden' : esc(s.players[r.winner].name) + (one ? ' gewinnt die Runde' : ' gewinnt das Spiel');
-  $('app').innerHTML = card(r.type, `<p class="asked">${esc(r.title)}${r.trail || r.type === 'bid' ? ` <span class="claim-note">${esc(r.question)}</span>` : ''}</p><h1 class="desk-win ${r.winner === null ? '' : 'side' + r.winner}">${win}</h1><p class="note">${why} ${esc(r.detail)}.</p>${tips(s, e => esc(e.tally), e => r.reason === 'missing' ? 'Nicht gewertet' : e.tie ? 'Unentschieden' : e.won ? one ? 'Runde gewonnen' : 'Spiel gewonnen' : one ? 'Runde verloren' : 'Spiel verloren')}${r.missing?.length ? `<p class="missing"><b>Gefehlt haben zum Beispiel:</b> ${r.missing.map(esc).join(', ')}${r.more ? ` und ${r.more} weitere` : ''}</p>` : ''}${r.trail ? `<ul class="trail-list">${r.trail.map(t => `<li class="${t.truth ? 'yes' : 'no'}">${t.truth ? '✓' : '✗'} ${esc(t.name)}</li>`).join('')}</ul>` : ''}${nextRow(s)}`); wireNext(s, act); later(done, 60);
+  const r = s.result, why = { timeout: r.winner === null ? '' : `${esc(s.players[1 - r.winner].name)} ist nichts mehr eingefallen.`, complete: 'Ihr habt alles gefunden.', score: '', missing: 'Die Bilder waren gerade nicht erreichbar.', none: 'Kein einziges Bild erkannt.', count: '', even: 'Alle zehn Namen durch, und ihr habt gleich oft recht gehabt.', proved: r.bidder == null ? '' : `${esc(s.players[r.bidder].name)} hat wirklich geliefert.`, bluff: r.bidder == null ? '' : `${esc(s.players[r.bidder].name)} hat den Mund zu voll genommen.`, silent: 'Keiner hat sich getraut.',
+    broke: r.winner === null ? '' : `${esc(s.players[1 - r.winner].name)} hat alles verzockt.`, allbroke: 'Beide pleite. Die Bank bedankt sich.', chips: 'Die Wolle wird gezählt.', samechips: 'Auf den Knäuel genau gleich viel.', points: '', samepoints: 'Ihr lügt gleich gut.', near: '', empty: 'Alles im Graben gelandet.' }[r.reason] || '', one = !r.set.single, win = r.reason === 'missing' ? 'Dieses Spiel fällt aus' : r.reason === 'none' ? 'Kein Bild für niemanden' : r.winner === null ? 'Unentschieden, zählt für niemanden' : esc(s.players[r.winner].name) + (one ? ' gewinnt die Runde' : ' gewinnt das Spiel');
+  $('app').innerHTML = card(r.type, `<p class="asked">${esc(r.title)}${r.trail || r.type === 'bid' ? ` <span class="claim-note">${esc(r.question)}</span>` : ''}</p><h1 class="desk-win ${r.winner === null ? '' : 'side' + r.winner}">${win}</h1><p class="note">${why} ${esc(r.detail)}.</p>${tips(s, e => esc(e.tally), e => r.reason === 'missing' ? 'Nicht gewertet' : e.tie ? 'Unentschieden' : e.won ? one ? 'Runde gewonnen' : 'Spiel gewonnen' : one ? 'Runde verloren' : 'Spiel verloren')}${r.curve ? curveOf(s) : ''}${r.rolls ? '<canvas id="rink" class="late" aria-label="Endstand auf der Bahn"></canvas>' : ''}${r.missing?.length ? `<p class="missing"><b>Gefehlt haben zum Beispiel:</b> ${r.missing.map(esc).join(', ')}${r.more ? ` und ${r.more} weitere` : ''}</p>` : ''}${r.trail ? `<ul class="trail-list">${r.trail.map(t => `<li class="${t.truth ? 'yes' : 'no'}">${t.truth ? '✓' : '✗'} ${esc(t.name)}</li>`).join('')}</ul>` : ''}${nextRow(s)}`); wireNext(s, act); if (r.rolls) drawResult(s); later(done, 60);
 }
 function colorGuess(s,act,draft){
  $('app').innerHTML=card('color','<div id="palette"></div>');
@@ -349,14 +353,15 @@ function studioReveal(s,act,done){
 }
 export function renderGuess(s,act,draft){
  clear();
- const render={checkout:propGameGuess,props:propGameGuess,color:colorGuess,arcade:studioGuess,dictation:studioGuess,estimate:numberGuess,price:numberGuess,time:timeGuess,map:mapGuess,plate:mapGuess,flag:mapGuess,eye:eyeGuess,sort:sortGuess}[s.question.type];
+ const render={rhythm:rhythmGuess,checkout:propGameGuess,props:propGameGuess,color:colorGuess,arcade:studioGuess,dictation:studioGuess,estimate:numberGuess,price:numberGuess,time:timeGuess,map:mapGuess,plate:mapGuess,flag:mapGuess,eye:eyeGuess,sort:sortGuess}[s.question.type];
  render(s,act,draft);
 }
-export function renderReveal(s, act, finish) { clear(); const done = () => { finish(); $('app').querySelectorAll('.tip-card.wild').forEach(c => splatter(c, 3, 5700)); }; (({ checkout:propGameReveal,props:propGameReveal,color:colorReveal,arcade:studioReveal,dictation:dictationReveal,estimate: numberReveal, price: numberReveal, time: timeReveal, map: mapReveal, plate: mapReveal, flag: mapReveal, eye: eyeReveal, sort: sortReveal })[s.result.type] || deskReveal)(s, act, done); }
+export function renderReveal(s, act, finish) { clear(); const done = () => { finish(); $('app').querySelectorAll('.tip-card.wild').forEach(c => splatter(c, 3, 5700)); }; (({ rhythm:rhythmReveal,checkout:propGameReveal,props:propGameReveal,color:colorReveal,arcade:studioReveal,dictation:dictationReveal,estimate: numberReveal, price: numberReveal, time: timeReveal, map: mapReveal, plate: mapReveal, flag: mapReveal, eye: eyeReveal, sort: sortReveal })[s.result.type] || deskReveal)(s, act, done); }
 // Eine Zeile je Runde für die Rückschau am Ende.
 export function historyLine(r) {
   if(r.type==='checkout')return {answer:'Budget '+euros(r.budget),tip:e=>e.total===null?'kein Korb':euros(e.total)+(e.total>r.budget?' · über Budget':'')};
   if(r.type==='props')return {answer:'6 Requisiten',tip:e=>e.hits===null?'kein Aufbau':e.hits+' von 6 richtig'};
+  if(r.type==='rhythm')return {answer:r.answer+' Schläge',tip:e=>e.error===null?'nicht geklopft':e.error+' ms daneben'};
   if(r.type==='color'||r.type==='dictation'||r.type==='arcade')return {answer:r.answer,tip:e=>e.guess??'–'};
   if (r.place) return { answer: r.place, tip: e => e.error === null ? 'kein Pin' : e.error === 0 && r.shape ? 'Treffer' : km(e.error) + ' km' };
   if (r.type === 'sort') return { answer: r.items.length + ' Karten', tip: e => e.error === null ? 'nichts' : `${r.pairs - e.error} von ${r.pairs} Paaren` };

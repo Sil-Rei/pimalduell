@@ -16,6 +16,7 @@ const photos = require('./photos');
 const zlib = require('node:zlib');
 const deck = require('./deck');
 const { valid: validThemes } = require('./themes');
+const beat = require('./public/js/rhythm.mjs');
 const { bank, eligible, kind, GAMES, shuffled } = deck;
 const bankById = new Map(deck.allQuestions.map(q=>[q.id,q]));
 
@@ -23,7 +24,7 @@ const PORT = Number(process.env.PORT || 8080);
 const ROUND_MS = 60_000, SORT_MS = 35_000, REVEAL_MS = 15_000, DESK_REVEAL_MS = 12_000;
 const INTRO_MS = 16_500, ANNOUNCE_LONG_MS = 14_500, ANNOUNCE_SHORT_MS = 6_500;
 const VETO_MS = 20_000;
-const DESK = new Set(['name','bid','buzzer','picture','liar']), PINS = new Set(['map','plate','flag']);
+const DESK = new Set(['name','bid','buzzer','picture','liar','allin','lexikon','ears','curling']), PINS = new Set(['map','plate','flag']);
 const rooms = new Map();
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const token = () => crypto.randomBytes(24).toString('base64url');
@@ -79,7 +80,7 @@ function openRound(room) {
     do { order = shuffled(current.items); error = sorting.inversions(order.map(x=>x.id),current.answer); } while (error<3||error>7);
     room.sortItems = order;
   }
-  setPhase(room, 'guess', PROP_ROUND_MS[current.type] ?? (current.type==='color'?colors.previewMs+25000:current.type==='arcade'?27000:current.type==='dictation'?45000:current.type === 'sort' ? SORT_MS : ROUND_MS)); room.opened = Date.now();
+  setPhase(room, 'guess', PROP_ROUND_MS[current.type] ?? (current.type==='rhythm' ? beat.planOf(current).total : null) ?? (current.type==='color'?colors.previewMs+25000:current.type==='arcade'?27000:current.type==='dictation'?45000:current.type === 'sort' ? SORT_MS : ROUND_MS)); room.opened = Date.now();
   if (DESK.has(current.type)) { room.desk = desk.begin(current, room.gameIndex + room.part, Date.now()); room.deadline = room.desk.deadline; }
 }
 /* ---------- Einspruch ---------- */
@@ -140,6 +141,7 @@ function revealDesk(room) {
 const WILD_KM = { germany: 480, europe: 2200, world: 9000, america: 3000 };
 function isWild(type, q, { guess, error }) {
   if (type==='checkout'||type==='props'||type==='color'||type==='arcade'||type==='dictation') return false;
+  if (type==='rhythm') return error !== null && error >= 170;
   if (guess === null || !error) return false;
   if (PINS.has(type)) return error >= WILD_KM[q.region];
   if (type === 'eye') return error >= q.span * .55;
@@ -163,6 +165,10 @@ function reveal(room) {
       const score=type==='checkout'?propGames.checkoutScore:propGames.propScore;
       return {name:p.name,guess,won:false,...score(guess,q)};
     }
+    if(type==='rhythm'){
+      const {error,taps,extra,missed}=beat.rate(guess,q);
+      return {name:p.name,guess:error===null?null:guess,error,taps,extra,missed,won:false,accuracy:error===null?0:Math.max(0,100-error*.6)};
+    }
     const hit=isMap&&guess?geo.measure(guess,q):null;
     const error=guess===null?null:type==='color'?colors.difference(guess,q.answer):isMap?hit.km:isSort?sorting.inversions(guess,q.answer):Math.abs(guess-q.answer);
     const full = type==='color'?100:isMap?geo.scale[q.region]:isSort?sorting.PAIRS:isTime?60:type==='eye'?q.span:q.answer;
@@ -179,7 +185,7 @@ function reveal(room) {
   });
   const set = settle(room, entries);
   room.result = { type, id:String(q.id), set, question:q.prompt, answer:q.answer, unit:q.unit, note:q.note, category:q.category, voice:voiceOf(q),
-    ...(type==='checkout'?{items:q.items,budget:q.budget}:type==='props'?{items:q.items,layout:q.layout}:type==='color'?{figure:q.figure}:isMap?{region:q.region,place:q.place,topic:q.topic,shape:q.shape,...(q.svg?{photoId:String(q.id)}:{})}:type==='eye'?{setup:eye.setup(q),span:q.span}:isSort?{items:q.items,low:q.low,high:q.high,pairs:sorting.PAIRS}:{photoId:photoOf(q),imageTitle:q.imageTitle,desc:q.desc,...(isTime?{range:timeline.RANGE}:{})}), entries };
+    ...(type==='checkout'?{items:q.items,budget:q.budget}:type==='props'?{items:q.items,layout:q.layout}:type==='color'?{figure:q.figure}:type==='rhythm'?{pattern:q.pattern,bpm:q.bpm,sound:q.sound}:isMap?{region:q.region,place:q.place,topic:q.topic,shape:q.shape,...(q.svg?{photoId:String(q.id)}:{})}:type==='eye'?{setup:eye.setup(q),span:q.span}:isSort?{items:q.items,low:q.low,high:q.high,pairs:sorting.PAIRS}:{photoId:photoOf(q),imageTitle:q.imageTitle,desc:q.desc,...(isTime?{range:timeline.RANGE}:{})}), entries };
   room.history.push(room.result); setPhase(room, 'reveal', REVEAL_MS + (entries.some(e => e.wild) ? 7_000 : 0));
 }
 // Ein Bilderrätsel läuft erst los, wenn der Server das Bild wirklich hat. Fehlt es, kommt das nächste.
@@ -206,7 +212,7 @@ function advance(room) {
   else if (room.phase === 'guess' && (over || room.guesses.size === 2)) reveal(room);
   else if (room.phase === 'reveal' && (over || both)) nextRound(room);
 }
-const voiceOf = q => q.voice ? q.voice : q.type==='eye' ? q.id : q.type==='sort' ? 'sort-'+q.group : q.type==='map' || q.type==='time' || q.type==='price' ? q.id : 'est-'+q.id;
+const voiceOf = q => q.voice ? q.voice : q.type==='eye' ? q.id : q.type==='sort' ? 'sort-'+q.group : q.type==='map' || q.type==='time' || q.type==='price' ? q.id : q.type==='rhythm' ? null : 'est-'+q.id;
 const photoOf = q => q.photo || q.imageTitle || q.svg ? String(q.id) : null;
 const specOf = q => q.svg ? {svg:q.svg,credit:q.credit} : q.photo ? {id:String(q.id),...q.photo} : q.imageTitle ? {id:String(q.id),title:q.imageTitle} : null;
 function publicQuestion(room, q) {
@@ -222,6 +228,7 @@ function publicQuestion(room, q) {
     const sample=(room.veto?.since??Date.now())<until?q.answer:null;
     return {...base,items:q.items,layout:q.layout,until,sample};
   }
+  if(type==='rhythm')return {...base,bpm:q.bpm,sound:q.sound,pattern:q.pattern,level:q.level,opened:room.opened};
   if(type==='dictation')return {...base,clip:q.id};
   if(type==='arcade')return {...base,seed:q.seed};
   if (type==='eye') return {...base,...eye.setup(q),kind:q.kind};
@@ -249,6 +256,10 @@ function validateGuess(room, q, guess) {
   }else if(q.type==='dictation'){
     if(typeof guess!=='string'||guess.length>160||!clean(guess))fail('Bitte trage einen Satz ein.');
     return clean(guess);
+  }else if(q.type==='rhythm'){
+    if(!beat.validTaps(guess,q)||!guess.length)fail('Klopf mindestens einmal.');
+    if(Date.now()-room.opened<beat.planOf(q).tap-700)fail('Erst zuhören, dann klopfen.');
+    return [...guess];
   }else if(q.type==='arcade'){
     const points=replay(q.seed,guess);
     if(points===null||Date.now()-room.opened<22600)fail('Ungültiger Lauf.');
@@ -264,6 +275,7 @@ function validateGuess(room, q, guess) {
     return guess;
   }
 }
+const disguise = d => d.kind === 'ears' ? { ...d, clip: d.clip.map(cover), ahead: d.ahead?.map(cover) || null } : d;
 function snapshot(room, p) {
   advance(room);
   const idx = room.players.indexOf(p), q = question(room), set = game(room), playing = room.phase === 'guess';
@@ -272,7 +284,7 @@ function snapshot(room, p) {
     games: room.games, scoring: room.scoring, points: pointsOf(room), playoff: Boolean(set?.playoff), matchballs: room.phase === 'announce' ? matchballs(room) : [], early: room.phase === 'finished' && room.gameIndex + 1 < room.total, themes: room.themes, open: room.phase === 'lobby' ? deck.available(room.themes) : undefined,
     announce: room.phase === 'announce' && q ? {type: typeOf(q), first: room.firstTime} : null,
     question: playing && q && !room.desk ? publicQuestion(room, q) : null,
-    desk: playing && room.desk ? desk.view(room.desk, q, idx) : null,
+    desk: playing && room.desk ? disguise(desk.view(room.desk, q, idx)) : null,
     veto: room.veto ? {by: room.veto.by, since: room.veto.since, until: room.veto.until} : null, vetoEnd: room.vetoEnd || null, mayVeto: mayVeto(room, idx), redo: Boolean(room.redo),
     myGuess: playing ? (room.guesses.get(p.id) ?? null) : null,
     myDraft: playing && !room.desk ? (room.drafts.get(p.id) ?? null) : null,
@@ -317,7 +329,11 @@ function serveStatic(req, res, pathname) {
 // All spoken lines live in a few pack files; the index maps a key to [pack, offset, length].
 const voiceDir = path.join(__dirname,'voice');
 let voiceIndex = {}; try { voiceIndex = JSON.parse(fs.readFileSync(path.join(voiceDir,'index.json'),'utf8')); } catch {}
+/* Bei Ohren auf würde der Schlüssel die Antwort verraten. Deshalb bekommt jede Aufnahme einen Decknamen, der nur bis zum Neustart gilt. */
+const secret = crypto.randomBytes(16), covers = new Map();
+const cover = key => { const name = 'x-' + crypto.createHmac('sha256', secret).update(key).digest('base64url').slice(0, 20); covers.set(name, key); return name; };
 function serveVoice(res, key) {
+  key = covers.get(key) || key;
   const hit = Object.hasOwn(voiceIndex,key) ? voiceIndex[key] : null;
   if (!hit) return reply(res,404,{error:'Aufnahme nicht vorhanden.'});
   res.writeHead(200,{'Content-Type':'audio/mpeg','Content-Length':hit[2],'Cache-Control':'public, max-age=86400','X-Content-Type-Options':'nosniff'});

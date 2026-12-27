@@ -16,14 +16,22 @@ const kind=q=>q.unit==='km/h'||q.category==='Geschwindigkeit'?'speed':measuremen
    Buzzer und Bilderrätsel zählen ihre Fragen selbst (single), weil dort alles an einem Stück läuft. */
 const BEST={need:3,max:5,extra:2};
 const SHORT={need:2,max:3,extra:1};
+const party=require('./party-games');
 const studio=require('./studio-questions');
 const propGames=require('./prop-questions');
-const RULES={checkout:BEST,props:BEST,color:BEST,dictation:BEST,arcade:SHORT,estimate:BEST,price:BEST,time:BEST,map:BEST,plate:BEST,flag:BEST,sort:BEST,eye:BEST,liar:SHORT,name:SHORT,bid:SHORT,buzzer:{...BEST,single:true},picture:{...BEST,single:true}};
+const RULES={checkout:BEST,props:BEST,color:BEST,dictation:BEST,arcade:SHORT,estimate:BEST,price:BEST,time:BEST,map:BEST,plate:BEST,flag:BEST,sort:BEST,eye:BEST,liar:SHORT,name:SHORT,bid:SHORT,buzzer:{...BEST,single:true},picture:{...BEST,single:true},
+  allin:{need:1,max:1,extra:0,single:true},lexikon:{need:3,max:party.WORDS,extra:0,single:true},rhythm:BEST,ears:{...BEST,single:true},curling:SHORT};
+// Spiele, bei denen alle Fragen in einer einzigen Runde stecken.
+const DUELS=['allin','lexikon','ears'];
 const GAMES=Object.keys(RULES);
-const drawn=type=>{const r=RULES[type];return r.max+r.extra+(type==='picture'?desk.SPARE:0);};
-const groupOf={props:q=>q.layout.id,name:q=>q.choices?'duo':'single',bid:q=>q.choices?'duo':'single',dictation:q=>q.difficulty,color:q=>q.figure,estimate:q=>q.category,price:q=>q.unit,time:q=>Math.floor((q.answer-1820)/35),map:q=>q.region,plate:q=>q.topic,flag:q=>q.region,eye:q=>q.kind,sort:q=>q.group,picture:q=>q.kind};
+const drawn=type=>{const r=RULES[type];if(type==='allin')return party.ALLIN_ITEMS;return r.max+r.extra+(type==='picture'?desk.SPARE:0);};
+const groupOf={allin:q=>q.topic,rhythm:q=>q.level,ears:q=>q.sort,curling:q=>q.kind,props:q=>q.layout.id,name:q=>q.choices?'duo':'single',bid:q=>q.choices?'duo':'single',dictation:q=>q.difficulty,color:q=>q.figure,estimate:q=>q.category,price:q=>q.unit,time:q=>Math.floor((q.answer-1820)/35),map:q=>q.region,plate:q=>q.topic,flag:q=>q.region,eye:q=>q.kind,sort:q=>q.group,picture:q=>q.kind};
+// Ohne Aufnahme kann man nichts hören. Was noch nicht eingesprochen ist, kommt gar nicht erst in den Topf.
+const voices=(()=>{try{return require('./voice/index.json');}catch{return {};}})();
+const recorded=q=>q.keys.every(k=>Object.hasOwn(voices,k));
 const pools={checkout:()=>propGames.checkout,props:()=>propGames.props,color:()=>require('./color-questions').questions,dictation:()=>studio.dictation,arcade:()=>studio.arcade,
   estimate:()=>bank,price:()=>PRICES,time:()=>TIMES,map:()=>geo.questions,sort:()=>sorting.questions,plate:()=>plates,flag:()=>flags,eye:()=>eye.questions,name:()=>names,bid:()=>BIDS,buzzer:()=>buzzer,liar:()=>topics,
+  allin:()=>require('./allin-questions').questions,lexikon:()=>require('./lexikon-questions').questions,rhythm:()=>require('./rhythm-questions').questions,ears:()=>require('./ears-questions').questions.filter(recorded),curling:()=>require('./curling-questions').questions,
   picture:()=>[...PICTURES,...themed(pictures.own(),forPicture)],
 };
 // Fürs Reizen braucht ein Thema genug Einträge, sonst ist nach zwei Geboten Schluss.
@@ -78,9 +86,12 @@ function dealGame(room,type){
   if(type==='picture')return [desk.pictureDuel(drawPictures(room))];
   const items=draw(room,type,drawn(type));
   if(type==='buzzer')return [desk.buzzerDuel(items)];
+  if(DUELS.includes(type))return [desk.partyDuel(type,items)];
+  // Der Takt wird von Runde zu Runde fieser.
+  if(type==='rhythm')items.sort((a,b)=>a.level-b.level);
   return items.map(wrap(type));
 }
-const wrap=type=>({name:desk.nameRound,bid:desk.bidRound,liar:desk.liarRound})[type]||(q=>q);
+const wrap=type=>({name:desk.nameRound,bid:desk.bidRound,liar:desk.liarRound,curling:desk.curlingRound})[type]||(q=>q);
 /* Ersatz für eine annullierte Frage. Beim Buzzern und beim Bilderrätsel ist es eine einzelne Frage, sonst eine ganze Runde. */
 const spare=(room,type)=>wrap(type)(draw(room,type,1)[0]);
 /* Jedes gewählte Spiel kommt gleich oft und nie zweimal hintereinander. */
