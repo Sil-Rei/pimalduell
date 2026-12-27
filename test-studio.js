@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const {match,current,toGuess,post,run,forward,get}=require('./test-helpers');
+const {match,current,toGuess,post,run,forward,get,dealt}=require('./test-helpers');
 const {replay,course}=require('./public/js/run.mjs');
 const {distance,clean,dictation}=require('./studio-questions');
 run('Diktat und Gametime',async()=>{
@@ -10,6 +10,10 @@ run('Diktat und Gametime',async()=>{
  assert.equal(distance(clean('  Eins  zwei. '),'Eins zwei.'),0);
  assert.equal(distance('hoeren','Hören.'),4);
  const d=await match({games:['dictation']});
+ // Jeder gezogene Satzblock enthält beide erhöhten Schwierigkeitsstufen.
+ const batch=dealt(d);
+ assert.ok(batch.filter(q=>q.difficulty!=='standard').length>=4);
+ assert.deepEqual(new Set(batch.slice(0,3).map(q=>q.difficulty)),new Set(['standard','spelling','advanced']));
  const s=await toGuess(d),answer=current(d).answer;
  assert.ok(!JSON.stringify(s).includes(answer));
  const send=(player,guess,round=1)=>post('guess',{...player,guess,round});

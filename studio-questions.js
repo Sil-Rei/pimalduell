@@ -1,5 +1,5 @@
 const themes=Object.keys(require('./themes').THEMES);
-const dictation=[
+const standard=[
 'Der kleine Fuchs schläft unter der alten Brücke.',
 'Warum trägt der Moderator heute zwei verschiedene Schuhe?',
 'Der letzte Bus fährt pünktlich um Mitternacht.',
@@ -32,7 +32,10 @@ const dictation=[
 'Die Zuschauer hielten für einen Augenblick den Atem an.',
 'Wer zuletzt lacht, hat den Witz zu spät verstanden.',
 'Der Papierflieger landete mitten im Kartoffelsalat.'
-].concat(require('./dictation-extra-questions')).map((answer,i)=>({type:'dictation',id:'satz-'+i,answer,themes,prompt:'Schreibe den gehörten Satz auf.',category:'Diktat'}));
+].concat(require('./dictation-extra-questions')).map(answer => ({answer, difficulty:'standard'}));
+const dictation=[...standard,...require('./dictation-hard-questions')].map(({answer,difficulty},i)=>({
+ type:'dictation',id:'satz-'+i,answer,difficulty,themes,prompt:'Schreibe den gehörten Satz auf.',category:'Diktat'
+}));
 const arcade=Array.from({length:64},(_,i)=>({type:'arcade',id:'lauf-'+i,seed:i+1,themes,answer:1200,prompt:'Wollflucht · Strecke '+(i+1),category:'Gametime'}));
 const clean=s=>s.normalize('NFC').trim().replace(/\s+/gu,' ');
 function distance(a,b){
