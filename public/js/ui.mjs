@@ -10,14 +10,14 @@ export const inWords = n => WORDS[n] || String(n);
 export const pips = (n, need) => `<span class="pips" role="img" aria-label="${n} von ${need} Fragen">${Array.from({ length: Math.max(need, n) }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
 export const GAMES = {
   color:{name:'Farbgefühl',short:'Farbgefühl',rule:'Präge dir die bunte Wolle ein. Nach viereinhalb Sekunden verschwindet die Farbe. Mische sie mit den drei Reglern nach. Der kleinere Farbabstand gewinnt.'},
-  dictation:{name:'Diktat',short:'Diktat',rule:'Schreib den Satz samt Satzzeichen auf. Jeder falsche, fehlende oder zusätzliche Buchstabe zählt. Bei zwei perfekten Sätzen gewinnt die schnellere Eingabe.'},
+  dictation:{name:'Diktat',short:'Diktat',rule:'Schreib den Satz samt Satzzeichen auf. Jeder falsche, fehlende oder zusätzliche Buchstabe zählt. Bei gleich vielen Fehlern ist die Runde unentschieden.'},
   arcade:{name:'Gametime',short:'Gametime',rule:'Lauf mit A/D, spring mit Leertaste über Kisten und duck dich mit S unter Ästen. Jedes Hindernis bringt 75 Punkte. Sammle Wollknäuel für je 25 Extrapunkte.'},
   estimate: { name: 'Pi mal Daumen', short: 'Schätzen', rule: 'Schätze die Zahl. Wer näher dran ist, gewinnt die Frage.' },
   price: { name: 'Was kostet der Spaß?', short: 'Preis raten', rule: 'Foto und Beschreibung ansehen, Preis nennen. Der nähere Tipp gewinnt.' },
   time: { name: 'Zeitreise', short: 'Zeitstrahl', rule: 'Ordne das historische Bild auf dem Zeitstrahl ein. Jedes Jahr zählt.' },
   map: { name: 'Wo liegt das denn?', short: 'Landkarte', rule: 'Setz deinen Pin auf die Karte. Bei Flüssen und Gebirgen zählt die nächste Stelle. Der kürzere Abstand gewinnt.' },
   plate: { name: 'Falsch geparkt', short: 'Kennzeichen', rule: 'Woher kommt das Auto? Setz deinen Pin dorthin, wo das Kennzeichen zu Hause ist.' },
-  flag: { name: 'Flagge zeigen', short: 'Flaggen', rule: 'Setz deinen Pin in das Land zur Flagge. Trefft ihr beide, gewinnt, wer schneller eingeloggt hat.' },
+  flag: { name: 'Flagge zeigen', short: 'Flaggen', rule: 'Setz deinen Pin in das Land zur Flagge. Wenn beide treffen, ist die Runde unentschieden.' },
   sort: { name: 'Ordnung muss sein', short: 'Sortieren', rule: 'Bring fünf Karten in die richtige Reihenfolge. Du hast 35 Sekunden.' },
   eye: { name: 'Augenmaß', short: 'Gefühl statt Wissen', rule: 'Kein Wissen, nur Gefühl: stoppen, zapfen, Winkel schätzen. Wer näher am Sollwert landet, gewinnt.' },
   name: { name: 'Nenn mir was', short: 'Aufzählen', rule: 'Nennt abwechselnd Begriffe zum Thema. Wem nichts mehr einfällt, der verliert.' },

@@ -14,8 +14,26 @@ run('Kartenspiel',async()=>{
   const m=await match({games:['map']}),s=await toGuess(m);assert.equal(s.question.type,'map');assert.ok(!('answer'in s.question)&&!('place'in s.question));assert.equal(new Set(dealt(m).map(q=>q.region)).size,3);assert.ok(new Set(dealt(m).map(q=>q.topic)).size>=3);
   const q=dealt(m)[0],far={lat:bounds[q.region][2],lon:bounds[q.region][0]};assert.equal((await post('guess',{...m.a,round:1,guess:42}))[0],400);assert.equal((await post('guess',{...m.a,round:1,guess:{lat:91,lon:0}}))[0],400);
   await post('guess',{...m.a,round:1,guess:q.answer});const [,r]=await post('guess',{...m.b,round:1,guess:far});assert.equal(r.result.place,q.place);assert.deepEqual(r.wins,[1,0]);assert.deepEqual(r.players.map(p=>p.score),[0,0]);
-  // Kennzeichen und Flaggen: Das Bild ist die Frage, der Ländername bleibt geheim. Zwei Treffer entscheidet das Tempo.
+  // Kennzeichen und Flaggen zeigen die Grafik, während der Ländername geheim bleibt.
   for(const type of ['plate','flag']){const k=await match({games:[type]}),s=await toGuess(k),q=dealt(k)[0];assert.ok(!JSON.stringify(s.question).includes(q.place));const {photo}=await (await get('/api/photo/'+s.question.photoId)).json();assert.ok(photo.src.startsWith('data:image/svg+xml;base64,'));}
-  const f=await match({games:['flag']});await toGuess(f);const land=dealt(f)[0];await post('guess',{...f.b,round:1,guess:land.answer});forward(900);const [,w]=await post('guess',{...f.a,round:1,guess:land.answer});assert.deepEqual(w.wins,[0,1]);assert.equal(w.result.entries[1].quick,true);assert.ok(!w.result.entries.some(e=>e.tie));assert.ok(w.result.shape.parts.length);assert.deepEqual(Object.keys(deck.available(['de'])).filter(x=>deck.available(['de'])[x]).includes('plate'),true);
+  // Zwei Treffer bleiben auch bei unterschiedlichen Einloggzeiten punktlos.
+  for(const type of ['map','plate','flag']){
+    const duel=await match({games:[type]});
+    const areaQuestion = type==='map' ? rhine : (type==='plate' ? plates : flags).find(q=>q.shape);
+    assert.ok(areaQuestion?.shape);
+    dealt(duel)[0]=areaQuestion;
+    await toGuess(duel);
+    const target=dealt(duel)[0];
+    const first=type==='map'?{lat:50.94,lon:6.96}:target.answer;
+    await post('guess',{...duel.b,round:1,guess:first});
+    forward(900);
+    const [status,tied]=await post('guess',{...duel.a,round:1,guess:target.answer});
+    assert.equal(status,200);
+    assert.deepEqual(tied.wins,[0,0]);
+    assert.deepEqual(tied.players.map(p=>p.score),[0,0]);
+    assert.ok(tied.result.entries.every(e=>e.error===0&&e.tie&&!e.won),type);
+    assert.ok(tied.result.shape.parts.length);
+  }
+  assert.ok(deck.available(['de']).plate);
   return `${questions.length} Orte, ${plates.length} Kennzeichen, ${flags.length} Flaggen, ${shapes} Länderflächen`;
 });

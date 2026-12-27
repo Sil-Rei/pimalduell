@@ -96,13 +96,12 @@ const sign = (x, name = '') => x.photoId ? `<figure class="sign ${x.type}"><img 
 const fillSign = () => $('app').querySelectorAll('[data-sign]').forEach(img => photoData(img.dataset.sign).then(p => { if (p && /^data:image\/svg\+xml;base64,/.test(p.src)) img.src = p.src; }));
 function mapGuess(s, act) {
   const q = s.question, locked = s.myGuess !== null; let pin = s.myGuess;
-  $('app').innerHTML = atlas(q.type, `<p class="topic">${esc(q.topic)}</p><h1>${esc(q.prompt)}</h1>${sign(q)}${q.fast && !locked ? '<p class="fast">Trefft ihr beide, gewinnt der schnellere Pin.</p>' : ''}`, locked ? waiting(s) : `<p id="read" class="readback">Klick auf die Karte, um deinen Pin zu setzen.</p><button class="go" id="send" disabled>Pin einloggen</button>`); fillSign();
+  $('app').innerHTML = atlas(q.type, `<p class="topic">${esc(q.topic)}</p><h1>${esc(q.prompt)}</h1>${sign(q)}`, locked ? waiting(s) : `<p id="read" class="readback">Klick auf die Karte, um deinen Pin zu setzen.</p><button class="go" id="send" disabled>Pin einloggen</button>`); fillSign();
   live = mountMap($('map'), { region: q.region, marker: pin, locked, color: mineColor(s), onSound: n => audio.play(n), onPick: p => { pin = p; $('send').disabled = false; $('read').textContent = 'Pin sitzt. Ein weiterer Klick versetzt ihn.'; } }); wireMap(); if (!locked) $('send').onclick = () => pin && act('guess', { guess: pin, round: s.round });
 }
-const secs = ms => fmt(Math.round(ms / 100) / 10) + ' s';
 function mapReveal(s, act, done) {
-  const r = s.result, both = r.entries.some(e => e.quick), hit = e => e.error === 0 && r.shape;
-  $('app').innerHTML = atlas(r.type, `<p class="topic">${esc(r.topic)}</p><p class="asked">${esc(r.question)}</p>${sign(r)}<h1 class="late">${esc(r.place)}</h1>${r.note ? `<p class="note late">${esc(r.note)}</p>` : ''}<div class="late">${tips(s, e => e.error === null ? '–' : hit(e) ? 'Treffer' : km(e.error) + ' <small>km</small>', e => e.error === null ? 'Kein Pin' : both ? `nach ${secs(e.time)}${e.quick ? ', schneller!' : ''}` : hit(e) ? 'genau drauf' : e.error < 1 ? 'Praktisch draufgesetzt!' : 'vom Ziel entfernt')}</div>`, nextRow(s), 'rolling revealed'); fillSign(); wireNext(s, act);
+  const r = s.result, hit = e => e.error === 0 && r.shape;
+  $('app').innerHTML = atlas(r.type, `<p class="topic">${esc(r.topic)}</p><p class="asked">${esc(r.question)}</p>${sign(r)}<h1 class="late">${esc(r.place)}</h1>${r.note ? `<p class="note late">${esc(r.note)}</p>` : ''}<div class="late">${tips(s, e => e.error === null ? '–' : hit(e) ? 'Treffer' : km(e.error) + ' <small>km</small>', e => e.error === null ? 'Kein Pin' : hit(e) ? 'genau drauf' : e.error < 1 ? 'Praktisch draufgesetzt!' : 'vom Ziel entfernt')}</div>`, nextRow(s), 'rolling revealed'); fillSign(); wireNext(s, act);
   live = mountMap($('map'), { region: r.region, locked: true }); wireMap(); const pins = r.entries.map((e, i) => ({ point: e.guess, goal: e.at, error: e.error, color: COLORS[i], label: e.name })), k = calm() ? 0 : 1;
   later(() => { live.setEntries(pins.slice(0, 1)); audio.play('pin'); }, 500 * k); later(() => { live.setEntries(pins); audio.play('pin', { rate: 1.12 }); }, 1200 * k); later(() => { live.reveal(r.answer, r.place, r.shape); audio.play('zoom'); }, 2100 * k); later(() => { $('app').querySelector('.card').classList.remove('rolling'); done(); }, 3500 * k);
 }
@@ -276,7 +275,7 @@ function studioGuess(s,act){
 }
 function studioReveal(s,act,done){
  const r=s.result,race=r.type==='arcade';
- $('app').innerHTML=card('studio','<p class="topic">'+(race?'Gametime':'So wird’s geschrieben')+'</p><h1>'+esc(race?r.question:r.answer)+'</h1>'+tips(s,e=>esc(e.guess??'–')+(race?' Pkt.':''),e=>e.error===null?'Keine Eingabe':race?'von 1.200 Punkten':e.error+' Fehler · '+(e.time/1000).toFixed(2)+' s'+(e.quick?' · schneller':''))+nextRow(s));
+ $('app').innerHTML=card('studio','<p class="topic">'+(race?'Gametime':'So wird’s geschrieben')+'</p><h1>'+esc(race?r.question:r.answer)+'</h1>'+tips(s,e=>esc(e.guess??'–')+(race?' Pkt.':''),e=>e.error===null?'Keine Eingabe':race?'von 1.200 Punkten':e.error+' Fehler')+nextRow(s));
  wireNext(s,act);later(done,600);
 }
 export function renderGuess(s, act) { clear(); ({ color:colorGuess,arcade:studioGuess,dictation:studioGuess,estimate: numberGuess, price: numberGuess, time: timeGuess, map: mapGuess, plate: mapGuess, flag: mapGuess, eye: eyeGuess, sort: sortGuess })[s.question.type](s, act); }

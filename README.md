@@ -42,7 +42,7 @@ Lokal läuft der Server auf Port 8080, im Compose-Setup auf 18743. Änderbar üb
 | Spiel | So geht es |
 |---|---|
 | Farbgefühl | Acht Märchenfiguren mit 32 Wollfarben. 4,5 Sekunden merken, dann 25 Sekunden nachmischen. Der kleinere Abstand in OKLab gewinnt. |
-| Diktat | 132 deutsche Aufnahmen mit der Windows-Stimme Katja. 45 Sekunden pro Satz. Weniger Zeichenfehler gewinnen. Bei zwei fehlerfreien Eingaben zählt die Zeit. Leerzeichen werden vereinheitlicht. |
+| Diktat | 132 deutsche Aufnahmen mit der Windows-Stimme Katja. 45 Sekunden pro Satz. Weniger Zeichenfehler gewinnen. Bei gleich vielen Fehlern endet die Frage unentschieden. Leerzeichen werden vereinheitlicht. |
 | Gametime · Wollflucht | 64 Strecken, zwei gewonnene Läufe entscheiden. Nach drei Sekunden Countdown läuft die Strecke 20 Sekunden. A/D oder Pfeile zum Laufen, S oder ↓ zum Ducken, Leertaste oder ↑ zum Springen. Jedes überstandene Hindernis zählt 75 Punkte, jedes Knäuel 25. Der Server wertet die Tasteneingaben aus. |
 | Pi mal Daumen | 566 Schätzfragen. Die Einheit steht direkt am Eingabefeld, mitgetippte Einheiten werden umgerechnet. |
 | Was kostet der Spaß? | 64 Preise mit Foto und Beschreibung: Startpreise, Auktionen, Bauwerke, Ablösen. |
@@ -60,7 +60,7 @@ Lokal läuft der Server auf Port 8080, im Compose-Setup auf 18743. Änderbar üb
 
 **Best of 5:** Jedes Spiel läuft, bis jemand drei Fragen gewonnen hat oder nicht mehr einzuholen ist. Dafür gibt es den Punkt. Ein Gleichstand zählt für niemanden. Steht es nach fünf Fragen gleich, folgt ein Stechen mit bis zu zwei Fragen, danach gibt es keinen Punkt. „Nenn mir was“, „Große Klappe“ und „Wer lügt?“ gehen über höchstens drei Runden, zwei gewinnen. Bei „Nenn mir was“ hat jeder einen Notizzettel, der nach jeder Runde leer ist.
 
-**Treffen auf der Karte beide** dieselbe Fläche oder denselben Fluss, gewinnt, wer schneller eingeloggt hat. Sonst gäbe es dort ständig Gleichstand.
+**Gleich gute Antworten** ergeben ein Unentschieden ohne Punkt. Das gilt auch, wenn auf der Karte beide dieselbe Zielfläche oder denselben Fluss treffen.
 
 **Einspruch:** Stimmt an einer Frage oder Wertung etwas nicht, drückt einer auf „Einspruch“. Die Uhr steht, der andere hat 20 Sekunden. Stimmt er zu, wird die Runde annulliert, Punkte werden zurückgenommen und es kommt eine neue Frage. Lehnt er ab oder antwortet nicht, zählt alles wie gehabt. Jeder kann pro Runde einmal abgelehnt werden, danach ist Schluss.
 

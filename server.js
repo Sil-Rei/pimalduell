@@ -76,7 +76,7 @@ function openRound(room) {
     do { order = shuffled(current.items); error = sorting.inversions(order.map(x=>x.id),current.answer); } while (error<3||error>7);
     room.sortItems = order;
   }
-  setPhase(room, 'guess', current.type==='color'?colors.previewMs+25000:current.type==='arcade'?27000:current.type==='dictation'?45000:current.type === 'sort' ? SORT_MS : ROUND_MS); room.opened = Date.now(); room.guessedAt = new Map();
+  setPhase(room, 'guess', current.type==='color'?colors.previewMs+25000:current.type==='arcade'?27000:current.type==='dictation'?45000:current.type === 'sort' ? SORT_MS : ROUND_MS); room.opened = Date.now();
   if (DESK.has(current.type)) { room.desk = desk.begin(current, room.gameIndex + room.part, Date.now()); room.deadline = room.desk.deadline; }
 }
 /* ---------- Einspruch ---------- */
@@ -154,14 +154,16 @@ function reveal(room) {
     const hit=isMap&&guess?geo.measure(guess,q):null;
     const error=guess===null?null:type==='color'?colors.difference(guess,q.answer):type==='dictation'?distance(guess,q.answer):isMap?hit.km:isSort?sorting.inversions(guess,q.answer):Math.abs(guess-q.answer);
     const full = type==='color'?100:type==='dictation'?q.answer.length:isMap?geo.scale[q.region]:isSort?sorting.PAIRS:isTime?60:type==='eye'?q.span:q.answer;
-    return { name:p.name, guess, error, at:hit?.at, time:room.guessedAt?.get(p.id) ?? null, won:false, accuracy:error===null?0:Math.max(0,100*(1-error/full)) };
+    return { name:p.name, guess, error, at:hit?.at, won:false, accuracy:error===null?0:Math.max(0,100*(1-error/full)) };
   });
   const errors = entries.map(e => e.error === null ? Infinity : e.error);
   const best = Math.min(...errors);
   const near = entries.map((e, i) => Number.isFinite(best) && Math.abs(errors[i] - best) <= (isMap?0.001:Math.max(1e-10, Math.abs(best) * 1e-12))), tie = near.every(Boolean);
-  // Zwei Treffer auf derselben Fläche wären ständig Gleichstand. Dort gewinnt, wer schneller eingeloggt hat.
-  const quick = tie && (q.shape||type==='dictation') && best === 0 && entries[0].time !== entries[1].time ? entries[0].time < entries[1].time ? 0 : 1 : null;
-  entries.forEach((e, i) => { e.tie = tie && quick === null; e.won = quick === null ? near[i] && !tie : i === quick; e.quick = i === quick; e.wild = isWild(type, q, e); });
+  entries.forEach((entry, i) => {
+    entry.tie = tie;
+    entry.won = near[i] && !tie;
+    entry.wild = isWild(type, q, entry);
+  });
   const set = settle(room, entries);
   room.result = { type, id:String(q.id), set, question:q.prompt, answer:q.answer, unit:q.unit, note:q.note, category:q.category, voice:voiceOf(q),
     ...(type==='color'?{figure:q.figure}:isMap?{region:q.region,place:q.place,topic:q.topic,shape:q.shape,...(q.svg?{photoId:String(q.id)}:{})}:type==='eye'?{setup:eye.setup(q),span:q.span}:isSort?{items:q.items,low:q.low,high:q.high,pairs:sorting.PAIRS}:{photoId:photoOf(q),imageTitle:q.imageTitle,desc:q.desc,...(isTime?{range:timeline.RANGE}:{})}), entries };
@@ -196,7 +198,7 @@ const photoOf = q => q.photo || q.imageTitle || q.svg ? String(q.id) : null;
 const specOf = q => q.svg ? {svg:q.svg,credit:q.credit} : q.photo ? {id:String(q.id),...q.photo} : q.imageTitle ? {id:String(q.id),title:q.imageTitle} : null;
 function publicQuestion(room, q) {
   const type = typeOf(q), base = {type, prompt:q.prompt, unit:q.unit, category:q.category, voice:voiceOf(q)};
-  if (PINS.has(type)) return {...base,region:q.region,topic:q.topic,photoId:photoOf(q),fast:Boolean(q.shape)};
+  if (PINS.has(type)) return {...base,region:q.region,topic:q.topic,photoId:photoOf(q)};
   if(type==='color'){
     const until=room.opened+colors.previewMs;
     return {type,prompt:q.prompt,figure:q.figure,until,sample:(room.veto?.since??Date.now())<until?q.answer:null};
@@ -371,7 +373,6 @@ const server = http.createServer(async (req,res) => {
         if (typeof b.guess !== 'number' || !Number.isFinite(b.guess) || b.guess < 0 || b.guess > 1e18) fail('Gib eine gültige positive Zahl ein.');
         room.guesses.set(p.id,b.guess);
       }
-      room.guessedAt.set(p.id, Date.now() - room.opened);
       room.active = true; bump(room); advance(room);
     }
     if (action === 'play') {
