@@ -169,8 +169,22 @@ function readList({themes,title,prompt,raw},i){
   return {id:'name-'+i,title,prompt,themes:themes||forName({title}),entries};
 }
 const names = [...lists.map(([title,prompt,raw])=>({title,prompt,raw})),...require('./name-extra-questions')].map(readList);
-// Erst exakt, dann mit kleiner Tippfehler-Toleranz. Gibt den Index zurück oder -1.
+// Hersteller und Oberbegriffe dürfen dabeistehen oder fehlen: „Nintendo Wii“ zählt als „Wii“, „Gouda Käse“ als „Gouda“.
+const EXTRA=new Set('der die das ein eine nintendo sony microsoft sega atari google apple samsung konsole spielkonsole handy kaese brot salat stadt land insel see fluss gebirge berg baum pflanze blume tier hund hunderasse fisch vogel wurst bier wein getraenk saft likoer schokolade eis suppe sauce sosse nudeln pizza burger gewuerz obst gemuese beere film serie spiel videospiel band rapper rapperin saenger saengerin trainer spieler team verein fc sv vfl vfb tsg borussia auto marke app'.split(' '));
+function variants(text){
+  const words=String(text).trim().split(/[\s-]+/).filter(Boolean),out=[];
+  for(let a=0;a<words.length;a++)for(let b=words.length;b>a;b--)if(b-a<words.length&&[...words.slice(0,a),...words.slice(b)].every(w=>EXTRA.has(norm(w))))out.push(words.slice(a,b).join(' '));
+  return out.sort((x,y)=>y.length-x.length);
+}
 function findEntry(list,text){
+  const direct=lookup(list,text);if(direct>=0)return direct;
+  for(const v of variants(text)){const t=norm(v),i=t.length>1?list.entries.findIndex(e=>e.accept.includes(t)):-1;if(i>=0)return i;}
+  // Andersherum: Auf der Liste steht „Nintendo 64“, gesagt wurde nur „64“.
+  const t=norm(text);if(t.length<2||EXTRA.has(t))return -1;
+  const hits=list.entries.flatMap((e,i)=>variants(e.label).some(v=>norm(v)===t)?[i]:[]);return hits.length===1?hits[0]:-1;
+}
+// Erst exakt, dann mit kleiner Tippfehler-Toleranz. Gibt den Index zurück oder -1.
+function lookup(list,text){
   const t=norm(text);if(!t)return -1;
   const exact=list.entries.findIndex(e=>e.accept.includes(t));if(exact>=0)return exact;
   let best=-1,score=99;

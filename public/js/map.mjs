@@ -4,7 +4,7 @@ const W = 1000, rad = Math.PI / 180;
 export const project = (lon, lat) => [(lon + 180) / 360 * W, (.5 - Math.log(Math.tan(Math.PI / 4 + Math.max(-85, Math.min(85, lat)) * rad / 2)) / (2 * Math.PI)) * W];
 export const unproject = (x, y) => ({ lon: x / W * 360 - 180, lat: (2 * Math.atan(Math.exp((.5 - y / W) * 2 * Math.PI)) - Math.PI / 2) / rad });
 export function distance(a, b) { const h = Math.sin((b.lat - a.lat) * rad / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin((b.lon - a.lon) * rad / 2) ** 2; return 12742.0176 * Math.asin(Math.sqrt(Math.min(1, h))); }
-const REGIONS = { germany: { box: [5.3, 15.6, 47.1, 55.2], limit: [4, 17, 46, 57], file: 'europe', states: true }, europe: { box: [-25, 42, 34.5, 70.5], limit: [-33, 43, 32, 73], file: 'europe' }, world: { box: [-172, 180, -56, 77], limit: [-180, 180, -85, 85], file: 'world' } };
+const REGIONS = { germany: { box: [5.3, 15.6, 47.1, 55.2], limit: [4, 17, 46, 57], file: 'europe', states: true }, europe: { box: [-25, 42, 34.5, 70.5], limit: [-33, 43, 32, 73], file: 'europe' }, world: { box: [-172, 180, -56, 77], limit: [-180, 180, -85, 85], file: 'world' }, america: { box: [-128, -64, 22, 52], limit: [-179, -50, 14, 75], file: 'world', lines: '/media/map-states.json' } };
 // TopoJSON zu gezeichneten Pfaden in Weltkoordinaten 0 bis 1000.
 export function decode(topology) {
   const { scale: [kx, ky], translate: [tx, ty] } = topology.transform;
@@ -19,7 +19,18 @@ export function decode(topology) {
   return layers;
 }
 const toPath = f => { const p = new Path2D(); for (const r of f.rings) { r.forEach(([x, y], i) => i ? p.lineTo(x, y) : p.moveTo(x, y)); if (f.closed) p.closePath(); } return p; };
-const loaded = new Map(); let relief = null;
+const loaded = new Map(), grids = new Map(); let relief = null;
+// Grenzen der US-Bundesstaaten und der kanadischen Provinzen, nur für die Amerikakarte.
+function loadGrid(url) {
+  if (!grids.has(url)) grids.set(url, fetch(url).then(r => r.json()).then(rings => { const p = new Path2D(); for (const r of rings) { r.forEach(([x, y], i) => i ? p.lineTo(...project(x, y)) : p.moveTo(...project(x, y))); p.closePath(); } return p; }).catch(() => { grids.delete(url); return null; }));
+  return grids.get(url);
+}
+/* Fläche, Fluss oder Gebirgskamm aus der Auflösung, als Pfad in Weltkoordinaten. Die Box umfasst nur die großen Teile. */
+function shapeOf(s) {
+  const path = new Path2D(), parts = s.parts.map(r => r.map(([lon, lat]) => project(lon, lat))), boxes = parts.map(r => [Math.min(...r.map(p => p[0])), Math.min(...r.map(p => p[1])), Math.max(...r.map(p => p[0])), Math.max(...r.map(p => p[1]))]), size = b => Math.max(b[2] - b[0], b[3] - b[1]), top = Math.max(...boxes.map(size));
+  parts.forEach(r => { r.forEach(([x, y], i) => i ? path.lineTo(x, y) : path.moveTo(x, y)); if (s.closed) path.closePath(); else if (r.length === 1) path.lineTo(r[0][0] + 1e-6, r[0][1]); });
+  const big = boxes.filter(b => size(b) >= top * .3), lat = s.parts[0][0][1]; return { ...s, path, box: [Math.min(...big.map(b => b[0])), Math.min(...big.map(b => b[1])), Math.max(...big.map(b => b[2])), Math.max(...big.map(b => b[3]))], band: s.ridge ? s.wide * 2 / 40075 * W / Math.cos(lat * rad) : 0 };
+}
 export const preload = region => load(REGIONS[region]?.file || 'world');
 function load(name) {
   if (!loaded.has(name)) loaded.set(name, fetch('/media/map-' + name + '.json').then(r => { if (!r.ok) throw Error('Karte'); return r.json(); }).then(d => { const l = {}; for (const part of d.parts) for (const [k, list] of Object.entries(decode(part))) l[k] = list.map(f => ({ ...f, path: toPath(f) })); return l; }).catch(e => { loaded.delete(name); throw e; }));
@@ -36,7 +47,7 @@ function loadRelief() {
 }
 const LAND = ['#f6d58b', '#f2b9a0', '#cfe0a0', '#e9c1d6', '#b8dcc4', '#f3e3b4', '#cdbfe6', '#f0c98f'];
 export function mountMap(canvas, { region = 'world', marker = null, locked = false, color = '#ff3d57', onPick = () => {}, onSound = () => {} } = {}) {
-  const spec = REGIONS[region] || REGIONS.world, g = canvas.getContext('2d'); let layers = null, shade = null, w = 0, h = 0, dpr = 1, view = { x: 500, y: 400, s: 1 }, home = null, pin = marker, dropAt = 0, entries = [], target = null, targetAt = 0, alive = true, dirty = true, fly = null, hover = null;
+  const spec = REGIONS[region] || REGIONS.world, g = canvas.getContext('2d'); let layers = null, under = null, edge = null, shade = null, grid = null, w = 0, h = 0, dpr = 1, view = { x: 500, y: 400, s: 1 }, home = null, pin = marker, dropAt = 0, entries = [], target = null, targetAt = 0, alive = true, dirty = true, fly = null, hover = null;
   const [x0, y0] = project(spec.box[0], spec.box[3]), [x1, y1] = project(spec.box[1], spec.box[2]), [lx0, ly0] = project(spec.limit[0], spec.limit[3]), [lx1, ly1] = project(spec.limit[1], spec.limit[2]);
   const fit = (a, b, c, d, pad = 1.04) => ({ x: (a + c) / 2, y: (b + d) / 2, s: Math.min(w / ((c - a) * pad), h / ((d - b) * pad)) });
   const screen = p => { const [x, y] = project(p.lon, p.lat); return [(x - view.x) * view.s + w / 2, (y - view.y) * view.s + h / 2]; };
@@ -52,12 +63,28 @@ export function mountMap(canvas, { region = 'world', marker = null, locked = fal
     g.fillStyle = star ? '#1b0f3d' : '#fff'; if (star) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? 3.2 : 7.4; g.lineTo(Math.cos(a) * q, -24 + Math.sin(a) * q); } g.fill(); } else { g.beginPath(); g.arc(0, -24, 4.8, 0, 7); g.fill(); } g.restore();
     if (label && since > .3) { g.font = '750 15px Anybody, sans-serif'; const tw = g.measureText(label).width, bx = Math.min(w - tw - 22, Math.max(6, x - tw / 2 - 8)), by = y - 44 * s - 27 < 4 ? y + 10 : y - 44 * s - 27; g.fillStyle = star ? '#ffc42e' : fill; g.beginPath(); g.roundRect(bx, by, tw + 16, 25, 5); g.fill(); g.lineWidth = 2; g.strokeStyle = '#1b0f3d'; g.stroke(); g.fillStyle = star ? '#1b0f3d' : '#fff'; g.fillText(label, bx + 8, by + 17.5); }
   }
+  /* Das Ziel leuchtet golden auf: Flächen blenden ein, Flüsse laufen von einem Ende zum anderen. */
+  function drawShape(s, px) {
+    const k = Math.min(1, (performance.now() - targetAt) / 900); if (k < 1) dirty = true; g.save(); g.lineCap = g.lineJoin = 'round'; g.globalAlpha = k;
+    if (s.closed) { g.fillStyle = 'rgba(255,196,46,.62)'; g.fill(s.path); g.lineWidth = 6 * px; g.strokeStyle = '#1b0f3d'; g.stroke(s.path); g.lineWidth = 3 * px; g.strokeStyle = '#ffc42e'; g.stroke(s.path); }
+    else { if (s.band) { g.lineWidth = s.band; g.strokeStyle = 'rgba(255,196,46,.55)'; g.stroke(s.path); } g.lineWidth = 9 * px; g.strokeStyle = '#1b0f3d'; g.stroke(s.path); g.lineWidth = 5 * px; g.strokeStyle = '#ffc42e'; g.stroke(s.path); }
+    g.restore();
+  }
+  // Name des Ziels ohne Nadel, wenn die Form selbst schon groß genug zu sehen ist
+  function tag({ point, label }) { const [x, y] = screen(point); g.save(); g.globalAlpha = Math.min(1, Math.max(0, (performance.now() - targetAt) / 500 - .6)); if (g.globalAlpha < 1) dirty = true; g.font = '800 17px Anybody, sans-serif'; const tw = g.measureText(label).width, bx = Math.min(w - tw - 24, Math.max(6, x - tw / 2 - 9)), by = Math.min(h - 32, Math.max(6, y - 14)); g.fillStyle = '#ffc42e'; g.beginPath(); g.roundRect(bx, by, tw + 18, 28, 5); g.fill(); g.lineWidth = 2; g.strokeStyle = '#1b0f3d'; g.stroke(); g.fillStyle = '#1b0f3d'; g.fillText(label, bx + 9, by + 19.5); g.restore(); }
+  /* Maßstab als Stück Maßband unten links, passt sich dem Zoom an. */
+  function drawScale() {
+    const lat = unproject(view.x, view.y).lat, perPx = 40075 * Math.cos(lat * rad) / W / view.s, want = perPx * Math.min(170, w * .3), p = 10 ** Math.floor(Math.log10(want)), n = [5, 2, 1].find(f => f * p <= want) * p, len = n / perPx, x = 12, y = h - 34; g.save(); g.fillStyle = '#ffc42e'; g.beginPath(); g.roundRect(x, y, len, 22, 3); g.fill(); g.fillStyle = '#1b0f3d';
+    for (let i = 0; i <= 10; i++) g.fillRect(x + len * i / 10 - (i === 10 ? 1.5 : 0), y, i % 5 ? 1 : 1.6, i % 5 ? 5 : 9); g.font = '800 12px Anybody, sans-serif'; g.textAlign = 'center'; g.fillText(km(n) + ' km', x + len / 2, y + 19); g.restore();
+  }
   function draw() {
     if (!alive) return; requestAnimationFrame(draw); if (!w || !home) { size(); return; }
     if (fly) { const k = Math.min(1, (performance.now() - fly.at) / fly.ms), e = k < .5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2; view.s = fly.from.s * (fly.to.s / fly.from.s) ** e; view.x = fly.from.x + (fly.to.x - fly.from.x) * e; view.y = fly.from.y + (fly.to.y - fly.from.y) * e; clampView(); dirty = true; if (k >= 1) fly = null; }
     if (!dirty) return; dirty = false; g.setTransform(dpr, 0, 0, dpr, 0, 0);
     const sea = g.createLinearGradient(0, 0, 0, h); sea.addColorStop(0, '#2a6fc4'); sea.addColorStop(1, '#1e53a8'); g.fillStyle = sea; g.fillRect(0, 0, w, h); if (!layers) return;
     g.save(); g.translate(w / 2, h / 2); g.scale(view.s, view.s); g.translate(-view.x, -view.y); g.lineJoin = 'round'; const px = 1 / view.s, land = layers.land.filter(visible), deep = view.s / (900 / W);
+    // Rund um den Kartenausschnitt geht das Land blass weiter, statt an der Datengrenze abzubrechen.
+    if (under) { const frame = () => g.rect(edge[0], edge[1], edge[2] - edge[0], edge[3] - edge[1]), rest = under.filter(visible); g.save(); g.beginPath(); g.rect(-W, -W, W * 3, W * 3); frame(); g.clip('evenodd'); g.fillStyle = '#8fa3cf'; for (const f of rest) g.fill(f.path); g.lineWidth = px; g.strokeStyle = 'rgba(27,15,61,.16)'; for (const f of rest) g.stroke(f.path); g.restore(); g.save(); g.beginPath(); frame(); g.clip(); }
     // Wasserlinien wie auf gestochenen Karten
     for (const [width, col] of [[22, 'rgba(110,180,240,.22)'], [13, 'rgba(140,205,250,.3)'], [6, 'rgba(190,230,255,.45)']]) { g.lineWidth = width * px; g.strokeStyle = col; for (const f of land) g.stroke(f.path); }
     for (const f of land) { const focus = !spec.states || f.p.i === 'DE'; g.fillStyle = focus ? (spec.states ? '#fbe3a1' : LAND[(f.p.c || 0) % 8]) : '#c9bfe0'; g.fill(f.path); }
@@ -65,15 +92,18 @@ export function mountMap(canvas, { region = 'world', marker = null, locked = fal
     if (layers.rivers) { g.strokeStyle = '#3d86d6'; for (const f of layers.rivers) { const rank = f.p.scalerank ?? 5; if (rank > 2 + Math.log2(Math.max(1, deep)) * 1.35 || !visible(f)) continue; g.lineWidth = Math.max(.7, 2.3 - rank * .22) * px; g.stroke(f.path); } }
     if (layers.lakes) { g.fillStyle = '#3d86d6'; for (const f of layers.lakes) if ((f.p.scalerank ?? 5) <= 2 + Math.log2(Math.max(1, deep)) * 1.5 && visible(f)) g.fill(f.path); }
     if (spec.states && layers.states) { g.setLineDash([5 * px, 3 * px]); g.lineWidth = 1.2 * px; g.strokeStyle = 'rgba(92,52,120,.75)'; for (const f of layers.states) if (visible(f)) g.stroke(f.path); g.setLineDash([]); }
-    g.lineWidth = 1.4 * px; g.strokeStyle = '#5c3478'; for (const f of land) g.stroke(f.path); g.restore();
+    if (grid) { g.lineWidth = 1 * px; g.strokeStyle = 'rgba(92,52,120,.55)'; g.stroke(grid); }
+    g.lineWidth = 1.4 * px; g.strokeStyle = '#5c3478'; for (const f of land) g.stroke(f.path); if (under) g.restore();
+    if (target?.shape) drawShape(target.shape, px); g.restore();
+    if (!target) drawScale();
     // Auflösung: Linie wächst vom Tipp zum Ziel, dazu läuft die Entfernung mit
     if (target) {
       const since = (performance.now() - targetAt) / 1000; g.font = '700 13px Anybody, sans-serif'; g.fillStyle = 'rgba(40,16,70,.78)'; g.textAlign = 'center';
       const taken = []; if (since > .5) for (const f of [...land].sort((p, q) => (q.box[2] - q.box[0]) * (q.box[3] - q.box[1]) - (p.box[2] - p.box[0]) * (p.box[3] - p.box[1]))) { if (!f.p.n || f.p.x === undefined) continue; const width = (f.box[2] - f.box[0]) * view.s; if (width < 62 || width < f.p.n.length * 7.4) continue; const [x, y] = screen({ lon: f.p.x, lat: f.p.y }), half = g.measureText(f.p.n).width / 2 + 4; if (x - half < 0 || x + half > w || taken.some(t => Math.abs(t[0] - x) < t[2] + half && Math.abs(t[1] - y) < 17)) continue; taken.push([x, y, half]); g.fillText(f.p.n, x, y); } g.textAlign = 'left';
-      for (const e of entries) { if (!e.point) continue; const k = Math.min(1, Math.max(0, (since - .5) / 1.1)); if (k < 1) dirty = true; const [ax, ay] = screen(e.point), [bx, by] = screen(target.point), ex = ax + (bx - ax) * k, ey = ay + (by - ay) * k; g.lineWidth = 6; g.strokeStyle = '#1b0f3d'; g.beginPath(); g.moveTo(ax, ay); g.lineTo(ex, ey); g.stroke(); g.lineWidth = 3; g.strokeStyle = e.color; g.stroke();
-        if (Math.hypot(bx - ax, by - ay) > 70) { const t = km(distance(e.point, target.point) * k) + ' km', part = entries.indexOf(e) ? .68 : .36, mx = ax + (bx - ax) * part * k, my = ay + (by - ay) * part * k; g.font = '750 14px Anybody, sans-serif'; const tw = g.measureText(t).width; g.fillStyle = '#1b0f3d'; g.beginPath(); g.roundRect(mx - tw / 2 - 7, my - 12, tw + 14, 23, 4); g.fill(); g.fillStyle = '#fff'; g.fillText(t, mx - tw / 2, my + 5); } }
+      for (const e of entries) { if (!e.point) continue; const k = Math.min(1, Math.max(0, (since - .5) / 1.1)); if (k < 1) dirty = true; const goal = e.goal || target.point, [ax, ay] = screen(e.point), [bx, by] = screen(goal); if (Math.hypot(bx - ax, by - ay) < 2) continue; const ex = ax + (bx - ax) * k, ey = ay + (by - ay) * k; g.lineWidth = 6; g.strokeStyle = '#1b0f3d'; g.beginPath(); g.moveTo(ax, ay); g.lineTo(ex, ey); g.stroke(); g.lineWidth = 3; g.strokeStyle = e.color; g.stroke();
+        if (Math.hypot(bx - ax, by - ay) > 70) { const t = km((e.error ?? distance(e.point, goal)) * k) + ' km', part = entries.indexOf(e) ? .68 : .36, mx = ax + (bx - ax) * part * k, my = ay + (by - ay) * part * k; g.font = '750 14px Anybody, sans-serif'; const tw = g.measureText(t).width; g.fillStyle = '#1b0f3d'; g.beginPath(); g.roundRect(mx - tw / 2 - 7, my - 12, tw + 14, 23, 4); g.fill(); g.fillStyle = '#fff'; g.fillText(t, mx - tw / 2, my + 5); } }
     }
-    for (const e of entries) if (e.point) drawPin(e.point, e.color, { label: e.label, at: e.at }); if (target) drawPin(target.point, '#ffc42e', { label: target.label, at: targetAt, big: true, star: true });
+    for (const e of entries) if (e.point) drawPin(e.point, e.color, { label: e.label, at: e.at }); if (target) { const b = target.shape?.box, size = b ? Math.max(b[2] - b[0], b[3] - b[1]) * view.s : 0; if (size > 26) tag(target); else drawPin(target.point, '#ffc42e', { label: target.label, at: targetAt, big: true, star: true }); }
     if (pin && !entries.length) drawPin(pin, color, { at: dropAt });
     if (hover && !locked && !pin) { g.strokeStyle = 'rgba(27,15,61,.55)'; g.lineWidth = 1.5; g.beginPath(); g.arc(hover[0], hover[1], 11, 0, 7); g.moveTo(hover[0] - 17, hover[1]); g.lineTo(hover[0] + 17, hover[1]); g.moveTo(hover[0], hover[1] - 17); g.lineTo(hover[0], hover[1] + 17); g.stroke(); }
   }
@@ -86,11 +116,13 @@ export function mountMap(canvas, { region = 'world', marker = null, locked = fal
   const up = e => { const p = points.get(e.pointerId); points.delete(e.pointerId); canvas.classList.remove('dragging'); if (p && e.type === 'pointerup' && moved <= 6 && !locked) { place(...p); onSound('pin'); } };
   on('pointerup', up); on('pointercancel', up); on('pointerleave', () => { hover = null; dirty = true; }); on('wheel', e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * .0016), ...at(e)); }, { passive: false });
   on('keydown', e => { const m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (m && !locked) { e.preventDefault(); const [x, y] = pin ? screen(pin) : [w / 2, h / 2], k = e.shiftKey ? 30 : 7; place(x + m[0] * k, y + m[1] * k); dropAt = 0; } else if (e.key === '+') zoom(1.4); else if (e.key === '-') zoom(1 / 1.4); });
-  load(spec.file).then(l => { layers = l; dirty = true; canvas.dataset.ready = '1'; }).catch(() => { canvas.dataset.ready = 'error'; }); loadRelief().then(s => { shade = s; dirty = true; }); size(); draw();
+  // Der Rand der Europadaten liegt bei allen Ländern auf derselben Linie, knapp innerhalb wird abgeschnitten.
+  if (region === 'europe') Promise.all([load('europe'), load('world')]).then(([a, b]) => { const e = 1 / 90, B = a.land.map(f => f.box); edge = [Math.min(...B.map(x => x[0])) + e, Math.min(...B.map(x => x[1])) + e, Math.max(...B.map(x => x[2])) - e, Math.max(...B.map(x => x[3])) - e]; under = b.land; dirty = true; }).catch(() => {});
+  load(spec.file).then(l => { layers = l; dirty = true; canvas.dataset.ready = '1'; }).catch(() => { canvas.dataset.ready = 'error'; }); if (spec.lines) loadGrid(spec.lines).then(p => { grid = p; dirty = true; }); loadRelief().then(s => { shade = s; dirty = true; }); size(); draw();
   return {
     zoom, home() { fly = { from: { ...view }, to: { ...home }, at: performance.now(), ms: 500 }; dirty = true; },
     setEntries(list) { entries = list.map((e, i) => ({ ...e, at: entries[i]?.at || performance.now() })); dirty = true; },
-    reveal(point, label) { target = { point, label }; targetAt = performance.now(); const all = [point, ...entries.map(e => e.point).filter(Boolean)].map(p => project(p.lon, p.lat)), xs = all.map(p => p[0]), ys = all.map(p => p[1]); const to = fit(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), 1.55); to.s = Math.min(to.s, home.s * 5); if (!Number.isFinite(to.s)) to.s = home.s * 4; to.y -= 18 / to.s; fly = { from: { ...view }, to, at: performance.now(), ms: matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 1300 }; dirty = true; },
+    reveal(point, label, shape = null) { target = { point, label, shape: shape && shapeOf(shape) }; targetAt = performance.now(); const b = target.shape?.box, all = [...(b ? [[b[0], b[1]], [b[2], b[3]]] : [project(point.lon, point.lat)]), ...entries.map(e => e.point).filter(Boolean).map(p => project(p.lon, p.lat))], xs = all.map(p => p[0]), ys = all.map(p => p[1]); const to = fit(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), 1.55); to.s = Math.min(to.s, home.s * 5); if (!Number.isFinite(to.s)) to.s = home.s * 4; to.y -= 18 / to.s; fly = { from: { ...view }, to, at: performance.now(), ms: matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 1300 }; dirty = true; },
     destroy() { alive = false; watch.disconnect(); },
   };
 }

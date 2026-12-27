@@ -79,6 +79,8 @@ const memory=new Map();
 const keyOf=spec=>'v2:'+(spec.file?'file:'+spec.file:'title:'+spec.title);
 function get(spec){
   if(!spec)return Promise.resolve(null);
+  // Kennzeichen und Flaggen zeichnet der Server selbst.
+  if(spec.svg)return Promise.resolve({src:'data:image/svg+xml;base64,'+Buffer.from(spec.svg()).toString('base64'),author:spec.credit,license:'',fileUrl:''});
   if(spec.local)return local(spec.local);
   const key=keyOf(spec),now=Date.now(),hit=memory.get(key);
   if(hit&&hit.expires>now)return hit.promise;

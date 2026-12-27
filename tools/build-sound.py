@@ -184,3 +184,11 @@ for bar,ch in enumerate([(50,54,57,62),(55,59,62,67),(45,49,52,57),(50,54,57,62)
     for k in range(12 if bar<3 else 24): x.add(bell(N(ch[k%4]+24+(12 if k%8>3 else 0)),.5),q+k*b/4,.13,np.sin(k)*.8)
 x.add(cym(3),s,.4).add(cym(4),s+9*b,.5).add(boom(40,2),s+9*b,1)
 save('fanfare',verb(x.b,HALL,.3),.88,False,128)
+# Tomate trifft: feuchter Klatscher mit tiefem Schlag und ein paar Tropfen
+x=Mix(.9);x.add(bp(noise(.22),250,2600)*np.exp(-T(.22)*26),0,1);x.add(boom(92,.3),0,.9);x.add(bp(noise(.3),900,5200)*np.exp(-T(.3)*14)*(.5+.5*np.sin(2*np.pi*31*T(.3))),.03,.45)
+for i in range(6): d=.05;t=T(d);x.add(np.sin(2*np.pi*(420+R.uniform(0,500)+2600*t)*t)*np.exp(-t*60),.12+R.uniform(0,.38),.16,R.uniform(-.6,.6))
+save('splat',verb(x.b,ROOM,.18),.8)
+# Hammer des Notars: zwei trockene Holzschläge
+def knock(g=1): t=T(.22);return (np.sin(2*np.pi*(185+90*np.exp(-t*70))*t)*np.exp(-t*30)+.55*np.sin(2*np.pi*640*t)*np.exp(-t*55)+.35*bp(noise(.22),900,4200)*np.exp(-t*90))*g
+x=Mix(.9);x.add(knock(),0,1).add(knock(.8),.2,.8)
+save('gavel',verb(x.b,ROOM,.22),.85)

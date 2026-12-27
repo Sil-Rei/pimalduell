@@ -3,7 +3,8 @@ import * as T from '../vendor/three.min.js';
 import { Crowd, makeFigure, lookFor, HOST, SIT, STAND, rand } from './people.mjs';
 import { makeTable, makeStool, makeLogo, makeWall, makeHalo, canvasOf, textureOf, std, glow, type, RED, BLUE, GOLD, INK, TOP, TAU } from './set.mjs';
 import { createPost, createMirror } from './post.mjs';
-import { level, isTalking } from './audio.mjs';
+import { level, isTalking, play } from './audio.mjs';
+import { createTomatoes } from './tomatoes.mjs';
 const V = (x, y, z) => new T.Vector3(x, y, z), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), smooth = x => x * x * (3 - 2 * x), mixIn = (dt, speed) => 1 - Math.exp(-dt * speed);
 export const reducedMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const FLOOR = .25, STAGE = 4.9, PLACE = [{ x: -1.56, ry: Math.PI / 2, color: RED }, { x: 1.56, ry: -Math.PI / 2, color: BLUE }];
@@ -90,6 +91,9 @@ export function createStudio(canvas) {
     party = now + 13; confetti.visible = true; const cx = who === null ? 0 : PLACE[who].x * .9;
     bits.forEach((b, i) => { const s = i % 2 ? 1 : -1, wave = i % 3; if (i % 5 < 3) { b.p.set(cx + s * 1.9, .4, .9); b.v.set(-s * (.6 + r() * 2.2), 5.5 + r() * 4.2, (r() - .5) * 3.2 + .4); b.at = now + wave * .42; } else { b.p.set((r() - .5) * 9, 6 + r() * 3.5, (r() - .5) * 8); b.v.set(0, -.4, 0); b.at = now + 1 + r() * 5; } });
   }
+  // ---------- Tomaten ----------
+  let lastSplat = 0; const tomatoes = createTomatoes(scene, { floor: FLOOR + .006, deskTop: FLOOR + TOP + .012, deskReach: .85, bones: i => players[i]?.fig.bones, onSplat: p => { if (now - lastSplat < .07) return; lastSplat = now; play('splat', { gain: .5 + Math.random() * .4, rate: .82 + Math.random() * .4, pan: clamp(p.x / 3, -.7, .7) }); },
+    origins: () => { const list = crowd.people; for (let k = 0; k < 12; k++) { const p = list[Math.floor(Math.random() * list.length)]; if (p.eager > .4) return V(p.x, p.y + 1.45, p.z); } return null; } });
   const trophy = new T.Group(); { const gold = new T.MeshStandardMaterial({ color: '#ffcb45', metalness: .95, roughness: .2, emissive: '#7a4a00', emissiveIntensity: .35 }), t = (geo, x, y, z, rz = 0) => { const m = new T.Mesh(geo, gold); m.position.set(x, y, z); m.rotation.z = rz; m.castShadow = true; trophy.add(m); }; t(new T.CylinderGeometry(.13, .16, .06, 30), 0, .03, 0); t(new T.CylinderGeometry(.03, .055, .1, 20), 0, .1, 0); t(new T.CapsuleGeometry(.026, .27, 6, 12), 0, .43, 0, Math.PI / 2); t(new T.CapsuleGeometry(.026, .24, 6, 12), -.065, .29, 0, -.12); t(new T.CapsuleGeometry(.026, .24, 6, 12), .07, .29, 0, .14); t(new T.TorusGeometry(.13, .014, 8, 30, Math.PI), 0, .15, 0, Math.PI); trophy.visible = false; shine(trophy); scene.add(trophy); }
   // ---------- Regie ----------
   let now = 0, shot = { ...SHOTS.high }, shotAt = 0, from = { p: camera.position.clone(), t: V(0, 1, 0), f: 40, v: .2 }, need = .2, wide = 0, look = V(0, 1, 0), fov = 40, travel = 2.2, ride = null, orbit = 'lobby', lift = 0, liftNow = 0, open = 1, openNow = 1, moodUntil = 0, energy = 0, tense = 0, logoY = 0, winner, hostAct = 'idle', hostActUntil = 0, focusSide = null, tour = null, w = 1, h = 1, quality = 1, slow = 0, fast = 0, still = reducedMotion();
@@ -119,6 +123,7 @@ export function createStudio(canvas) {
     if (p.act === 'win') { const j = Math.sin(t * 9) * .12; b.shL = [-.2, 0, 2.3 + j]; b.shR = [-.2, 0, -2.3 - j]; b.elL = [0, 0, .4]; b.elR = [0, 0, -.4]; b.spine = [-.04, 0, 0]; b.chest = [0, side * .35, 0]; b.head = [-.2, side * .35, 0]; b.lift = Math.abs(Math.sin(t * 6.5)) * .06; }
     if (p.act === 'point') { const j = Math.sin(t * 9) * .14; b.shR = [-1.9 + j, 0, -.35]; b.elR = [-1.5, 0, 0]; b.head = [-.18, side * .3, 0]; b.chest = [0, side * .2, 0]; b.lift = Math.abs(Math.sin(t * 7)) * .03 * Math.max(0, 1 - since / 3); }
     if (p.act === 'sad') { b.spine = [.22, 0, 0]; b.chest = [.2, 0, 0]; b.shL = [-.9, -.3, .1]; b.shR = [-.9, .3, -.1]; b.head = [.36, Math.sin(t * 2.6) * .16, 0]; }
+    if (p.act === 'hit') { const j = Math.sin(t * 17) * .05, k = Math.sin(t * 5) * .1; b.spine = [.26 + j, 0, k * .4]; b.chest = [.24, k, 0]; b.shR = [-2.05 + j, .45, .1]; b.elR = [-1.75, .3, 0]; b.shL = [-2.05 - j, -.45, -.1]; b.elL = [-1.75, -.3, 0]; b.head = [.3, k * 1.6, j * 2]; }
     if (p.act === 'facepalm') { b.spine = [.2, 0, 0]; b.chest = [.18, 0, 0]; b.shR = [-2.22, .5, .08]; b.elR = [-1.55, .27, 0]; b.head = [.24, Math.sin(t * 2.2) * .07, 0]; }
     return b;
   }
@@ -143,7 +148,7 @@ export function createStudio(canvas) {
     camera.fov = Math.min(88, Math.max(fov * narrow, 2 * Math.atan(wide / camera.aspect) * 180 / Math.PI, 2 * Math.atan(need * (narrow > 1.3 ? 1.12 : 1) / Math.max(.1, openNow)) * 180 / Math.PI)); liftNow += (lift - liftNow) * mixIn(dt, 4); camera.setViewOffset(w, h, 0, Math.round(liftNow * h), w, h); camera.lookAt(look); camera.updateProjectionMatrix();
     // Figuren
     host.update(dt, t, hostPose(t), level(), hostAct === 'shrug' && t < hostActUntil ? -.2 : .5);
-    players.forEach((p, i) => { if (!p) return; const joy = ['sad', 'facepalm'].includes(p.act) ? -.8 : ['win', 'point'].includes(p.act) ? 1 : .2, up = orbit === 'winner' && (winner === i || winner === null); p.fig.root.position.set(up ? PLACE[i].x * .82 : PLACE[i].x, FLOOR, up ? 1.15 : 0); p.fig.root.rotation.y = up ? 0 : PLACE[i].ry; p.fig.update(dt, t, up ? victoryPose(t + i * .2) : playerPose(p, i, t), 0, joy, up ? UP : SIT); });
+    players.forEach((p, i) => { if (!p) return; const joy = ['sad', 'facepalm', 'hit'].includes(p.act) ? -.8 : ['win', 'point'].includes(p.act) ? 1 : .2, up = orbit === 'winner' && (winner === i || winner === null); p.fig.root.position.set(up ? PLACE[i].x * .82 : PLACE[i].x, FLOOR, up ? 1.15 : 0); p.fig.root.rotation.y = up ? 0 : PLACE[i].ry; p.fig.update(dt, t, up ? victoryPose(t + i * .2) : playerPose(p, i, t), 0, joy, up ? UP : SIT); });
     const pop = i => Math.max(0, 1 - (t - flashAt[i]) / 1.8);
     pults.forEach((p, i) => { p.pressed = Math.max(0, p.pressed - dt * 1.1); const pulse = p.lit > t ? .5 + .5 * Math.sin(t * 16) : 0; p.domeMat.emissiveIntensity = .4 + p.pressed * 2.4 + pulse * 2; p.dome.scale.y = .72 - .35 * clamp(p.pressed * 4 - 3); p.edgeMat.color.set(PLACE[i].color).multiplyScalar(1.6 + pulse * 1.6 + (focusSide === i ? .6 : 0)); rims[i].intensity = 30 + pulse * 70 + (focusSide === i ? 26 : 0) + pop(i) * 50; });
     // Lichtstimmung: bei Spannung bleibt nur der Tisch hell, bei Jubel fährt alles hoch
@@ -157,6 +162,7 @@ export function createStudio(canvas) {
     halo.band.rotation.y = still ? 0 : t * (.05 + energy * .1); halo.rim.color.set(side || '#ffffff').multiplyScalar(1.3); dust.rotation.y = t * .012; dust.position.y = Math.sin(t * .13) * .15;
     if (trophy.visible) { const p = players[winner]; p.fig.bones.wrR.getWorldPosition(trophy.position); trophy.position.y += .1; trophy.rotation.y = t * 1.3; }
     if (confetti.visible) { let alive = 0; bits.forEach((b, i) => { if (t < b.at) { confetti.setMatrixAt(i, tmpM.makeTranslation(0, -9, 0)); alive++; return; } if (b.p.y > .27) { b.v.y -= 7.2 * dt; const drag = Math.exp(-dt * 1.7); b.v.multiplyScalar(drag); if (b.v.y < -1.15) b.v.y = -1.15; b.p.addScaledVector(b.v, dt); b.p.x += Math.sin(t * 2.4 + i) * .22 * dt; b.r += b.w * dt; alive++; } confetti.setMatrixAt(i, tmpM.compose(b.p, tmpQ.setFromAxisAngle(b.a, b.r), one)); }); confetti.instanceMatrix.needsUpdate = true; if (party && t > party) party = 0; }
+    tomatoes.update(t, dt);
     if (!draw) return;
     if (quality > .55) mirror.render(scene, camera); if (quality > .7) post.render(scene, camera); else renderer.render(scene, camera);
     if (dt > .036) slow += dt; else fast += dt; if (slow + fast > 4) { if (slow > 2.4 && quality > .5) { quality -= .16; if (quality < .8) renderer.shadowMap.autoUpdate = false; mirror.mesh.visible = quality > .55; resize(); } slow = fast = 0; }
@@ -165,13 +171,15 @@ export function createStudio(canvas) {
   document.addEventListener('visibilitychange', () => { running = !document.hidden; last = performance.now() / 1000; });
   const api = {
     setPlayers, celebrate, flyIn, cut,
-    lobby() { ride = null; orbit = 'lobby'; tour = null; focusSide = null; trophy.visible = false; confetti.visible = false; party = 0; winner = undefined; players.forEach(p => { if (p) p.act = 'idle'; }); },
-    winner(i) { winner = i; ride = null; orbit = 'winner'; tour = null; focusSide = i; players.forEach((p, k) => { if (p) { p.act = i === null || k === i ? 'win' : 'facepalm'; p.at = now; } }); trophy.visible = i !== null && !!players[i]; celebrate(i); },
+    lobby() { tomatoes.clear(); ride = null; orbit = 'lobby'; tour = null; focusSide = null; trophy.visible = false; confetti.visible = false; party = 0; winner = undefined; players.forEach(p => { if (p) p.act = 'idle'; }); },
+    winner(i) { tomatoes.clear(); winner = i; ride = null; orbit = 'winner'; tour = null; focusSide = i; players.forEach((p, k) => { if (p) { p.act = i === null || k === i ? 'win' : 'facepalm'; p.at = now; } }); trophy.visible = i !== null && !!players[i]; celebrate(i); },
     /* Wechselt langsam zwischen mehreren Einstellungen, solange beide nachdenken. */
     tour(list, hold = 11) { if (still) return; tour = { list, hold, i: -1, at: now + 7 }; },
     wall(state) { wall.set(state); },
     mood(name, seconds = 4) { crowd.setMood(name, now); moodUntil = seconds ? now + seconds : 0; },
     act(i, name) { const p = players[i]; if (p && p.act !== name) { p.act = name; p.at = now; } }, actAll(name) { players.forEach((_, i) => api.act(i, name)); },
+    /* Das Publikum läuft rot an und wirft. targets: Liste der Spieler, die es abbekommen. */
+    tomatoes(targets, count = 26, seconds = 3.2) { if (still) return; tomatoes.barrage(targets.filter(i => players[i]), now, count, seconds); }, clean() { tomatoes.clear(); }, get mess() { return tomatoes.stuck; },
     hostAct(name, seconds = 2.4) { hostAct = name; hostActUntil = now + seconds; },
     press(i) { api.act(i, 'press'); players[i] && (players[i].at = now); pults[i].pressed = 1; }, flash(i, seconds = 2.4) { pults[i].lit = now + seconds; }, focus(i) { focusSide = i; },
     /* Die Oberfläche deckt den unteren Teil des Bilds ab, das Motiv rückt entsprechend nach oben. */

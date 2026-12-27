@@ -17,11 +17,12 @@
   <header id="top">
     <div id="bug" class="bug" hidden></div>
     <nav class="controls" aria-label="Ton und Spiel">
-      <button type="button" id="mixerOpen" aria-expanded="false" aria-controls="mixer">Lautstärke</button><button type="button" id="leave" hidden>Verlassen</button>
+      <button type="button" id="vetoOpen" data-veto="ask" hidden>Einspruch</button><button type="button" id="mixerOpen" aria-expanded="false" aria-controls="mixer">Lautstärke</button><button type="button" id="leave" hidden>Verlassen</button>
     </nav>
     <div id="mixer" class="mixer" role="group" aria-label="Lautstärke" hidden></div>
   </header>
   <main id="app"><p class="boot">Das Studio wird aufgebaut</p></main>
+  <section id="veto" class="veto" role="alertdialog" aria-labelledby="vetoHead" hidden></section>
   <p id="sub" class="sub" role="status" hidden></p>
   <div id="toast" class="toast" role="alert" hidden></div>
   <dialog id="zoom"><form method="dialog"><button aria-label="Bild schließen">Schließen</button></form><img alt=""></dialog>

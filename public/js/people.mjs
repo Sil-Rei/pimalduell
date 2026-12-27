@@ -45,17 +45,20 @@ function bake(spec, jaw) {
   const geo = {}; for (const [k, o] of Object.entries(out)) { const x = geo[k] = new T.BufferGeometry(); x.setAttribute('position', new T.Float32BufferAttribute(o.p, 3)); x.setAttribute('color', new T.Float32BufferAttribute(o.c, 3)); x.computeVertexNormals(); }
   g.dispose(); for (const k of ['head', 'armL', 'armR']) pivot[k].sub(pivot.torso); return { geo, pivot };
 }
+const WHITE = new T.Color(1, 1, 1), FURY = new T.Color(2.7, .2, .16), shade = new T.Color();
 export class Crowd {
   constructor(scene, seats, seed = 5, kinds = 26) {
-    const r = rand(seed), mat = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: T.DoubleSide }); this.n = seats.length; this.mood = 'idle'; this.moodAt = 0; this.focus = -1; this.focusAt = -99; this.meshes = [];
+    const r = rand(seed), mat = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: T.DoubleSide }); this.n = seats.length; this.heat = 0; this.last = 0; this.cool = true; this.mood = 'idle'; this.moodAt = 0; this.focus = -1; this.focusAt = -99; this.meshes = [];
     const types = Array.from({ length: kinds }, (_, i) => bake(guest(r), i % 3 === 0 ? .2 : i % 3 === 1 ? .06 : 0)), lists = types.map(() => []);
     this.people = seats.map((seat, i) => { const p = { ...seat, i, kind: (i * 7 + Math.floor(r() * 5)) % kinds, phase: r() * TAU, tempo: .85 + r() * .4, size: .95 + r() * .12, eager: r(), look: r() * TAU, m: { legs: new T.Matrix4(), torso: new T.Matrix4(), head: new T.Matrix4(), armL: new T.Matrix4(), armR: new T.Matrix4() } }; p.pivot = types[p.kind].pivot; lists[p.kind].push(p); return p; });
-    types.forEach((type, k) => { if (lists[k].length) for (const [part, geo] of Object.entries(type.geo)) { const mesh = new T.InstancedMesh(geo, mat, lists[k].length); mesh.frustumCulled = false; mesh.instanceMatrix.setUsage(T.DynamicDrawUsage); scene.add(mesh); this.meshes.push({ part, mesh, list: lists[k] }); } });
+    types.forEach((type, k) => { if (lists[k].length) for (const [part, geo] of Object.entries(type.geo)) { const mesh = new T.InstancedMesh(geo, mat, lists[k].length); mesh.frustumCulled = false; mesh.instanceMatrix.setUsage(T.DynamicDrawUsage); if (part === 'head') for (let i = 0; i < lists[k].length; i++) mesh.setColorAt(i, WHITE); scene.add(mesh); this.meshes.push({ part, mesh, list: lists[k] }); } });
     this.q = new T.Quaternion(); this.e = new T.Euler(); this.v = new T.Vector3(); this.s = new T.Vector3(); this.a = new T.Matrix4(); this.b = new T.Matrix4();
   }
   setMood(mood, time) { this.mood = mood; this.moodAt = time; }
   local(out, parent, at, rx, ry, rz) { this.a.compose(at, this.q.setFromEuler(this.e.set(rx, ry, rz)), this.s.set(1, 1, 1)); out.multiplyMatrices(parent, this.a); }
   update(t) {
+    // Vor Wut steigt allen das Blut in den Kopf, beim Abkühlen verschwindet es langsam wieder.
+    this.heat += ((this.mood === 'rage' ? 1 : 0) - this.heat) * (1 - Math.exp(-Math.min(.1, Math.max(0, t - this.last)) * (this.mood === 'rage' ? 2.6 : 1.1))); this.last = t;
     const since = t - this.moodAt;
     for (const p of this.people) {
       const delay = p.phase * .09, on = since > delay && p.eager > .12 ? Math.min(1, (since - delay) * 3) : 0, beat = t * p.tempo, mood = on ? this.mood : 'idle';
@@ -65,6 +68,7 @@ export class Crowd {
       else if (mood === 'boo') { al = -.7 + Math.sin(t * 7 + p.phase) * .25; ar = p.eager > .5 ? -.75 + Math.cos(t * 6.5 + p.phase) * .25 : .1; lean = .16; turn = Math.sin(t * 5 + p.phase) * .32; }
       else if (mood === 'gasp') { al = ar = -1.05; zl = -.42; zr = .42; lean = -.1; nod = -.1; turn *= .2; }
       else if (mood === 'laugh') { lean = .1 + Math.sin(t * 11 * p.tempo + p.phase) * .09; nod = Math.sin(t * 11 + p.phase) * .1; al = -.2; ar = p.eager > .6 ? -.8 + Math.sin(t * 12) * .2 : .1; }
+      else if (mood === 'rage') { const c = (t * 1.15 * p.tempo + p.phase) % 1, up = c < .55 ? c / .55 : 1 - (c - .55) / .13, thrower = p.eager > .4; lift = .1 + Math.abs(Math.sin(t * 7 * p.tempo + p.phase)) * .07; lean = .14 + (c > .55 && c < .8 ? .14 : 0); turn = Math.sin(t * 6 + p.phase) * .14; nod = .1 + Math.sin(t * 13 + p.phase) * .09; ar = thrower ? -.7 - Math.max(0, up) * 2.2 : -1.9 + Math.sin(t * 14 + p.phase) * .35; al = p.eager > .7 ? -1.9 + Math.sin(t * 15 + p.phase) * .35 : -.4; zr = -.12; }
       else if (mood === 'tense') { lean = .13; turn *= .25; al = ar = -.3; zl = -.3; zr = .3; }
       if (p.i === this.focus && t - this.focusAt < 4.5) { const f = Math.min(1, (t - this.focusAt) * 4, (4.5 - (t - this.focusAt)) * 3); lift = Math.max(lift, .16 * f); ar = -1.7 + Math.sin(t * 10) * .35; zr = -.2; lean = .08; nod = Math.sin(t * 13) * .07; }
       if (mood !== 'idle') lift *= on;
@@ -72,5 +76,6 @@ export class Crowd {
       this.local(p.m.torso, this.b, p.pivot.torso, lean, turn * .25, sway); this.local(p.m.head, p.m.torso, p.pivot.head, nod, turn, -sway * 1.5); this.local(p.m.armL, p.m.torso, p.pivot.armL, al, 0, zl); this.local(p.m.armR, p.m.torso, p.pivot.armR, ar, 0, zr);
     }
     for (const { part, mesh, list } of this.meshes) { const arr = mesh.instanceMatrix.array; for (let i = 0; i < list.length; i++) arr.set(list[i].m[part].elements, i * 16); mesh.instanceMatrix.needsUpdate = true; }
+    const hot = this.heat > .01; if (hot || !this.cool) { this.cool = !hot; for (const { part, mesh, list } of this.meshes) if (part === 'head') { list.forEach((p, i) => mesh.setColorAt(i, shade.copy(WHITE).lerp(FURY, hot ? Math.min(1, this.heat * (.7 + p.eager * .5)) * (.88 + .12 * Math.sin(t * 9 + p.phase)) : 0))); mesh.instanceColor.needsUpdate = true; } }
   }
 }

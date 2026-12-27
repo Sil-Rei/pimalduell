@@ -33,7 +33,7 @@ export function unlock() {
   for (const [name, fader] of Object.entries({ sfx: 'sfx', music: 'music', theme: 'music', host: 'host', crowd: 'crowd', people: 'crowd', room: 'crowd' })) { bus[name] = ctx.createGain(); bus[name].connect(faders[fader]); }
   bus.music.gain.value = 0; bus.crowd.gain.value = .62; bus.room.gain.value = .12;
   meter = ctx.createAnalyser(); meter.fftSize = 512; meter.smoothingTimeConstant = .35; meterData = new Uint8Array(meter.fftSize); bus.host.connect(meter);
-  ['lock', 'tick', 'tock', 'detent', 'click', 'applause', 'cheer', 'boo', 'gasp', 'aww', 'laugh', 'drumroll', 'point', 'count', 'pin', 'flip', 'right', 'wrong', 'buzz-red', 'buzz-blue', 'whoosh', 'hit', 'register', 'fail', 'zoom', 'theme'].forEach(buffer);
+  ['lock', 'tick', 'tock', 'detent', 'click', 'applause', 'cheer', 'boo', 'gasp', 'aww', 'laugh', 'drumroll', 'point', 'count', 'pin', 'flip', 'right', 'wrong', 'buzz-red', 'buzz-blue', 'whoosh', 'hit', 'register', 'splat', 'gavel', 'fail', 'zoom', 'theme'].forEach(buffer);
   buffer('murmur').then(b => { if (!b || ambience) return; ambience = source(b, bus.room, { loop: 12 }); });
   applyMusic();
 }

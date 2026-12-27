@@ -22,6 +22,19 @@ function plainNumber(s) {
   if (/^\d{1,3}(?:\.\d{3})+$/.test(s)) return Number(s.replace(/\./g, ''));
   return /^\d+(?:\.\d+)?$/.test(s) ? Number(s) : NaN;
 }
+/* Umrechnung in Euro. Kurse der EZB von Weihnachten 2026, gerundet. Bei sehr alten Währungen gibt es nur einen Hinweis. */
+const RATES = {
+  usd: { euro: .94, text: '1 US-Dollar = 0,94 Euro', when: 'Kurs Dezember 2026' }, gbp: { euro: 1.2, text: '1 Pfund = 1,20 Euro', when: 'Kurs Dezember 2026' }, chf: { euro: 1.08, text: '1 Franken = 1,08 Euro', when: 'Kurs Dezember 2026' },
+  cad: { euro: .65, text: '1 Kanadischer Dollar = 0,65 Euro', when: 'Kurs Dezember 2026' }, jpy: { euro: .0058, text: '100 Yen = 0,58 Euro', when: 'Kurs Dezember 2026' }, dm: { euro: 1 / 1.95583, text: '1 D-Mark = 0,51 Euro', when: 'fester Kurs' },
+  ddm: { euro: .5 / 1.95583, text: '1 DDR-Mark = 0,26 Euro', when: 'wie beim Umtausch 1990' }, mark: { text: 'Mark aus der Kaiserzeit', when: 'dafür gibt es keinen heutigen Kurs' }, frf: { text: 'Franc aus dem 19. Jahrhundert', when: 'dafür gibt es keinen heutigen Kurs' },
+};
+export const rateOf = unit => { const kind = unitInfo(unit).kind; return RATES[kind] ? { kind, ...RATES[kind] } : null; };
+/* Betrag in Euro als lesbarer Text, zum Beispiel „470 Euro“ oder „4,5 Millionen Euro“. */
+export function inEuro(value, unit) {
+  const r = rateOf(unit); if (!r?.euro || !(value > 0)) return '';
+  const total = value * unitInfo(unit).base * r.euro, b = big(Number(total.toPrecision(3)));
+  return b ? nf(b[0], 2) + ' ' + b[1] + ' Euro' : total < 10 ? nf(total, 2) + ' Euro' : nf(Number(total.toPrecision(3)), 0) + ' Euro';
+}
 /* Versteht 1.250 · 12,5 · 1,5 Mio · 20k · 500 kg. Wird eine andere Einheit derselben Größe
    mitgetippt, rechnet das Feld um. Passt die Einheit gar nicht, gibt es einen Fehler. */
 export function parseGuess(text, unit) {
@@ -38,16 +51,18 @@ export function parseGuess(text, unit) {
       if (rest === String(unit || '').toLowerCase() || rest === target.short.toLowerCase()) from = null;
       else if (Object.hasOwn(typed, rest)) {
         const given = unitInfo(typed[rest]);
-        if (!target.kind || given.kind !== target.kind) return { value: NaN, wrongUnit: typed[rest] };
-        from = given;
+        // Euro in einem Dollarfeld ist erlaubt und wird zum angezeigten Kurs umgerechnet.
+        const euro = given.kind === 'eur' && RATES[target.kind]?.euro;
+        if (!euro && (!target.kind || given.kind !== target.kind)) return { value: NaN, wrongUnit: typed[rest] };
+        from = euro ? { ...given, rate: 1 / euro } : given;
       } else return { value: NaN };
     }
   }
   let value = plainNumber(s) * factor;
   // „1,5 Mio" bei einer Frage, die schon in Millionen zählt, meint 1,5 und nicht 1,5 Billionen.
   if (!from && factor >= 1e6 && /^(?:Millionen|Milliarden|Billiarden)/.test(unit || '')) value /= /^Millionen/.test(unit) ? 1e6 : /^Milliarden/.test(unit) ? 1e9 : 1e15;
-  if (from) value = value * from.base / target.base;
-  value = Number(value.toPrecision(12));
+  if (from) value = value * from.base * (from.rate || 1) / target.base;
+  value = Number(value.toPrecision(from?.rate ? 4 : 12));
   return Number.isFinite(value) && value >= 0 && value <= 1e18 ? { value, converted: from ? from.name : null } : { value: NaN };
 }
 const big = n => n >= 1e12 ? [n / 1e12, 'Billionen'] : n >= 1e9 ? [n / 1e9, n === 1e9 ? 'Milliarde' : 'Milliarden'] : n >= 1e6 ? [n / 1e6, n === 1e6 ? 'Million' : 'Millionen'] : null;

@@ -1,28 +1,30 @@
 'use strict';
-/* Zustand und Regeln der vier Pult-Spiele. Der Server entscheidet alles,
+/* Zustand und Regeln der fünf Pult-Spiele. Der Server entscheidet alles,
    die Browser zeigen nur an. Zeiten in Millisekunden. */
 const crypto=require('node:crypto');
 const {checkBuzzer,findEntry}=require('./desk-questions');
 const pictures=require('./picture-questions');
-const T={read:20_000,answer:10_000,show:4_500,name:16_000,load:15_000,lead:1_800,reveal:26_000,hold:7_000,picture:5_500,claim:4_500,vote:9_000,rush:6_500,truth:3_400,split:5_000};
-// Wer zuerst drei Fragen hat, gewinnt. Steht es nach fünf gleich, gibt es noch zwei Entscheidungsfragen.
+const T={read:20_000,answer:10_000,show:4_500,name:16_000,load:15_000,lead:1_800,reveal:26_000,hold:7_000,picture:5_500,claim:4_500,vote:9_000,rush:6_500,truth:3_600,open:20_000,bid:14_000,proof:n=>Math.min(90_000,8_000+4_500*n)};
+// Wer zuerst drei Fragen hat, gewinnt. Wer nicht mehr einzuholen ist, auch. Steht es nach fünf gleich, kommt ein Stechen mit bis zu zwei Fragen.
 const NEED=3,MAX=5,EXTRA=2,MAX_NAMES=40,SPARE=3,MAX_CARDS=10,EFFECTS=['blur','tiles','zoom','pixel'];
 const mixed=list=>{const a=[...list];for(let i=a.length-1;i>0;i--){const j=crypto.randomInt(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;};
 /* Baut aus gezogenen Fragen die fertigen Spielrunden. */
 const buzzerDuel=items=>({id:'buzzer-'+items[0].id,type:'buzzer',category:'Buzzer-Duell',items});
 const nameRound=item=>({id:item.id,type:'name',category:'Nenn mir was',items:[item]});
 const pictureDuel=items=>({id:'picture-'+items[0].id,type:'picture',category:'Was seh ich da?',items,effects:mixed(EFFECTS)});
+const bidRound=item=>({id:'bid-'+item.id,type:'bid',category:'Große Klappe',items:[item]});
 const liarRound=topic=>({id:topic.id,type:'liar',category:'Wer lügt?',topic,cards:dealCards(topic)});
 /* Zehn Namen, etwa halb wahr, halb gelogen. Leichte kommen zuerst, und nie mehr als dreimal dasselbe hintereinander. */
 function dealCards(topic){
   const yes=4+crypto.randomInt(3),take=(truth,n)=>mixed(topic.entries.filter(e=>e.truth===truth)).slice(0,n);
   let cards=[...take(true,yes),...take(false,MAX_CARDS-yes)].map(e=>({e,at:e.level+crypto.randomInt(1000)/2500})).sort((a,b)=>a.at-b.at).map(x=>x.e);
   const streak=()=>cards.some((c,i)=>i>=3&&[1,2,3].every(k=>cards[i-k].truth===c.truth));
-  for(let i=0;i<200&&streak();i++){const k=crypto.randomInt(cards.length-1);[cards[k],cards[k+1]]=[cards[k+1],cards[k]];}
+  for(let i=0;i<5000&&streak();i++){const k=crypto.randomInt(cards.length-1);[cards[k],cards[k+1]]=[cards[k+1],cards[k]];}
   return cards;
 }
-function begin(q,roundIndex,now){
-  const first=roundIndex%2;
+function begin(q,turn,now){
+  const first=turn%2;
+  if(q.type==='bid')return {kind:'bid',step:0,turn:first,stage:'bid',high:0,holder:null,passed:0,bids:[],said:[],taken:new Set(),since:now,deadline:now+T.open,reject:null};
   if(q.type==='picture')return {kind:'picture',step:0,index:0,round:0,stage:'load',since:now,deadline:now+T.load,by:null,wins:[0,0],out:[false,false],shown:0,wrong:null,last:null};
   if(q.type==='liar')return {kind:'liar',step:0,index:0,stage:'claim',since:now,deadline:now+T.claim,picks:[null,null],hits:[0,0],trail:[]};
   if(q.type==='buzzer')return {kind:'buzzer',step:0,index:0,stage:'read',since:now,deadline:now+T.read,by:null,wins:[0,0],last:null};
@@ -30,7 +32,7 @@ function begin(q,roundIndex,now){
 }
 // Jede Änderung zählt step hoch, damit verspätete Klicks ins Leere laufen.
 function set(d,stage,ms,now){d.stage=stage;d.since=now;d.deadline=now+ms;d.step++;}
-const decided=(wins,played)=>wins.some(w=>w>=NEED)||played>=MAX&&(wins[0]!==wins[1]||!wins[0])||played>=MAX+EXTRA;
+const decided=(wins,played)=>{const lead=Math.abs(wins[0]-wins[1]);return lead>0&&(Math.max(...wins)>=NEED||lead>MAX-played)||played>=MAX&&!wins[0]&&!wins[1]||played>=MAX+EXTRA;};
 function finish(d,winner,reason){d.done={winner,reason};d.step++;}
 function settleBuzzer(d,q,right,text,now){
   const by=d.by,item=q.items[d.index];
@@ -61,22 +63,55 @@ function tickPicture(d,q,now){
   nextPicture(d,q,now);
 }
 /* ---------- Wer lügt? ---------- */
-// Beide stimmen verdeckt ab. Liegt genau einer richtig, ist das Spiel entschieden. Wer nicht drückt, liegt falsch.
+// Beide stimmen bei jedem Namen verdeckt ab. Am Ende gewinnt, wer öfter richtig lag. Wer nicht drückt, liegt falsch.
 function settleLiar(d,q,now){
   const {name,truth}=q.cards[d.index],right=d.picks.map(p=>p===truth);right.forEach((r,i)=>{if(r)d.hits[i]++;});
-  d.trail.push({name,truth,picks:[...d.picks],right});set(d,'show',right[0]===right[1]?T.truth:T.split,now);
+  d.trail.push({name,truth,picks:[...d.picks],right});set(d,'show',T.truth,now);
 }
 function tickLiar(d,q,now){
   if(d.stage==='vote')return settleLiar(d,q,now);
   if(d.stage==='show'){
-    const {right}=d.trail.at(-1);if(right[0]!==right[1])return finish(d,right[0]?0:1,'split');
-    if(d.index+1>=q.cards.length)return finish(d,null,'even');d.index++;
+    const [a,b]=d.hits;if(d.index+1>=q.cards.length)return finish(d,a===b?null:a>b?0:1,a===b?'even':'count');d.index++;
   }
   d.picks=[null,null];set(d,'vote',d.index<5?T.vote:T.rush,now);
 }
+/* ---------- Große Klappe ---------- */
+// Abwechselnd überbieten, bis einer „Zeig's mir!" sagt. Dann muss der Höchstbietende liefern.
+function showMe(d,by,now){d.called=by;d.turn=d.holder;d.reject=null;set(d,'proof',T.proof(d.high),now);}
+function tickBid(d,now){
+  if(d.stage==='proof')return finish(d,1-d.holder,'bluff');
+  if(d.holder!==null)return showMe(d,null,now);         // Zeit um: Das letzte Gebot steht
+  if(++d.passed>1)return finish(d,null,'silent');
+  d.turn=1-d.turn;set(d,'bid',T.open,now);
+}
+function playBid(d,q,who,b,text,now,fail){
+  const list=q.items[0];if(d.turn!==who)fail('Du bist gerade nicht dran.',409);
+  if(d.stage==='bid'){
+    if(b.move==='call'){if(d.holder===null)fail('Noch hat niemand geboten.');return showMe(d,who,now);}
+    if(b.move!=='raise')fail('Das geht gerade nicht.');
+    if(!Number.isInteger(b.number)||b.number<=d.high||b.number>list.entries.length)fail(b.number>list.entries.length?`Mehr als ${list.entries.length} stehen gar nicht auf der Liste.`:'Du musst höher bieten.');
+    d.high=b.number;d.holder=who;d.bids.push({by:who,number:b.number});
+    if(d.high===list.entries.length)return showMe(d,null,now);
+    d.turn=1-who;return set(d,'bid',T.bid,now);
+  }
+  if(b.move!=='say')fail('Das geht gerade nicht.');if(!text)fail('Tipp eine Antwort ein.');
+  const i=findEntry(list,text);if(i<0||d.taken.has(i)){d.reject={by:who,text,why:i<0?'unknown':'taken'};d.step++;return;}
+  d.taken.add(i);d.said.push({by:who,text:list.entries[i].label});d.reject=null;d.step++;
+  if(d.said.length>=d.high)finish(d,who,'proved');
+}
+/* Nach einem erfolgreichen Einspruch: letzte Frage zurücknehmen und an derselben Stelle eine neue stellen. */
+function redo(d,q,item,now){
+  if(d.stage==='show'){const {point}=d.last;if(point!==null)d.wins[point]--;if(d.kind==='picture')d.round--;}
+  q.items[d.index]=item;d.done=null;d.by=null;d.last=d.wrong=null;
+  if(d.kind==='picture'){d.shown=0;d.out=[false,false];d.loading=null;return set(d,'load',T.load,now);}
+  set(d,'read',T.read,now);
+}
+/* Während eines Einspruchs steht die Uhr. */
+function pause(d,ms){d.since+=ms;d.deadline+=ms;d.step++;}
 function tick(d,q,now){
   if(d.done||now<d.deadline)return false;
   if(d.kind==='liar'){tickLiar(d,q,now);return true;}
+  if(d.kind==='bid'){tickBid(d,now);return true;}
   if(d.kind==='picture'){tickPicture(d,q,now);return true;}
   if(d.kind==='buzzer'){
     if(d.stage==='read'||d.stage==='answer')settleBuzzer(d,q,false,'',now);
@@ -115,6 +150,7 @@ function play(d,q,who,b,now,fail){
     }
     if(b.move==='answer'){if(d.stage!=='answer'||d.by!==who)fail('Du bist gerade nicht dran.',409);answerPicture(d,q,text,now);return;}
   }
+  if(d.kind==='bid')return playBid(d,q,who,b,text,now,fail);
   if(d.kind==='name'&&b.move==='say'){
     if(d.turn!==who)fail('Du bist gerade nicht dran.',409);
     if(!text)fail('Tipp eine Antwort ein.');
@@ -129,16 +165,19 @@ function play(d,q,who,b,now,fail){
 function view(d,q,me){
   const base={kind:d.kind,step:d.step,stage:d.stage,since:d.since,deadline:d.deadline};
   if(d.kind==='buzzer'){const item=q.items[d.index];return {...base,prompt:item.prompt,voice:item.id,index:d.index,count:MAX,by:d.by,wins:[...d.wins],need:NEED,last:d.stage==='show'?d.last:null};}
-  if(d.kind==='liar'){const c=q.cards[d.index],on=d.stage!=='claim';return {...base,claim:q.topic.claim,voice:q.topic.id,number:d.index+1,count:q.cards.length,name:on?c.name:null,nameVoice:on?c.voice:null,answered:d.picks.map(p=>p!==null),pick:d.picks[me]??null,trail:d.trail};}
+  if(d.kind==='bid'){const l=q.items[0];return {...base,title:l.title,prompt:l.prompt,voice:l.id,turn:d.turn,high:d.high,holder:d.holder,called:d.called??null,bids:d.bids,said:d.said,total:l.entries.length,reject:d.reject};}
+  if(d.kind==='liar'){const c=q.cards[d.index],on=d.stage!=='claim';return {...base,hits:[...d.hits],claim:q.topic.claim,voice:q.topic.id,number:d.index+1,count:q.cards.length,name:on?c.name:null,nameVoice:on?c.voice:null,answered:d.picks.map(p=>p!==null),pick:d.picks[me]??null,trail:d.trail};}
   if(d.kind==='picture'){const p=q.items[d.index],nth=d.stage==='show'?d.round-1:Math.min(d.round,MAX+EXTRA-1);return {...base,photoId:p.id,hint:p.hint,topic:p.kind,effect:q.effects[nth%q.effects.length],seed:parseInt(crypto.createHash('sha256').update(p.id+nth).digest('hex').slice(0,7),16),number:nth+1,count:MAX,shown:d.shown,reveal:T.reveal,by:d.by,out:[...d.out],wins:[...d.wins],need:NEED,wrong:d.wrong,last:d.stage==='show'?d.last:null};}
   return {...base,title:q.items[0].title,prompt:q.items[0].prompt,voice:q.items[0].id,turn:d.turn,said:d.said,total:q.items[0].entries.length,reject:d.reject};
 }
 function result(d,q){
   const {winner,reason}=d.done;
   if(d.kind==='buzzer')return {title:'Buzzer-Duell',question:'Buzzer-Duell',detail:'Endstand '+d.wins[0]+' zu '+d.wins[1],tallies:d.wins.map(w=>w+(w===1?' Frage':' Fragen')),reason,winner};
-  if(d.kind==='liar')return {title:'Wer lügt?',question:q.topic.claim,detail:d.trail.length+(d.trail.length===1?' Name':' Namen')+' gespielt',trail:d.trail,tallies:d.hits.map(h=>h+' von '+d.trail.length+' richtig'),reason,winner};
+  if(d.kind==='liar')return {title:'Wer lügt?',question:q.topic.claim,detail:'Endstand '+d.hits[0]+' zu '+d.hits[1],trail:d.trail,tallies:d.hits.map(h=>h+' von '+d.trail.length+' richtig'),reason,winner};
   if(d.kind==='picture')return {title:'Was seh ich da?',question:'Was seh ich da?',detail:'Endstand '+d.wins[0]+' zu '+d.wins[1],tallies:d.wins.map(w=>w+(w===1?' Bild':' Bilder')+' erkannt'),reason,winner};
-  const list=q.items[0],rest=list.entries.filter((_,i)=>!d.taken.has(i)).map(e=>e.label);
+  const list=q.items[0];
+  if(d.kind==='bid'){const left=list.entries.filter((_,i)=>!d.taken.has(i)).map(e=>e.label);return {title:'Große Klappe',question:list.prompt,detail:d.holder===null?'Niemand hat geboten':`${d.said.length} von ${d.high} geliefert`,bidder:d.holder,high:d.high,missing:left.slice(0,14),more:Math.max(0,left.length-14),tallies:[0,1].map(i=>{const top=d.bids.filter(b=>b.by===i).at(-1);return top?'Gebot '+top.number:'Kein Gebot';}),reason,winner};}
+  const rest=list.entries.filter((_,i)=>!d.taken.has(i)).map(e=>e.label);
   return {title:list.title,question:list.prompt,detail:d.said.length+' von '+list.entries.length+' genannt',missing:rest.slice(0,14),more:Math.max(0,rest.length-14),tallies:[0,1].map(i=>d.said.filter(s=>s.by===i).length+' genannt'),reason,winner};
 }
-module.exports={buzzerDuel,nameRound,pictureDuel,liarRound,SPARE,ready,nextPicture,begin,tick,play,view,result,T};
+module.exports={bidRound,redo,pause,buzzerDuel,nameRound,pictureDuel,liarRound,SPARE,ready,nextPicture,begin,tick,play,view,result,T};
