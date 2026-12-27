@@ -9,6 +9,8 @@ const desk = require('./desk-games');
 const {distance,clean}=require('./studio-questions');
 const {replay}=require('./public/js/run.mjs');
 const colors=require('./color-questions');
+const propGames=require('./prop-questions');
+const PROP_ROUND_MS={checkout:35000,props:propGames.previewMs+25000};
 const eye = require('./eye-questions');
 const photos = require('./photos');
 const zlib = require('node:zlib');
@@ -76,7 +78,7 @@ function openRound(room) {
     do { order = shuffled(current.items); error = sorting.inversions(order.map(x=>x.id),current.answer); } while (error<3||error>7);
     room.sortItems = order;
   }
-  setPhase(room, 'guess', current.type==='color'?colors.previewMs+25000:current.type==='arcade'?27000:current.type==='dictation'?45000:current.type === 'sort' ? SORT_MS : ROUND_MS); room.opened = Date.now();
+  setPhase(room, 'guess', PROP_ROUND_MS[current.type] ?? (current.type==='color'?colors.previewMs+25000:current.type==='arcade'?27000:current.type==='dictation'?45000:current.type === 'sort' ? SORT_MS : ROUND_MS)); room.opened = Date.now();
   if (DESK.has(current.type)) { room.desk = desk.begin(current, room.gameIndex + room.part, Date.now()); room.deadline = room.desk.deadline; }
 }
 /* ---------- Einspruch ---------- */
@@ -136,7 +138,7 @@ function revealDesk(room) {
 /* Utopisch daneben: Zahlen um mehr als das Zehnfache, Jahre um ein Jahrhundert, Orte am anderen Ende der Karte. Dann fliegen Tomaten. */
 const WILD_KM = { germany: 480, europe: 2200, world: 9000, america: 3000 };
 function isWild(type, q, { guess, error }) {
-  if (type==='color'||type==='arcade'||type==='dictation') return false;
+  if (type==='checkout'||type==='props'||type==='color'||type==='arcade'||type==='dictation') return false;
   if (guess === null || !error) return false;
   if (PINS.has(type)) return error >= WILD_KM[q.region];
   if (type === 'eye') return error >= q.span * .55;
@@ -151,6 +153,10 @@ function reveal(room) {
   const isMap = PINS.has(type), isSort = type==='sort', isTime = type==='time';
   const entries = room.players.map(p => {
     const guess = room.guesses.get(p.id) ?? null;
+    if(type==='checkout'||type==='props'){
+      const score=type==='checkout'?propGames.checkoutScore:propGames.propScore;
+      return {name:p.name,guess,won:false,...score(guess,q)};
+    }
     const hit=isMap&&guess?geo.measure(guess,q):null;
     const error=guess===null?null:type==='color'?colors.difference(guess,q.answer):type==='dictation'?distance(guess,q.answer):isMap?hit.km:isSort?sorting.inversions(guess,q.answer):Math.abs(guess-q.answer);
     const full = type==='color'?100:type==='dictation'?q.answer.length:isMap?geo.scale[q.region]:isSort?sorting.PAIRS:isTime?60:type==='eye'?q.span:q.answer;
@@ -166,7 +172,7 @@ function reveal(room) {
   });
   const set = settle(room, entries);
   room.result = { type, id:String(q.id), set, question:q.prompt, answer:q.answer, unit:q.unit, note:q.note, category:q.category, voice:voiceOf(q),
-    ...(type==='color'?{figure:q.figure}:isMap?{region:q.region,place:q.place,topic:q.topic,shape:q.shape,...(q.svg?{photoId:String(q.id)}:{})}:type==='eye'?{setup:eye.setup(q),span:q.span}:isSort?{items:q.items,low:q.low,high:q.high,pairs:sorting.PAIRS}:{photoId:photoOf(q),imageTitle:q.imageTitle,desc:q.desc,...(isTime?{range:timeline.RANGE}:{})}), entries };
+    ...(type==='checkout'||type==='props'?{items:q.items,budget:q.budget}:type==='color'?{figure:q.figure}:isMap?{region:q.region,place:q.place,topic:q.topic,shape:q.shape,...(q.svg?{photoId:String(q.id)}:{})}:type==='eye'?{setup:eye.setup(q),span:q.span}:isSort?{items:q.items,low:q.low,high:q.high,pairs:sorting.PAIRS}:{photoId:photoOf(q),imageTitle:q.imageTitle,desc:q.desc,...(isTime?{range:timeline.RANGE}:{})}), entries };
   room.history.push(room.result); setPhase(room, 'reveal', REVEAL_MS + (entries.some(e => e.wild) ? 7_000 : 0));
 }
 // Ein Bilderrätsel läuft erst los, wenn der Server das Bild wirklich hat. Fehlt es, kommt das nächste.
@@ -202,6 +208,12 @@ function publicQuestion(room, q) {
   if(type==='color'){
     const until=room.opened+colors.previewMs;
     return {type,prompt:q.prompt,figure:q.figure,until,sample:(room.veto?.since??Date.now())<until?q.answer:null};
+  }
+  if(type==='checkout')return {...base,items:q.items,budget:q.budget};
+  if(type==='props'){
+    const until=room.opened+propGames.previewMs;
+    const sample=(room.veto?.since??Date.now())<until?q.answer:null;
+    return {...base,items:q.items,until,sample};
   }
   if(type==='dictation')return {...base,clip:q.id};
   if(type==='arcade')return {...base,seed:q.seed};
@@ -351,6 +363,11 @@ const server = http.createServer(async (req,res) => {
         room.guesses.set(p.id,{lat:b.guess.lat,lon:b.guess.lon});
       }else if(q.type==='sort'){
         if(!sorting.validGuess(b.guess,q))fail('Ordne alle fünf Karten genau einmal an.');
+        room.guesses.set(p.id,[...b.guess]);
+      }else if(q.type==='checkout'||q.type==='props'){
+        const placement=q.type==='props';
+        if(placement&&Date.now()<room.opened+propGames.previewMs)fail('Präge dir erst die Bühne ein.');
+        if(!propGames.validSelection(b.guess,q,placement))fail(placement?'Setze mindestens eine Requisite und verwende jede nur einmal.':'Wähle mindestens einen Artikel und lege jeden nur einmal in den Korb.');
         room.guesses.set(p.id,[...b.guess]);
       }else if(q.type==='color'){
         if(Date.now()<room.opened+colors.previewMs)fail('Präge dir zuerst die Farbe ein.');

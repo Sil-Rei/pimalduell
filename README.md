@@ -1,6 +1,6 @@
 # Pi mal Duell
 
-Browserbasierte 1v1-Gameshow zum Selfhosting: 16 Spiele mit 8.899 Fragen und Aufgaben. Keine npm-Abhängigkeiten. Die Spielmechanik läuft vollständig lokal.
+Browserbasierte 1v1-Gameshow zum Selfhosting: 18 Spiele mit 9.187 Fragen und Aufgaben. Keine npm-Abhängigkeiten. Die Spielmechanik läuft vollständig lokal.
 
 ## Studio ansehen
 
@@ -28,6 +28,7 @@ node test.js
 node test-ui.js
 node test-audio.js
 node test-studio.js
+node test-props.js
 node test-color.js
 node test-geo.js
 node test-sort.js
@@ -41,6 +42,8 @@ Lokal läuft der Server auf Port 8080, im Compose-Setup auf 18743. Änderbar üb
 
 | Spiel | So geht es |
 |---|---|
+| Kassensturz | 144 Warenkörbe mit je sechs Artikeln und 35 Sekunden Zeit. Wer mehr vom Budget ausgibt, ohne es zu überschreiten, gewinnt. |
+| Requisiten-Memory | 144 Bühnenaufbauten. Fünf Sekunden einprägen, dann 25 Sekunden zum Zurückstellen. Jeder richtige Platz zählt. |
 | Farbgefühl | Acht Märchenfiguren mit 32 Wollfarben. 4,5 Sekunden merken, dann 25 Sekunden nachmischen. Der kleinere Abstand in OKLab gewinnt. |
 | Diktat | 332 deutsche Aufnahmen mit der Windows-Stimme Katja. Standard, anspruchsvolle Rechtschreibung und Fachwörter wechseln sich ab. 45 Sekunden pro Satz. Weniger Zeichenfehler gewinnen. Bei gleich vielen Fehlern endet die Frage unentschieden. Leerzeichen werden vereinheitlicht. |
 | Gametime · Wollflucht | 64 Strecken, zwei gewonnene Läufe entscheiden. Nach drei Sekunden Countdown läuft die Strecke 20 Sekunden. A/D oder Pfeile zum Laufen, S oder ↓ zum Ducken, Leertaste oder ↑ zum Springen. Jedes überstandene Hindernis zählt 75 Punkte, jedes Knäuel 25. Der Server wertet die Tasteneingaben aus. |

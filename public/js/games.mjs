@@ -5,6 +5,7 @@ import { mountMap } from './map.mjs';
 import { mountTimeline } from './timeline.mjs';
 import { createPuzzle } from './picture.mjs';
 import {mountMixer,comparison} from './color.mjs';
+import {mountCheckout,mountProps,checkoutResult,propsResult,scanBaskets,euros} from './prop-games.mjs';
 import {mountRun,mountDictation} from './studio-games.mjs';
 export const syncStudio=s=>live?.syncStudio?.(s);
 import { mountEye, solved } from './eye.mjs';
@@ -269,6 +270,18 @@ function colorReveal(s,act,done){
  $('app').innerHTML=card('color',comparison(s)+nextRow(s));
  wireNext(s,act);later(done,750);
 }
+function propGameGuess(s,act){
+ const mount=s.type==='checkout'?mountCheckout:mountProps;
+ $('app').innerHTML=card(s.type,'<div id="propGame"></div>');
+ live=mount($('propGame'),s,guess=>act('guess',{round:s.round,guess}));
+}
+function propGameReveal(s,act,done){
+ const checkout=s.result.type==='checkout';
+ $('app').innerHTML=card(s.result.type,(checkout?checkoutResult(s):propsResult(s))+nextRow(s));
+ wireNext(s,act);
+ if(checkout)scanBaskets($('app'),s,later,done);
+ else later(done,650);
+}
 function studioGuess(s,act){
  const race=s.type==='arcade';
  $('app').innerHTML=card(s.type,'<div id="playset"></div>');
@@ -281,10 +294,12 @@ function studioReveal(s,act,done){
  $('app').innerHTML=card('studio','<p class="topic">'+(race?'Gametime':'So wird’s geschrieben')+'</p><h1>'+esc(race?r.question:r.answer)+'</h1>'+tips(s,e=>esc(e.guess??'–')+(race?' Pkt.':''),e=>e.error===null?'Keine Eingabe':race?'von 1.200 Punkten':e.error+' Fehler')+nextRow(s));
  wireNext(s,act);later(done,600);
 }
-export function renderGuess(s, act) { clear(); ({ color:colorGuess,arcade:studioGuess,dictation:studioGuess,estimate: numberGuess, price: numberGuess, time: timeGuess, map: mapGuess, plate: mapGuess, flag: mapGuess, eye: eyeGuess, sort: sortGuess })[s.question.type](s, act); }
-export function renderReveal(s, act, finish) { clear(); const done = () => { finish(); $('app').querySelectorAll('.tip-card.wild').forEach(c => splatter(c, 3, 5700)); }; (({ color:colorReveal,arcade:studioReveal,dictation:studioReveal,estimate: numberReveal, price: numberReveal, time: timeReveal, map: mapReveal, plate: mapReveal, flag: mapReveal, eye: eyeReveal, sort: sortReveal })[s.result.type] || deskReveal)(s, act, done); }
+export function renderGuess(s, act) { clear(); ({ checkout:propGameGuess,props:propGameGuess,color:colorGuess,arcade:studioGuess,dictation:studioGuess,estimate: numberGuess, price: numberGuess, time: timeGuess, map: mapGuess, plate: mapGuess, flag: mapGuess, eye: eyeGuess, sort: sortGuess })[s.question.type](s, act); }
+export function renderReveal(s, act, finish) { clear(); const done = () => { finish(); $('app').querySelectorAll('.tip-card.wild').forEach(c => splatter(c, 3, 5700)); }; (({ checkout:propGameReveal,props:propGameReveal,color:colorReveal,arcade:studioReveal,dictation:studioReveal,estimate: numberReveal, price: numberReveal, time: timeReveal, map: mapReveal, plate: mapReveal, flag: mapReveal, eye: eyeReveal, sort: sortReveal })[s.result.type] || deskReveal)(s, act, done); }
 // Eine Zeile je Runde für die Rückschau am Ende.
 export function historyLine(r) {
+  if(r.type==='checkout')return {answer:'Budget '+euros(r.budget),tip:e=>e.total===null?'kein Korb':euros(e.total)+(e.total>r.budget?' · über Budget':'')};
+  if(r.type==='props')return {answer:'6 Requisiten',tip:e=>e.hits===null?'kein Aufbau':e.hits+' von 6 richtig'};
   if(r.type==='color'||r.type==='dictation'||r.type==='arcade')return {answer:r.answer,tip:e=>e.guess??'–'};
   if (r.place) return { answer: r.place, tip: e => e.error === null ? 'kein Pin' : e.error === 0 && r.shape ? 'Treffer' : km(e.error) + ' km' };
   if (r.type === 'sort') return { answer: r.items.length + ' Karten', tip: e => e.error === null ? 'nichts' : `${r.pairs - e.error} von ${r.pairs} Paaren` };

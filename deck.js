@@ -17,11 +17,12 @@ const kind=q=>q.unit==='km/h'||q.category==='Geschwindigkeit'?'speed':measuremen
 const BEST={need:3,max:5,extra:2};
 const SHORT={need:2,max:3,extra:1};
 const studio=require('./studio-questions');
-const RULES={color:BEST,dictation:BEST,arcade:SHORT,estimate:BEST,price:BEST,time:BEST,map:BEST,plate:BEST,flag:BEST,sort:BEST,eye:BEST,liar:SHORT,name:SHORT,bid:SHORT,buzzer:{...BEST,single:true},picture:{...BEST,single:true}};
+const propGames=require('./prop-questions');
+const RULES={checkout:BEST,props:BEST,color:BEST,dictation:BEST,arcade:SHORT,estimate:BEST,price:BEST,time:BEST,map:BEST,plate:BEST,flag:BEST,sort:BEST,eye:BEST,liar:SHORT,name:SHORT,bid:SHORT,buzzer:{...BEST,single:true},picture:{...BEST,single:true}};
 const GAMES=Object.keys(RULES);
 const drawn=type=>{const r=RULES[type];return r.max+r.extra+(type==='picture'?desk.SPARE:0);};
 const groupOf={name:q=>q.prompts?'duo':'single',bid:q=>q.prompts?'duo':'single',dictation:q=>q.difficulty,color:q=>q.figure,estimate:q=>q.category,price:q=>q.unit,time:q=>Math.floor((q.answer-1820)/35),map:q=>q.region,plate:q=>q.topic,flag:q=>q.region,eye:q=>q.kind,sort:q=>q.group,picture:q=>q.kind};
-const pools={color:()=>require('./color-questions').questions,dictation:()=>studio.dictation,arcade:()=>studio.arcade,
+const pools={checkout:()=>propGames.checkout,props:()=>propGames.props,color:()=>require('./color-questions').questions,dictation:()=>studio.dictation,arcade:()=>studio.arcade,
   estimate:()=>bank,price:()=>PRICES,time:()=>TIMES,map:()=>geo.questions,sort:()=>sorting.questions,plate:()=>plates,flag:()=>flags,eye:()=>eye.questions,name:()=>names,bid:()=>BIDS,buzzer:()=>buzzer,liar:()=>topics,
   picture:()=>[...PICTURES,...themed(pictures.own(),forPicture)],
 };

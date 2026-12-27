@@ -9,6 +9,8 @@ export const inWords = n => WORDS[n] || String(n);
 /* Teilstriche wie auf dem Maßband: So viele Fragen hat jemand in diesem Spiel schon gewonnen. */
 export const pips = (n, need) => `<span class="pips" role="img" aria-label="${n} von ${need} Fragen">${Array.from({ length: Math.max(need, n) }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
 export const GAMES = {
+  checkout:{name:'Kassensturz',short:'Kassensturz',rule:'Sechs Artikel, sichtbare Preise und ein Budget. Pack den teuersten Korb, den du dir leisten kannst. Wer das Budget überschreitet, geht leer aus.'},
+  props:{name:'Requisiten-Memory',short:'Requisiten',rule:'Präge dir die Bühne fünf Sekunden lang ein. Setze danach die Requisiten auf ihre ursprünglichen Plätze. Jeder richtige Platz zählt.'},
   color:{name:'Farbgefühl',short:'Farbgefühl',rule:'Präge dir die bunte Wolle ein. Nach viereinhalb Sekunden verschwindet die Farbe. Mische sie mit den drei Reglern nach. Der kleinere Farbabstand gewinnt.'},
   dictation:{name:'Diktat',short:'Diktat',rule:'Schreib den Satz samt Satzzeichen auf. Jeder falsche, fehlende oder zusätzliche Buchstabe zählt. Bei gleich vielen Fehlern ist die Runde unentschieden.'},
   arcade:{name:'Gametime',short:'Gametime',rule:'Lauf mit A/D, spring mit Leertaste über Kisten und duck dich mit S unter Ästen. Jedes Hindernis bringt 75 Punkte. Sammle Wollknäuel für je 25 Extrapunkte.'},
