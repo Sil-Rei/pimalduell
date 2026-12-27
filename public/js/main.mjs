@@ -178,7 +178,7 @@ function direct(s, late, before) {
   if (s.phase === 'reveal') { audio.music(null); st.focus(null); st.mood('tense', 6); if (GAMES[s.result.type] && !s.result.tallies) { st.cut('duel', 1.2); audio.say(host('suspense'), { cut: true }); audio.play('drumroll', { gain: .5 }); } return; }
   if (s.phase === 'finished') { const [a, b] = s.players, w = a.score === b.score ? null : a.score > b.score ? 0 : 1; audio.hush(); audio.music(null); st.wall(w === null ? { mode: 'title', title: 'Gleichstand', sub: 'Das schreit nach Revanche' } : { mode: 'title', color: w, titleColor: '#ffffff', top: 'Gewonnen hat', title: s.players[w].name, size: 330 }); st.winner(w); st.mood('cheer', 12); if (late) return; audio.playTheme('fanfare'); audio.play('cannon'); setTimeout(() => audio.play('cannon', { rate: 1.1, gain: .6 }), 450); audio.play('ovation', { gain: .9 }); st.hostAct('cheer', 5); setTimeout(() => { if (state?.phase === 'finished') audio.say(host(w === null ? 'final-tie' : 'final-' + w)); }, 1500); setTimeout(() => { if (state?.phase === 'finished') heckle('final', { patience: 9000 }); }, 2500); setTimeout(() => { if (state?.phase === 'finished') audio.music('lobby'); }, 11500); }
 }
-// Kurz vor Schluss sagt Rudi, worum es gerade geht.
+// Kurz vor Schluss sagt Joachim, worum es gerade geht.
 const pressure = s => s.redo ? [host('veto-yes')] : s.playoff ? [] : s.part > s.max ? [host('decider')] : s.part > 1 && s.wins[0] === s.wins[1] && s.part === s.max ? [host('last-question')] : [];
 function directDesk(s, before) {
   const st = show(), d = s.desk, prior = before?.desk && before.round === s.round ? before.desk : null;

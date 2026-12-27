@@ -1,5 +1,6 @@
 /* Ton der Show: Geräusche, Musik, Moderator und Publikum über Web Audio.
    Ohne Klick darf ein Browser nichts abspielen, deshalb startet alles erst mit unlock(). */
+const VOICES = 2;   // hochzählen, wenn Aufnahmen neu eingesprochen wurden, sonst spielt der Browser einen Tag lang die alten
 const LOOPS = { lobby: 18.4615, think: 20.8696, tense: 7.619, desk: 14.5455 };
 const MUSIC_GAIN = { lobby: .34, think: .3, tense: .4, desk: .36 };
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
@@ -20,7 +21,7 @@ async function decode(url) {
 }
 const buffer = name => { if (!buffers.has(name)) buffers.set(name, decode('/audio/' + name + '.mp3').catch(() => { buffers.delete(name); return null; })); return buffers.get(name); };
 function clip(key) {
-  if (!clips.has(key)) { if (clips.size > 60) clips.delete(clips.keys().next().value); clips.set(key, decode('/voice/' + key + '.mp3').catch(() => null)); }
+  if (!clips.has(key)) { if (clips.size > 60) clips.delete(clips.keys().next().value); clips.set(key, decode('/voice/' + key + '.mp3?v=' + VOICES).catch(() => null)); }
   return clips.get(key);
 }
 export const prepare = (...keys) => { if (available()) keys.forEach(k => clip(k)); };

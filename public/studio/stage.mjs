@@ -1,6 +1,6 @@
 /* Regie der 3D-Bühne: Kamera, Licht, Figuren und Publikum. main.mjs spricht sie über globalThis.director an. */
 import { T, wool, light, makeWool, rig, caster, clamp, mix, smooth, sin, cos, abs, max, min, PI } from './wool.mjs';
-import { Actor, buildPerson, buildCat, lookFor, RUDI, CAT_JOINTS } from './figures.mjs';
+import { Actor, buildPerson, buildCat, lookFor, JOACHIM, CAT_JOINTS } from './figures.mjs';
 import { createCrowd } from './crowd.mjs';
 import { createAir, createWall, createDesks, createDressing, bulbs, SET_OF, WALL, DESK_X, DESK_Z } from './set.mjs';
 import { createConfetti, createBeams, createTomatoes, createTrophy, createPlane, createHalos, createRescue, LAND } from './fx.mjs';
@@ -32,7 +32,7 @@ function build() {
   // Die Karte verdeckt das Bild ohnehin. Ein unsichtbares Rechteck ganz vorn spart der Grafikkarte diese Pixel.
   const maskBox = { value: new T.Vector3(0, 0, 0) }, maskSize = { value: new T.Vector2() }, mask = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ uniforms: { box: maskBox, size: maskSize }, colorWrite: false, depthTest: false, vertexShader: 'uniform vec3 box;uniform vec2 size;void main(){gl_Position=vec4(box.xy+position.xy*size,-1.,1.);}', fragmentShader: 'void main(){gl_FragColor=vec4(0.);}' })); mask.frustumCulled = false; mask.renderOrder = -99; mask.visible = false; scene.add(mask);
   // ---------- Besetzung ----------
-  const names = [null, null], looks = [lookFor('Rot', 0), lookFor('Blau', 1)], players = looks.map((l, i) => { const a = new Actor(buildPerson(l)); a.desk = true; a.group.position.set(i ? DESK_X : -DESK_X, PLAYER_Y, DESK_Z); a.group.rotation.y = i ? -.2 : .2; return a; }), host = new Actor(buildPerson(RUDI)); host.group.position.set(0, .37, -.75);
+  const names = [null, null], looks = [lookFor('Rot', 0), lookFor('Blau', 1)], players = looks.map((l, i) => { const a = new Actor(buildPerson(l)); a.desk = true; a.group.position.set(i ? DESK_X : -DESK_X, PLAYER_Y, DESK_Z); a.group.rotation.y = i ? -.2 : .2; return a; }), host = new Actor(buildPerson(JOACHIM)); host.group.position.set(0, .37, -.75);
   for (const a of [...players, host]) { scene.add(a.group); shadows.add(a.caster); }
   const catRig = rig(CAT_JOINTS), cat = new T.Mesh(buildCat(), wool({ rig: catRig.out, shadow: false })); cat.position.set(2.7, WALL.y + WALL.h / 2 + .64, WALL.z + .02); cat.scale.setScalar(.92); cat.frustumCulled = false; scene.add(cat); let catAt = -9, catBlink = 2;
   // Moment, in dem etwas trifft

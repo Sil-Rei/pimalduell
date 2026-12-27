@@ -60,7 +60,7 @@ function body(type, far) {
   if (type.sign) { k.box(1.25, .62, .05, { color: 0xc99a63, bone: 5, at: [0, 2.78, .3], mat: KRAFT }); k.mesh([-.6, -.29, 0, .6, -.29, 0, .6, .29, 0, -.6, .29, 0], [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], [0, 0, 1, 0, 1, 1, 0, 1], [0, 1, 2, 0, 2, 3], { mat: 15, bone: 5, at: [0, 2.78, .33] }); }
   return k.build();
 }
-const SIGNS = ['HESLIG', '6 7', 'TEAM ROT', 'TEAM BLAU', 'π = 3', 'MAMA, GUCK!', 'RUDI, NIMM MICH!', 'KNAPP DOOF', 'ICH WILL HEIM', 'FALSCH!', 'WO KLO?', 'BIN VOLL', 'HEIRATE MICH', 'EHER NICHT', 'EX IN REIHE 3', 'HALB SO WILD',
+const SIGNS = ['HESLIG', '6 7', 'TEAM ROT', 'TEAM BLAU', 'π = 3', 'MAMA, GUCK!', 'JJ, NIMM MICH!', 'KNAPP DOOF', 'ICH WILL HEIM', 'FALSCH!', 'WO KLO?', 'BIN VOLL', 'HEIRATE MICH', 'EHER NICHT', 'EX IN REIHE 3', 'HALB SO WILD',
   // Dieselben Schilder, wenn es schlecht läuft
   'HESLIG!!!', '0 PUNKTE', 'PEINLICH', 'SCHÄM DICH', 'DUMM = DU', 'BUUUUH', 'GELD ZURÜCK', 'SKILL ISSUE', 'GEH HEIM', 'LÖSCH DICH', 'HILFE', 'WAR DAS ERNST?', 'SCHEIDUNG!', 'NEIN.', 'ICH HAB ZEUGEN', 'SECHS, SETZEN'];
 function signSheet() {

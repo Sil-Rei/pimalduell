@@ -84,8 +84,8 @@ export function buildPerson(look) {
   }
   hair(k, look.style, P); look.extra?.(k, B); return k.build();
 }
-/* Rudi, der Moderator: senfgelbes Sakko, Schnauzer, Zylinder und ein Mikro aus Garnrolle. */
-export const RUDI = { side: null, skin: 0xf2bd95, hair: 0x4a2b20, style: 'kurz', shirt: 0xf0ab2c, stripes: false, stripe: 0xffffff, pants: 0x31405f, accent: 0xd8432f, accent2: 0xffe9c0, cuff: 0xfff1d6, brow: 0x3d231b, shoe: 0xd8432f,
+/* Joachim Jürgen, der Moderator: senfgelbes Sakko, Schnauzer, Zylinder und ein Mikro aus Garnrolle. */
+export const JOACHIM = { side: null, skin: 0xf2bd95, hair: 0x4a2b20, style: 'kurz', shirt: 0xf0ab2c, stripes: false, stripe: 0xffffff, pants: 0x31405f, accent: 0xd8432f, accent2: 0xffe9c0, cuff: 0xfff1d6, brow: 0x3d231b, shoe: 0xd8432f,
   extra(k, B) {
     k.hull([[0, .5], [.2, .6], [.2, 1.1], [.1, 1.3]], { color: 0xfff4e0, mat: KNIT, bone: B.body, seg: 14, at: [0, .02, .23], squash: .78 }); for (const s of [-1, 1]) { k.ball(.19, .11, .07, { color: 0xd8432f, mat: FELT, bone: B.body, seg: 14, at: [s * .15, 1.24, .37], rot: [0, 0, s * .25] }); k.tube([[s * .22, 1.3, .24], [s * .24, 1.05, .4], [s * .1, .72, .45]], .05, { color: 0xc77f16, mat: YARN, bone: B.body, steps: 10, seg: 7 }); k.tube([[0, 1.695, .64], [s * .13, 1.665, .635], [s * .27, 1.68, .56], [s * .35, 1.78, .5]], t => .068 - t * .04, { color: 0x3d231b, mat: YARN, st: .2, bone: B.head, steps: 14, seg: 9 }); }
     k.ball(.07, .08, .06, { color: 0xb93222, mat: FELT, bone: B.body, seg: 10, at: [0, 1.24, .41] }); for (const y of [.72, .9]) k.ball(.036, .036, .02, { color: 0x31405f, bone: B.body, seg: 10, at: [0, y, .425] });
