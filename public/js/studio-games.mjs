@@ -96,17 +96,21 @@ function paint(g,p,count){
 }
 
 export function mountRun(el,s,submit){
- el.innerHTML='<div class="pad"><b>WOLLFLUCHT</b><span>← → Laufen</span><span>↓ Ducken</span><span>Leertaste · Springen</span><span>✳ +25</span></div>';
+ el.innerHTML='<div class="pad"><b>WOLLFLUCHT</b><span>← → Laufen</span><span>↓ Ducken</span><span>Leertaste · Springen</span><span>✳ +25</span></div><div class="thumbs"><button type="button" data-key="ArrowLeft" aria-label="Nach links">◀</button><button type="button" data-key="ArrowRight" aria-label="Nach rechts">▶</button><button type="button" data-key="ArrowDown">Ducken</button><button type="button" data-key="Space">Springen</button></div>';
  const canvas=document.createElement('canvas');canvas.width=720;canvas.height=400;
  const g=canvas.getContext('2d'),p=run(s.question.seed),inputs=[],held=new Set();
  const keys={ArrowLeft:1,KeyA:1,ArrowRight:2,KeyD:2,Space:4,ArrowUp:4,KeyW:4,ArrowDown:8,KeyS:8};
- const tv=globalThis.director?.television(canvas);
- if(!tv)el.prepend(canvas);
+ const tv=document.createElement('div');tv.className='tv';tv.append(canvas);el.prepend(tv);
  let mask=0,id,retryAt=0;
  function key(e){
   if(!(e.code in keys)||s.veto||e.ctrlKey||e.altKey||e.metaKey)return;
   e.preventDefault();if(e.type==='keydown')held.add(e.code);else held.delete(e.code);
  }
+ el.querySelectorAll('[data-key]').forEach(b=>{
+  b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);if(!s.veto)held.add(b.dataset.key)};
+  b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>held.delete(b.dataset.key);
+  b.oncontextmenu=e=>e.preventDefault();
+ });
  const blur=()=>held.clear();
  addEventListener('keydown',key);addEventListener('keyup',key);addEventListener('blur',blur);
  function frame(){
@@ -129,6 +133,5 @@ export function mountRun(el,s,submit){
  frame();
  return {syncStudio(next){s=next;if(next.veto)blur()},destroy(){
   cancelAnimationFrame(id);removeEventListener('keydown',key);removeEventListener('keyup',key);removeEventListener('blur',blur);
-  globalThis.director?.television(null);
  }};
 }

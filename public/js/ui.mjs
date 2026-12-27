@@ -2,7 +2,7 @@
 import { fallbackArt } from './fallback-art.mjs';
 export const $ = id => document.getElementById(id);
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-export const COLORS = ['#e57c48', '#629ac1'], SIDES = ['Rot', 'Blau'];
+export const COLORS = ['#e2503a', '#3a8acb'], SIDES = ['Rot', 'Blau'];
 export const THEMES = { wissen: 'Allgemeinwissen', de: 'Deutschland', pop: 'Pop-Kultur', stream: 'Streaming', serien: 'Serien', filme: 'Filme', gaming: 'Gaming', sport: 'Sport' };
 const WORDS = ['null', 'eine', 'zwei', 'drei', 'vier', 'fünf'];
 export const inWords = n => WORDS[n] || String(n);
@@ -28,7 +28,7 @@ export const GAMES = {
   picture: { name: 'Was seh ich da?', short: 'Bild erraten', rule: 'Das Bild wird langsam sichtbar. Erkannt? Buzzern! Wer falsch liegt, ist bei diesem Bild raus.' },
   liar: { name: 'Wer lügt?', short: 'Wahrheit oder Lüge', rule: 'Eine Behauptung, viele Namen. Zehn Mal stimmt oder gelogen. Wer öfter richtig liegt, gewinnt.' },
 };
-export const tape = () => '<div class="tape" id="tape" aria-hidden="true"><i id="tapeFill"><b id="tapeNo"></b></i></div>';
+export const tape = () => '<div class="tape" id="tape" aria-hidden="true"><i id="tapeFill"></i><b id="tapeNo"></b></div>';
 const cache = new Map();
 export function photoData(id, fresh = false) {
   if (fresh) cache.delete(id);

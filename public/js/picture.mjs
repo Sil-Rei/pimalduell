@@ -1,5 +1,5 @@
 /* Was seh ich da? Zeichnet ein Bild, das nach und nach erkennbar wird: scharf gestellt, aufgedeckt, herausgezoomt oder verpixelt. */
-const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), INK = '#1b0f3d', GOLD = '#ffc42e';
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), INK = '#1b2540', GOLD = '#f6b93b';
 const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const COLS = 8, ROWS = 5;
 export function createPuzzle({ effect = 'blur', seed = 1, onStep = () => {} } = {}) {
@@ -8,7 +8,7 @@ export function createPuzzle({ effect = 'blur', seed = 1, onStep = () => {} } = 
   const rank = []; order.forEach((tile, i) => { rank[tile] = i; }); const focus = [.34 + r() * .32, .32 + r() * .3]; let img = null, crop = null, step = -1, p = 0;
   function cover() { const W = canvas.width, H = canvas.height; g.fillStyle = INK; g.fillRect(0, 0, W, H); }
   function tile(x, y, w, h, k) {   // ein Feld klappt weg wie eine Anzeigetafel
-    if (k >= 1) return; const hh = h * (1 - k), top = y + (h - hh) / 2; g.fillStyle = (Math.round(x / w) + Math.round(y / h)) % 2 ? '#2a1a63' : '#33207a'; g.fillRect(x, top, w + .5, hh + .5);
+    if (k >= 1) return; const hh = h * (1 - k), top = y + (h - hh) / 2; g.fillStyle = (Math.round(x / w) + Math.round(y / h)) % 2 ? '#25304a' : '#2e3c5f'; g.fillRect(x, top, w + .5, hh + .5);
     g.fillStyle = GOLD; const n = 8; for (let i = 0; i < n; i++) g.fillRect(x + i * w / n, top, i ? 1.5 : 3, hh * (i ? .1 : .2));
   }
   function shrink(w, h) { w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h)); if (small.width !== w || small.height !== h) { small.width = w; small.height = h; } sg.imageSmoothingEnabled = true; sg.imageSmoothingQuality = 'high'; }

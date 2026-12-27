@@ -63,7 +63,7 @@ function numberGuess(s, act, draft) {
 function scaleTape(r, s) {
   const list = r.entries.map((e, i) => ({ v: e.guess, i })).filter(x => x.v !== null); if (!list.length) return ''; const all = [r.answer, ...list.map(x => x.v)], hi = Math.max(...all), lo = Math.min(...all), wide = lo > 0 && hi / lo > 25, f = wide ? Math.log10 : x => x, a = f(Math.max(lo, 1e-12)), b = f(hi), span = b - a || Math.abs(b) * .2 || 1, pos = v => 9 + (f(Math.max(v, 1e-12)) - a) / span * 82, single = b === a;
   const mark = (v, cls, label, color) => `<span class="mark ${cls}" style="left:${single ? 50 : pos(v)}%;--c:${color}"><b>${esc(label)}</b></span>`;
-  return `<div class="scale" aria-hidden="true">${list.map(x => mark(x.v, 'tip t' + x.i, s.players[x.i].name, COLORS[x.i])).join('')}${mark(r.answer, 'true', num(r.answer, r.unit), '#39251d')}</div>${wide ? '<p class="scale-note">Die Skala ist gestaucht, sonst passt ein Tipp nicht aufs Band.</p>' : ''}`;
+  return `<div class="scale" aria-hidden="true">${list.map(x => mark(x.v, 'tip t' + x.i, s.players[x.i].name, COLORS[x.i])).join('')}${mark(r.answer, 'true', num(r.answer, r.unit), '#25304a')}</div>${wide ? '<p class="scale-note">Die Skala ist gestaucht, sonst passt ein Tipp nicht aufs Band.</p>' : ''}`;
 }
 const outcome = (s, e, i, main, sub) => `<div class="tip-card side${i} ${e.won ? 'won' : ''} ${e.wild ? 'wild' : ''}"><span class="who">${esc(e.name)}${i === s.me ? ' (du)' : ''}</span><strong>${main}</strong><span class="off">${sub}</span>${e.won ? '<span class="plus" aria-label="Frage gewonnen">✓</span>' : e.tie ? '<span class="plus tie" aria-label="Gleichstand">=</span>' : ''}</div>`;
 const tips = (s, main, sub) => `<div class="tips">${s.result.entries.map((e, i) => outcome(s, e, i, main(e, i), sub(e, i))).join('')}</div>`;
@@ -174,7 +174,7 @@ function sortReveal(s, act, done) {
 
 // ---------- Pult-Spiele ----------
 const slots = (n, need, side) => `<span class="slots side${side}" aria-label="${n} von ${need}">${Array.from({ length: need }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
-const duelHead = (s, a, b) => `<div class="duel-head"><div class="side0"><span>${esc(s.players[0].name)}</span>${a}</div><div class="side1">${b}<span>${esc(s.players[1].name)}</span></div></div>`;
+const duelHead = (s, a, b) => `<div class="duel-head"><div class="side0"><i class="face"></i><span>${esc(s.players[0].name)}</span>${a}</div><div class="side1">${b}<span>${esc(s.players[1].name)}</span><i class="face"></i></div></div>`;
 function buzzerView(s, act) {
   const d = s.desk, mine = d.by === s.me, other = s.players[1 - s.me].name;
   let low = ''; if (d.stage === 'read') low = `<button class="buzzer side${s.me}" id="buzz"><b>Buzzern</b><small>oder Leertaste</small></button>`;
