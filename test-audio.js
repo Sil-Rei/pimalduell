@@ -9,6 +9,21 @@ const document={hidden:false,getElementById(id){if(!elements.has(id))elements.se
 const sandbox=vm.createContext({window:{speechSynthesis:speech},SpeechSynthesisUtterance:function(text){this.text=text},document,localStorage:{getItem:k=>settings.get(k),setItem:(k,v)=>settings.set(k,v)},setInterval:fn=>{sequence=fn;return 1},setTimeout:()=>0,clearTimeout(){},ctx});
 vm.runInContext(fs.readFileSync(path.join(__dirname,'public/stage-audio.js'),'utf8'),sandbox);
 const run=s=>vm.runInContext(s,sandbox);
+const script=fs.readFileSync(path.join(__dirname,'public/stage-audio.js'),'utf8');
+const takes=JSON.parse(script.match(/const takes=(\[[\s\S]*?\]);/)[1]);
+for (const [i,take] of takes.entries()) {
+  if(!take)continue;
+  const clip=path.join(__dirname,'public/media/stimmen','take-'+i+'.mp3');
+  assert.ok(fs.statSync(clip).size>5000,'missing or empty studio recording '+i);
+}
+for (const [role,events] of [['host',['welcome','six','map','sort','estimate','tomato','blur','applause','ready','lobby','round','draw','final','close','point','roast']],['crowd',['bad','sortbad','mapbad','slow','win','lock','final','timeout','tie']]]) {
+  for(const event of events){
+    const pool=takes.filter(t=>t&&t[0]===role&&t[1]===event);
+    assert.ok(pool.length,'missing recording for '+event);
+    const played=new Set(pool.map(()=>run('StageAudio.pickTake("'+role+'","'+event+'")')));
+    assert.equal(played.size,pool.length,'no repeated takes before cycling');
+  }
+}
 run('StageAudio.init(()=>{});StageAudio.unlock(ctx)');
 assert.ok(events.some(e=>e[0]==='sound'),'music begins after unlocking');
 run('StageAudio.setMode("guess");StageAudio.urgency(10)');ctx.currentTime=.5;sequence();assert.ok(events.filter(e=>e[0]==='sound').length>5,'adaptive score schedules multiple notes');

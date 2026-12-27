@@ -1,6 +1,5 @@
 'use strict';
-/* Original, adaptive in-browser score. All notes and percussion are synthesized
-   locally, in the same Web Audio context used by the existing game UI. */
+/* Two local studio tracks with a synthesized fallback. */
 const StageAudio=(()=>{
   const $=id=>document.getElementById(id);
   const read=k=>{try{return localStorage.getItem('pmd-'+k)!=='off'}catch{return true}};
@@ -8,10 +7,110 @@ const StageAudio=(()=>{
   let music=read('music'),voice=read('voice'),ctx=null,master=null,bus=null,noise=null,next=0,step=0,mode='lobby',urgent=false,clock=null,started=false,activated=false,voiceEpoch=0,ducked=false,voiceTimer=null,currentUtterance=null;
   const speech=typeof window!=='undefined'&&window.speechSynthesis;
   const voices=()=>speech?.getVoices?.()||[];
+  // ElevenLabs studio takes. Text doubles as the accessible caption.
+  const takes=[
+    ["host","welcome","Willkommen bei Pi mal Duell! Der Pilot hat keinen Führerschein."],
+    ["host","six","Sechs. Sieben. Mehr Finger waren nicht im Budget."],
+    ["host","map","Ab ins Kartenstudio! Euer Navi hat sich krankgemeldet."],
+    ["host","sort","Willkommen im Sortierwerk! Und jetzt bringt den Scheiß in Ordnung."],
+    ["host","estimate","Das Schätzlabor! Wir messen die Grenzen eurer Bildung."],
+    ["host","tomato","Oh, eine Tomate! Die hat mehr Punkte als du."],
+    ["host","blur","Die Regie fragt, ob wir dein Gesicht verpixeln sollen."],
+    ["host","applause","Applaus! Das war verdammt nah dran!"],
+    ["crowd","bad","Wer hat denn den Vollpfosten eingeladen?"],
+    ["crowd","bad","Mein Mann ist seit acht Jahren tot. Der wär näher dran."],
+    ["crowd","bad","Alter, war das deine Postleitzahl?"],
+    ["crowd","bad","Wirf die Tomate! Die große!"],
+    ["crowd","mapbad","Im Atlas steht das unter Vollkatastrophe."],
+    ["crowd","mapbad","So, jetzt brauchst du ein U-Boot, du Held!"],
+    ["crowd","sortbad","Mein Gott, der sortiert nach Sympathie."],
+    ["crowd","sortbad","Du solltest die ordnen, nicht mischen!"],
+    ["crowd","slow","Schätzchen, ich hab nicht mehr so viel Zeit."],
+    ["crowd","slow","Mach hin, ich park im Halteverbot!"],
+    ["crowd","win","Alter, wie zur Hölle wusstest du das?"],
+    ["crowd","win","Der hat doch einen Knopf im Ohr!"],
+    ["crowd","tie","Zweimal derselbe Blödsinn. Faszinierend."],
+    ["crowd","tie","Seid ihr miteinander verwandt?"],
+    ["crowd","timeout","Eine Schweigeminute für den letzten Gedanken."],
+    ["crowd","timeout","Bist du eingepennt, du Klappspaten?"],
+    ["host","lobby","Willkommen im Studio! Wo bleibt der zweite Kandidat?"],
+    ["host","ready","Zwei Kandidaten. Zusammen fast ein Abitur. Los geht's!"],
+    ["host","final","Was für ein Finale! Jetzt die Hand geben. Oder direkt Revanche."],
+    ["host","draw","Unentschieden. Das schreit nach einer Revanche!"],
+    ["host","roast","Das war geistige Fahrerflucht. Und wir haben dein Kennzeichen."],
+    ["host","roast","Die Redaktion hat deine Antwort eingeschläfert. Sie hat sich nur noch gequält."],
+    ["host","close","Das war eng! Ich brauch die Zeitlupe."],
+    ["host","point","Ein Punkt. Den kann dir jetzt keiner mehr wegnehmen. Leider."],
+    ["host","round","Nächste Runde! Diesmal gerne mit eingeschaltetem Gehirn."],
+    ["host","round","Die Regie hat die Haftung ausgeschlossen. Weiter geht's."],
+    ["host","round","Alles auf Anfang. Und jetzt konzentriert euch!"],
+    ["crowd","lock","Der hat einfach irgendwas gedrückt!"],
+    ["crowd","lock","So schnell? Das war geraten!"],
+    ["crowd","lock","Interessant. Das Selbstvertrauen ist jedenfalls da."],
+    ["crowd","lock","Mein Enkel macht das auch immer falsch."],
+    ["crowd","bad","Das war jetzt aber wirklich Scheiße."],
+    ["crowd","bad","Ist der aus dem Publikum oder arbeitet der hier?"],
+    null,
+    ["crowd","sortbad","Bruder, andersrum wäre das fast gut gewesen."],
+    ["crowd","win","Na endlich! Das hat sich ja gelohnt!"],
+    ["crowd","slow","Komm jetzt, die Parkuhr läuft!"],
+    ["crowd","final","Revanche! Ich setz wieder auf den Falschen!"],
+    ["crowd","final","Noch eine Runde! Ich kann nicht mehr!"]
+  ];
+  const recordings={host:[],crowd:[]},byText=new Map(),bags=new Map();
+  takes.forEach((take,i)=>{
+    if(!take)return;
+    const [role,event,text]=take;
+    recordings[role].push(text);
+    byText.set(text,{role,event,i});
+  });
+  function pickTake(role,event){
+    const key=role+event;
+    let bag=bags.get(key);
+    if(!bag?.length){
+      bag=recordings[role].filter(text=>byText.get(text).event===event);
+      for(let i=bag.length-1;i>0;i--){
+        const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]];
+      }
+      bags.set(key,bag);
+    }
+    return bag.pop();
+  }
+  let source=null,reader=false;
+  try{reader=localStorage.getItem('pmd-reader')==='on'}catch{}
+  const samples=new Map();
+  function sample(i){
+    if(!samples.has(i))samples.set(i,fetch('/media/stimmen/take-'+i+'.mp3')
+      .then(r=>{if(!r.ok)throw Error('Aufnahme fehlt');return r.arrayBuffer()})
+      .then(bytes=>ctx.decodeAudioData(bytes)).catch(()=>{samples.delete(i);return null}));
+    return samples.get(i);
+  }
+  function prepare(){
+    if(typeof fetch!=='function'||!ctx?.decodeAudioData)return;
+    for(const i of [0,1,2,3,4,5,24,25])sample(i);
+  }
+  function recorded(text,role,priority){
+    const take=byText.get(text);
+    if(!take||!ctx?.decodeAudioData)return;
+    if(!priority&&(source||currentUtterance||speech?.speaking))return false;
+    cancelSpeech();
+    const epoch=voiceEpoch;
+    const node=source=ctx.createBufferSource();
+    sample(take.i).then(buffer=>{
+      if(source!==node||epoch!==voiceEpoch)return;
+      if(!buffer){source=null;return}
+      const gain=ctx.createGain();gain.gain.value=role==='crowd'?.78:.97;
+      node.buffer=buffer;node.connect(gain);gain.connect(ctx.destination);
+      setDucking(true);speaking(role);
+      node.onended=()=>{if(source===node){source=null;setDucking(false);speaking('none')}};
+      node.start();
+    });
+    return true;
+  }
   function label(){
     for(const [id,value,word] of [['musicToggle',music,'Musik'],['voiceToggle',voice,'Stimme']]){
       const el=$(id);if(!el)continue;el.textContent=word+(value?' an':' aus');el.setAttribute('aria-pressed',String(value));el.title=word+(value?' ausschalten':' einschalten');
-      if(id==='voiceToggle'&&!speech){el.disabled=true;el.textContent='Stimme n/v';el.title='Sprachausgabe wird von diesem Browser nicht unterstützt.'}
+      if(id==='voiceToggle'&&!speech&&typeof Audio==='undefined'){el.disabled=true;el.textContent='Stimme n/v';el.title='Sprachausgabe wird von diesem Browser nicht unterstützt.'}
     }
   }
   const hz=n=>440*Math.pow(2,(n-69)/12);
@@ -23,20 +122,57 @@ const StageAudio=(()=>{
     {bass:41,chord:[60,65,69,74],color:[72,76,77,81]},
     {bass:36,chord:[60,64,67,74],color:[72,79,76,74]}
   ];
+  let loading=false,tracks=null,meter=null,bins=null;
+  async function loadScore(){
+    if(!ctx.decodeAudioData||typeof fetch!=='function')return;
+    loading=true;
+    try{
+      const buffers=await Promise.all(['theme','pulse'].map(async name=>{
+        const res=await fetch('/media/'+name+'.mp3');
+        if(!res.ok)throw Error(name);
+        return ctx.decodeAudioData(await res.arrayBuffer());
+      }));
+      meter=ctx.createAnalyser();meter.fftSize=1024;meter.smoothingTimeConstant=.48;
+      meter.maxDecibels=-12;bins=new Uint8Array(6);meter.connect(master);
+      // Both cues have a 32-second cycle. Keep their playheads running through cuts.
+      const when=ctx.currentTime+.04;
+      tracks=buffers.map(buffer=>{
+        const src=ctx.createBufferSource(),mix=ctx.createGain();
+        src.buffer=buffer;src.loop=true;src.loopStart=3.98;src.loopEnd=35.98;
+        mix.gain.value=0;src.connect(mix).connect(meter);src.start(when);
+        return {src,mix};
+      });
+      mixScore();gainTarget();
+    }catch{next=ctx.currentTime+.05}
+    finally{loading=false}
+  }
+  function mixScore(){
+    if(!tracks)return;
+    const tension=mode==='guess'||mode==='reveal';
+    tracks.forEach(({src,mix},i)=>{
+      mix.gain.setTargetAtTime(i===Number(tension)?1:0,ctx.currentTime,.12);
+      src.playbackRate.setTargetAtTime(i&&urgent?1.07:1,ctx.currentTime,.55);
+    });
+  }
+  function energy(){
+    if(!music||!meter||document.hidden)return 0;
+    meter.getByteFrequencyData(bins);
+    return Math.max(0,Math.min(1,(Math.max(bins[1],bins[2],bins[3])-154)/86));
+  }
   function gainTarget(){
     if(!master||!ctx)return;
-    const level=(!music||document.hidden)?0:ducked?.13:mode==='lobby'?.29:mode==='reveal'?.32:.38;
+    const level=(!music||document.hidden)?0:ducked?.13:tracks?({guess:.39,reveal:.21,result:.32,finished:.55}[mode]??.48):.34;
     master.gain.cancelScheduledValues(ctx.currentTime);master.gain.setTargetAtTime(level,ctx.currentTime,.11);
   }
   function unlock(context){
-    activated=true;if(started||!context)return;ctx=context;started=true;
+    activated=true;if(started||!context)return;ctx=context;started=true;prepare();
     master=ctx.createGain();master.gain.value=0;
     const compressor=ctx.createDynamicsCompressor();compressor.threshold.value=-16;compressor.knee.value=18;compressor.ratio.value=5;compressor.attack.value=.015;compressor.release.value=.15;
     master.connect(compressor);compressor.connect(ctx.destination);
     bus=ctx.createGain();bus.connect(master);
     noise=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.35),ctx.sampleRate);
     const data=noise.getChannelData(0);let r=98571;for(let i=0;i<data.length;i++){r=(Math.imul(r,1664525)+1013904223)|0;data[i]=(r>>>0)/2147483648-1;}
-    next=ctx.currentTime+.07;clock=setInterval(schedule,35);gainTarget();schedule();
+    loadScore();next=ctx.currentTime+.07;clock=setInterval(schedule,35);gainTarget();schedule();
   }
   function tone(n,t,d,amp,type='triangle',cut=1500,slide=null){
     const o=ctx.createOscillator(),g=ctx.createGain(),f=ctx.createBiquadFilter();o.type=type;o.frequency.setValueAtTime(hz(n),t);
@@ -70,7 +206,7 @@ const StageAudio=(()=>{
     if(fast&&[3,7,11,15].includes(k))tone(p.color[(k>>2)%4]+12,t,.07,.025,'triangle',3200);
   }
   function schedule(){
-    if(!ctx||ctx.state!=='running')return;
+    if(loading||tracks||!ctx||ctx.state!=='running')return;
     if(!music||document.hidden){next=ctx.currentTime+.07;return;}
     if(next<ctx.currentTime-.05)next=ctx.currentTime+.04;
     const bpm=mode==='lobby'?109:mode==='reveal'?140:urgent?146:mode==='finished'?124:120;
@@ -78,15 +214,22 @@ const StageAudio=(()=>{
   }
   function setMode(value){
     if(mode===value&&!urgent)return;mode=value;urgent=false;step=0;
-    if(ctx&&bus){const old=bus;old.gain.setTargetAtTime(0,ctx.currentTime,.045);bus=ctx.createGain();bus.connect(master);next=ctx.currentTime+.065;setTimeout(()=>{try{old.disconnect()}catch{}},450);}
+    mixScore();if(ctx&&bus&&!tracks){const old=bus;old.gain.setTargetAtTime(0,ctx.currentTime,.045);bus=ctx.createGain();bus.connect(master);next=ctx.currentTime+.065;setTimeout(()=>{try{old.disconnect()}catch{}},450);}
     gainTarget();
   }
-  function urgency(seconds){const now=seconds<=12&&seconds>0;if(now!==urgent){urgent=now;gainTarget();}}
+  function urgency(seconds){const now=seconds<=12&&seconds>0;if(now!==urgent){urgent=now;mixScore();gainTarget();}}
   function setDucking(value){ducked=value;gainTarget();}
   function speaking(role){document.body?.setAttribute?.('data-speaking',role);}
-  function cancelSpeech(){voiceEpoch++;clearTimeout(voiceTimer);if(speech){try{speech.cancel()}catch{}}currentUtterance=null;setDucking(false);speaking('none');}
+  function cancelSpeech(){
+    if(source){if(source.buffer)source.stop();source=null;}
+    voiceEpoch++;clearTimeout(voiceTimer);if(speech){try{speech.cancel()}catch{}}
+    currentUtterance=null;setDucking(false);speaking('none');
+  }
   function speak(text,role='host',priority=false){
-    if(!voice||!speech||!activated||!text||document.hidden)return false;
+    if(!voice||!activated||!text||document.hidden)return false;
+    const played=recorded(text,role,priority);if(played!==undefined)return played;
+    if(ctx?.decodeAudioData&&!reader)return true;
+    if(!speech||source&&!priority)return false;
     if(!priority&&speech.speaking)return false;
     if(priority)cancelSpeech();
     const epoch=++voiceEpoch,u=new SpeechSynthesisUtterance(String(text).slice(0,650));const variation=Array.from(u.text||'').reduce((n,c)=>n+c.charCodeAt(0),0)%5;u.lang='de-DE';u.rate=role==='crowd'?1.06+variation*.035:1.04;u.pitch=role==='crowd'?1.03+variation*.085:.90;u.volume=.88;
@@ -99,10 +242,16 @@ const StageAudio=(()=>{
   }
   function init(activate){
     label();
+    const button=$('readerToggle');
+    if(button){
+      function labelReader(){button.textContent=reader?'Vorlesen an':'Vorlesen aus';button.setAttribute('aria-pressed',String(reader))}
+      button.hidden=!speech;labelReader();
+      button.onclick=()=>{activate();reader=!reader;write('reader',reader);labelReader();if(!reader&&currentUtterance)cancelSpeech()};
+    }
     const m=$('musicToggle'),v=$('voiceToggle');
     if(m)m.onclick=()=>{activate();music=!music;write('music',music);gainTarget();label();};
-    if(v)v.onclick=()=>{activate();voice=!voice;write('voice',voice);if(!voice)cancelSpeech();else speak('Die Stimme ist bereit. Jetzt wird geschätzt!','host',true);label();};
+    if(v)v.onclick=()=>{activate();voice=!voice;write('voice',voice);if(!voice)cancelSpeech();else speak(recordings.host[7],'host',true);label();};
     document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelSpeech();gainTarget();if(ctx)next=ctx.currentTime+.07;});
   }
-  return{init,unlock,setMode,urgency,speak,cancelSpeech};
+  return{energy,init,unlock,setMode,urgency,speak,cancelSpeech,recordings,pickTake};
 })();

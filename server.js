@@ -88,7 +88,7 @@ function nextRound(room) {
   room.roundIndex++; room.phase = 'guess';
   const current=room.questions[room.roundIndex];
   room.roundMs=current.type==='sort'?SORT_MS:ROUND_MS;
-  room.deadline = Date.now() + room.roundMs;
+  room.deadline = Date.now() + room.roundMs + (room.televised ? (room.roundIndex===0?4600:1050) : 0);
   room.sortItems=null;
   if(current.type==='sort'){
     // Everyone gets the same scrambled selection, never an almost-solved order.
@@ -164,7 +164,14 @@ assets['/geo-map.js']='geo-map.js';assets['/arena.css']='arena.css';
 assets['/sort-game.js']='sort-game.js';assets['/sort.css']='sort.css';
 for(const name of ['world-110m.json','arena.png','crowd.png'])assets['/media/'+name]='media/'+name;
 for(const name of ['studio.png','atlas-a.png','atlas-b.png','atlas-c.png','atlas-d.png','applause.wav','boo.wav','gasp.wav','drumroll.wav','fanfare.wav'])assets['/media/'+name]='media/'+name;
-const types = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.wav':'audio/wav','.json':'application/json; charset=utf-8'};
+for(const name of ['cast.js','three.js','tv.css','stage.js','controls.js','media/anton.woff2','media/montserrat.woff2'])assets['/'+name]=name;
+for(const name of ['theme','pulse','fly','crash','chute','lock','splat','sweep','point','victory']){
+  assets['/media/'+name+'.mp3']='media/'+name+'.mp3';
+}
+for(const name of fs.readdirSync(path.join(publicDir,'media','stimmen'))){
+  if(/^take-\d+\.mp3$/.test(name))assets['/media/stimmen/'+name]='media/stimmen/'+name;
+}
+const types = {'.woff2':'font/woff2','.mp3':'audio/mpeg','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.wav':'audio/wav','.json':'application/json; charset=utf-8'};
 // Images are fetched by the NAS, not by players' browsers. Only the curated
 // article title leaves the NAS. Never forward cookies, user names or room IDs.
 const photoCache = new Map();
@@ -278,6 +285,7 @@ const server = http.createServer(async (req,res) => {
     }
     if (action === 'start') {
       if (room.phase !== 'lobby' || room.players[0] !== p || room.players.length !== 2) fail('Wartet, bis ihr zu zweit seid.');
+      room.televised=b.televised===true;
       start(room);
     }
     if (action === 'guess') {
@@ -312,5 +320,6 @@ const server = http.createServer(async (req,res) => {
   } catch(e) { if (!e.status) console.error(e); if (!res.headersSent) reply(res,e.status || 500,{error:e.status ? e.message : 'Serverfehler. Versuch es erneut.'}); }
 });
 setInterval(() => { const now = Date.now(); for (const [code,r] of rooms) { if (now-r.touched > 6*3600_000) rooms.delete(code); else advance(r); } for (const [k,v] of createRate) if (now-v.at(-1)>60_000) createRate.delete(k); },1000).unref();
+
 if (require.main === module) server.listen(PORT,'0.0.0.0',()=>console.log(`Pi mal Duell: Port ${PORT} · ${bank.length} Fragen`));
 module.exports = {server,rooms,bank,eligible,kind};

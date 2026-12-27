@@ -2,6 +2,12 @@
 
 Browserbasierte 1v1-Gameshow zum Selfhosting: 502 Schätzfragen, 223 Kartenorte und 423 Sortierkombinationen. Keine npm-Abhängigkeiten. Die Spielmechanik läuft vollständig lokal.
 
+## Studio ansehen
+
+Auf der Startseite öffnet **Studio ansehen** eine rund 34 Sekunden lange Vorschau mit Einflug, Tribünenfahrt, Studiowechsel und Tomatenwurf. Escape oder **Verlassen** beendet sie. Die Show ist auf Desktop-Browser mit WebGL 2 ausgelegt. Bei reduzierter Bewegung entfallen die schnellen Kameraschnitte. Ohne WebGL bleiben die Spielformulare verfügbar.
+
+Die Bühne in `public/stage.js` nutzt eine lokale Auswahl aus Three.js 0.188.0 mit Reflector. In `public/cast.js` entstehen die Gesichter, Kleidung und Bewegungen der 84 Studiogäste. Ihre Geometrien werden mehrfach verwendet. Die Uhr für die erste Frage erhält bei aktivierter Inszenierung 4,6 Sekunden Vorlauf, weitere Runden 1,05 Sekunden. Wer vor dem Gegner einloggt, kann während der Wartezeit einen kurzen Schwenk ins Publikum sehen.
+
 ## Docker
 
 Den gesamten Ordner nach `/volume2/docker/pi-mal-duell` kopieren. Auf dem NAS:
@@ -45,21 +51,22 @@ Jede aktive Frage besitzt ein kuratiertes Bildmotiv (Wikipedia-Artikel). Vier lo
 
 ## Sound und Publikum
 
-Nach der ersten Interaktion sind Einlogg-, Countdown- und kurze Reveal-Zähler-Sounds direkt im Browser verfügbar. Zusätzlich enthält das Spiel eine eigene adaptive, prozedural erzeugte Web-Audio-Musik: Groove im Wartebereich und während der Schätzung, ab zwölf Sekunden mehr Tempo und dichterer Rhythmus, Spannungsmusik bei der Auflösung und musikalischer Ausklang nach dem Punkt bzw. Spielende. Sie braucht keine externen Dateien. Während der Sprachausgabe senkt die App automatisch die Musiklautstärke.
+Nach dem ersten Klick spielt das Studio zwei lokal gespeicherte Instrumentalstücke. Vom Bläsersound der Eröffnung wechselt die Show beim Raten in einen pulsierenden Rhythmus. In den letzten zwölf Sekunden steigt das Tempo. Die Bühnenbeleuchtung reagiert auf den Bass. Bei Sprachaufnahmen sinkt die Musiklautstärke automatisch. Falls die Musikdateien fehlen, springt eine im Browser erzeugte Begleitung ein.
 
-Der Showmaster liest Fragen und nach der Auflösung die richtige Antwort vor. Eine zweite, schnellere und höhere Publikumsstimme feuert an, kommentiert den Lock-in und roastet bei schlechten Tipps oder Zeitablauf. Über 90 Varianten, inklusive frecher und derber Sprüche, werden mit den Spielernamen kombiniert. Der Browser verwendet die verfügbaren deutschen Systemstimmen (lokale Stimmen werden bevorzugt). Die genaue Stimme und Verfügbarkeit hängen vom Gerät und Browser ab. Es gibt keinen TTS-Cloud-API-Key im Projekt. Die drei Schalter **SFX**, **Musik** und **Stimme** sind unabhängig und ihre Einstellungen werden pro Gerät gespeichert. Bei zwei Geräten im gleichen Raum kann man einen Tonkanal auf einem Gerät abstellen.
+Eigene Effekte begleiten Flug, Aufprall, Fallschirm, Studiowechsel, Buzzer, Tomatentreffer, Punkte und Finale. Die Vorschau unter „Studio ansehen“ zeigt die Lichtwechsel und spielt die Show in rund 34 Sekunden durch.
 
-Für zusätzliche echte Studioaufnahmen unterstützt die App weiterhin fünf lokale WAV-Dateien. Die Publikumsanimationen und die Sprachausgabe funktionieren auch dann, wenn keine WAVs installiert sind.
+In `public/media/stimmen/` liegen 46 deutsche ElevenLabs-Aufnahmen (Eleven v4). Jay moderiert als Max. Elf Publikumsstimmen reagieren auf den Spielverlauf. Die Clips werden lokal ausgeliefert. Im Spiel werden weder ein ElevenLabs-Schlüssel noch eine Verbindung zum Sprachdienst benötigt. Die Anmeldedaten für das Codex-Plugin gehören nicht in dieses Projekt.
 
-| Datei unter `public/media/` | Ereignis |
+Im Lautsprechermenü lassen sich Effekte, Musik und Stimmen getrennt schalten. **Vorlesen** aktiviert zusätzlich die deutsche Browserstimme für Fragen und dynamische Kommentare. Die Option ist standardmäßig ausgeschaltet. Einstellungen werden pro Gerät gespeichert.
+
+Die mitgelieferten Effekte liegen unter `public/media/`. Der Endpunkt `/health` listet die verfügbaren WAV-Dateien unter `sounds`.
+
+| Datei | Ereignis |
 |---|---|
-| `applause.wav` | Sehr guter oder exakt richtiger Tipp |
-| `boo.wav` | Extrem falscher bzw. verpasster Tipp |
-| `gasp.wav` | Normale, überraschende Auflösung |
+| `applause.wav` | Sehr guter Tipp und Finale |
+| `boo.wav` | Extrem falscher oder verpasster Tipp |
+| `gasp.wav` | Überraschende Auflösung |
 | `drumroll.wav` | Hochzähl-Animation |
-| `fanfare.wav` | Spielende |
-
-Die eigens generierten Studioaufnahmen konnten in dieser Sitzung nicht in das lokale Windows-Projekt übertragen werden. Es sind daher keine WAV-Dateien im Archiv enthalten. Sobald die Aufnahmen lokal vorliegen (oder eigene, verwendbare Aufnahmen bereitgestellt werden), entsprechend benennen, in `public/media/` legen und den Container mit `docker compose up -d --build` neu bauen. `/health` listet die installierten Aufnahmen unter `sounds`. Die Lautstärke bleibt über den Ton-Schalter nutzergesteuert.
 
 ### Weitere Referenzwerte der neuen Fragen
 

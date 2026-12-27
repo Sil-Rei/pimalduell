@@ -23,7 +23,7 @@ async function run(){
   assert.equal(bank.length,new Set(bank.map(q=>q.id)).size);assert.ok(bank.length>=200);
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));base=`http://127.0.0.1:${server.address().port}`;
   const health=await (await fetch(base+'/health')).json();assert.equal(health.questions,bank.length);
-  for(const file of ['/','/app.js','/show.js','/stage-audio.js','/crowd.js','/style.css','/studio.css','/icon.svg','/media/studio.png','/media/atlas-a.png','/media/atlas-b.png','/media/atlas-c.png','/media/atlas-d.png']){const res=await fetch(base+file);assert.equal(res.status,200);await res.arrayBuffer();}
+  for(const file of [...['theme','pulse','fly','crash','chute','lock','splat','sweep','point','victory'].map(n=>'/media/'+n+'.mp3'),'/','/app.js','/cast.js','/stage.js','/three.js','/controls.js','/tv.css','/media/anton.woff2','/media/montserrat.woff2','/media/stimmen/take-0.mp3','/media/stimmen/take-8.mp3','/media/applause.wav','/media/boo.wav','/media/gasp.wav','/media/drumroll.wav','/show.js','/stage-audio.js','/crowd.js','/style.css','/studio.css','/icon.svg','/media/studio.png','/media/atlas-a.png','/media/atlas-b.png','/media/atlas-c.png','/media/atlas-d.png']){const res=await fetch(base+file);assert.equal(res.status,200);await res.arrayBuffer();}
   assert.ok(bank.length>450);assert.ok(bank.every(eligible));assert.ok(!bank.some(q=>q.category==='Kuriose Weltrekorde'));assert.ok(bank.filter(q=>kind(q)==='speed').length>=30);
   assert.equal((await fetch(base+'/questions.js')).status,404);
   const [cs,c]=await post('create',{name:'Silas',total:5,mode:'estimate'});assert.equal(cs,200);assert.equal(c.state.players.length,1);
