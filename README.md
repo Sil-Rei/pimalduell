@@ -1,6 +1,6 @@
 # Pi mal Duell
 
-Browserbasierte 1v1-Gameshow zum Selfhosting: 13 Spiele mit 3.384 Fragen und Aufgaben. Keine npm-Abhängigkeiten. Die Spielmechanik läuft vollständig lokal.
+Browserbasierte 1v1-Gameshow zum Selfhosting: 15 Spiele mit 3.480 Fragen und Aufgaben. Keine npm-Abhängigkeiten. Die Spielmechanik läuft vollständig lokal.
 
 ## Studio ansehen
 
@@ -27,6 +27,7 @@ Danach `http://NAS-IP:18743` auf beiden Geräten öffnen. Ein Spieler erstellt e
 node test.js
 node test-ui.js
 node test-audio.js
+node test-studio.js
 node test-geo.js
 node test-sort.js
 node test-desk.js
@@ -39,6 +40,8 @@ Lokal läuft der Server auf Port 8080, im Compose-Setup auf 18743. Änderbar üb
 
 | Spiel | So geht es |
 |---|---|
+| Diktat | 32 deutsche Aufnahmen mit der Windows-Stimme Katja. 45 Sekunden pro Satz. Weniger Zeichenfehler gewinnen. Bei zwei fehlerfreien Eingaben zählt die Zeit. Leerzeichen werden vereinheitlicht. |
+| Gametime · Wollflucht | 64 Strecken, zwei gewonnene Läufe entscheiden. Nach drei Sekunden Countdown läuft die Strecke 20 Sekunden. A/D oder Pfeile zum Laufen, S oder ↓ zum Ducken, Leertaste oder ↑ zum Springen. Jedes überstandene Hindernis zählt 75 Punkte, jedes Knäuel 25. Der Server wertet die Tasteneingaben aus. |
 | Pi mal Daumen | 530 Schätzfragen. Die Einheit steht direkt am Eingabefeld, mitgetippte Einheiten werden umgerechnet. |
 | Was kostet der Spaß? | 64 Preise mit Foto und Beschreibung: Startpreise, Auktionen, Bauwerke, Ablösen. |
 | Zeitreise | 75 historische Bilder auf einem Zeitstrahl von 1820 bis heute einordnen. |

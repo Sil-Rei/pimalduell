@@ -18,3 +18,20 @@
 @media(min-width:950px) and (max-height:850px){.lobby{zoom:.88}.door{zoom:.9}}
 
 .bug-mid{color:#fff3dc}.bug-mid small{color:inherit}.go.plain{box-shadow:inset 0 -4px #caa788}.game small{color:inherit}
+.game-dictation{max-width:920px}
+.dict{display:grid;grid-template-columns:1fr auto;align-items:end;gap:16px}
+.deck{grid-column:1/-1;display:flex;gap:22px;align-items:center}
+.deck button{margin-left:auto;background-color:#3a6854;color:#fff4db;box-shadow:inset 0 -5px #204635}
+.cassette{position:relative;background:linear-gradient(#ffebbe 55%,#c65332 55% 65%,#f39755 65% 75%,#ffe4b2 75%);border:8px solid #44332b;box-shadow:0 4px #251b17;border-radius:10px;width:144px;height:85px;display:flex;align-items:center;justify-content:center}
+.cassette i{background:repeating-conic-gradient(#4b3b32 0 15deg,#edd7b7 15deg 45deg);width:29px;height:29px;border:6px solid #493932;border-radius:50%}
+.spin i{animation:spool 1s linear infinite}
+@keyframes spool{to{transform:rotate(360deg)}}
+.cassette b{background:#533525;width:38px;height:15px}
+.dict input{display:block;width:100%;margin-top:5px;border:1px solid #cfa777;padding:11px 14px;font-size:19px;background:#fffbef;border-radius:8px}
+.game-studio strong{font-size:1.15rem;overflow-wrap:anywhere;white-space:normal}
+.game-arcade{width:fit-content;padding:20px 28px 14px}
+.game-arcade canvas{display:block;width:min(78vw,95vh);margin:auto}
+.pad{display:flex;align-items:center;gap:22px;font-size:15px;font-weight:700}
+.pad b{color:#a84929;letter-spacing:1px}
+.pad span:last-child{color:#376b59}
+.game-arcade .tape{display:none}

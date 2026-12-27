@@ -988,6 +988,70 @@ function react(r,s,bad){
  if(winner>=0)winner=winner===s.me?0:1;
  if(bad>=0)hit=bad===s.me?0:1;
 }
+const cart=group(scene),wood=paper(0x935337),shell=paper(0x443630),trimTV=paper(0xf0cd91);
+cart.visible=false;
+slab(cart,wood,0,.47,0,6.45,.16,1.8,.07);
+for(const x of [-2.4,2.4]){
+ cyl(cart,shell,x,.22,.52,.205,.15,.205).rotation.x=pi/2;
+ cyl(cart,trimTV,x,.22,.61,.09,.04,.09).rotation.x=pi/2;
+}
+slab(cart,wood,0,2.15,0,6.15,3.22,1.34,.19);
+slab(cart,trimTV,0,2.15,.66,6,3.06,.14,.07);
+slab(cart,shell,-.34,2.15,.76,5.15,2.97,.2,.1);
+const splash=document.createElement('canvas');splash.width=720;splash.height=400;
+const pixel=splash.getContext('2d');
+pixel.fillStyle='#19273c';pixel.fillRect(0,0,720,400);
+for(let i=0;i<78;i++){pixel.fillStyle='#ffe0b0';pixel.fillRect((i*97)%720,(i*i*127)%400,3,3)}
+pixel.textAlign='center';pixel.font='900 110px monospace';
+for(let j=6;j>=0;j--){pixel.fillStyle=j?'#ce522c':'#ffdfaa';pixel.fillText('GAMETIME',360,194+j*2)}
+pixel.fillStyle='#9af1b1';pixel.font='bold 34px monospace';pixel.fillText('▶  W O L L F L U C H T',360,270);
+for(let y=0;y<400;y+=4){pixel.fillStyle='#0002';pixel.fillRect(0,y,720,1)}
+const splashMap=new T.CanvasTexture(splash);splashMap.colorSpace=T.SRGBColorSpace;
+const screenMat=new T.MeshBasicMaterial({color:0xffffff,toneMapped:false});
+const glass=mesh(cart,new T.PlaneGeometry(4.92,2.73),screenMat,-.34,2.15,.87);
+for(const y of [2.83,3.33]){
+ cyl(cart,shell,2.58,y,.77,.21,.17,.21).rotation.x=pi/2;
+ cyl(cart,trimTV,2.58,y,.86,.156,.06,.156).rotation.x=pi/2;
+ box(cart,shell,2.58,y,.9,.03,.24,.02).rotation.z=y*4;
+}
+for(let j=0;j<14;j++)box(cart,shell,2.58,.85+j*.115,.74,.46,.046,.026);
+ball(cart,new T.MeshBasicMaterial({color:0x9fff81}),2.57,2.5,.75,.05,.05,.03);
+slab(cart,shell,0,3.91,.12,2.24,.32,1,.09);
+slab(cart,trimTV,0,4.04,.12,2.18,.16,.99,.06);
+box(cart,wood,-.34,3.9,.63,1.08,.085,.025);
+for(let j=0;j<2;j++)box(cart,j?0xdf5d32:0x538671,.58+j*.22,3.9,.64,.14,.08,.04);
+slab(cart,shell,-.15,4.25,.04,1.03,.43,.19,.04);
+box(cart,0xd66a35,-.15,4.29,.145,.84,.21,.02);
+function television(canvas){
+ if(screenMat.map!==splashMap)screenMat.map?.dispose();
+ screenMat.map=canvas?new T.CanvasTexture(canvas):splashMap;
+ if(canvas){
+  screenMat.map.colorSpace=T.SRGBColorSpace;
+  screenMat.map.generateMipmaps=false;screenMat.map.minFilter=T.LinearFilter;
+ }
+ screenMat.needsUpdate=true;
+ return !!renderer;
+}
+function filmCart(now){
+ cart.visible=current.type==='arcade'&&['announce','guess'].includes(current.phase);
+ if(!cart.visible)return;
+ const play=current.phase==='guess',arrival=reduced?1:smooth((now-start)/(play?1.05:1.55));
+ cart.position.set((play?0:1-arrival)*-11,0,2.15);
+ cart.rotation.y=play?0:(1-arrival)*.42;
+ if(!screenMat.map)television(null);
+ if(screenMat.map!==splashMap)screenMat.map.needsUpdate=true;
+ if(!play){
+  camera.position.set(1.7,1.2,12.7);
+  camera.lookAt(0,.84,2.1);
+  camera.rotation.z=0;
+ }
+ glass.visible=!!screenMat.map;
+ if(play){
+  camera.position.set(-.34+(1-arrival)*2,2.15,3.02+Math.max(1.98,3.32/camera.aspect)/Math.tan(camera.fov*pi/360)+(1-arrival)*3);
+  camera.lookAt(-.34,2.15,3.02);camera.rotation.z=0;
+ }
+}
+
 function draw(){
  if(!current)return;
  frameId=requestAnimationFrame(draw);
@@ -1149,6 +1213,7 @@ function draw(){
   const u=Math.sin(pi*(now-focusAt)/2.1);
   camera.position.x+=focusSide*u*.86;camera.position.z-=.44*u;
  }
+ filmCart(now);
  renderer.render(scene,camera);
 }
 // The edit follows server time so a late poll joins the same shot.
@@ -1224,5 +1289,5 @@ function preview(){
  });
  later(34200,endDemo);
 }
-globalThis.director={cues,felt:felt.image,cut,home,react,preview,endDemo,sync};
+globalThis.director={television,cues,felt:felt.image,cut,home,react,preview,endDemo,sync};
 if(typeof state!=='undefined'&&state)cut(state);else home();

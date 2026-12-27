@@ -4,6 +4,8 @@ import { fmt, km, parseGuess, unitInfo, alsoAs, rateOf, inEuro } from './units.m
 import { mountMap } from './map.mjs';
 import { mountTimeline } from './timeline.mjs';
 import { createPuzzle } from './picture.mjs';
+import {mountRun,mountDictation} from './studio-games.mjs';
+export const syncStudio=s=>live?.syncStudio?.(s);
 import { mountEye, solved } from './eye.mjs';
 import * as audio from './audio.mjs';
 import { splatter } from './splat.mjs';
@@ -256,10 +258,23 @@ function deskReveal(s, act, done) {
   const r = s.result, why = { timeout: r.winner === null ? '' : `${esc(s.players[1 - r.winner].name)} ist nichts mehr eingefallen.`, complete: 'Ihr habt alles gefunden.', score: '', missing: 'Die Bilder waren gerade nicht erreichbar.', none: 'Kein einziges Bild erkannt.', count: '', even: 'Alle zehn Namen durch, und ihr habt gleich oft recht gehabt.', proved: r.bidder == null ? '' : `${esc(s.players[r.bidder].name)} hat wirklich geliefert.`, bluff: r.bidder == null ? '' : `${esc(s.players[r.bidder].name)} hat den Mund zu voll genommen.`, silent: 'Keiner hat sich getraut.' }[r.reason] || '', one = !r.set.single, win = r.reason === 'missing' ? 'Dieses Spiel fällt aus' : r.reason === 'none' ? 'Kein Bild für niemanden' : r.winner === null ? 'Unentschieden, zählt für niemanden' : esc(s.players[r.winner].name) + (one ? ' gewinnt die Runde' : ' gewinnt das Spiel');
   $('app').innerHTML = card(r.type, `<p class="asked">${esc(r.title)}${r.trail || r.type === 'bid' ? ` <span class="claim-note">${esc(r.question)}</span>` : ''}</p><h1 class="desk-win ${r.winner === null ? '' : 'side' + r.winner}">${win}</h1><p class="note">${why} ${esc(r.detail)}.</p>${tips(s, e => esc(e.tally), e => r.reason === 'missing' ? 'Nicht gewertet' : e.tie ? 'Unentschieden' : e.won ? one ? 'Runde gewonnen' : 'Spiel gewonnen' : one ? 'Runde verloren' : 'Spiel verloren')}${r.missing?.length ? `<p class="missing"><b>Gefehlt haben zum Beispiel:</b> ${r.missing.map(esc).join(', ')}${r.more ? ` und ${r.more} weitere` : ''}</p>` : ''}${r.trail ? `<ul class="trail-list">${r.trail.map(t => `<li class="${t.truth ? 'yes' : 'no'}">${t.truth ? '✓' : '✗'} ${esc(t.name)}</li>`).join('')}</ul>` : ''}${nextRow(s)}`); wireNext(s, act); later(done, 60);
 }
-export function renderGuess(s, act) { clear(); ({ estimate: numberGuess, price: numberGuess, time: timeGuess, map: mapGuess, plate: mapGuess, flag: mapGuess, eye: eyeGuess, sort: sortGuess })[s.question.type](s, act); }
-export function renderReveal(s, act, finish) { clear(); const done = () => { finish(); $('app').querySelectorAll('.tip-card.wild').forEach(c => splatter(c, 3, 5700)); }; (({ estimate: numberReveal, price: numberReveal, time: timeReveal, map: mapReveal, plate: mapReveal, flag: mapReveal, eye: eyeReveal, sort: sortReveal })[s.result.type] || deskReveal)(s, act, done); }
+function studioGuess(s,act){
+ const race=s.type==='arcade';
+ $('app').innerHTML=card(s.type,'<div id="playset"></div>');
+ const el=$('playset');
+ if(s.myGuess!==null){el.textContent=(race?s.myGuess+' Punkte':s.myGuess)+' · Eingeloggt';return}
+ live=(race?mountRun:mountDictation)(el,s,guess=>act('guess',{round:s.round,guess}));
+}
+function studioReveal(s,act,done){
+ const r=s.result,race=r.type==='arcade';
+ $('app').innerHTML=card('studio','<p class="topic">'+(race?'Gametime':'So wird’s geschrieben')+'</p><h1>'+esc(race?r.question:r.answer)+'</h1>'+tips(s,e=>esc(e.guess??'–')+(race?' Pkt.':''),e=>e.error===null?'Keine Eingabe':race?'von 1.200 Punkten':e.error+' Fehler · '+(e.time/1000).toFixed(2)+' s'+(e.quick?' · schneller':''))+nextRow(s));
+ wireNext(s,act);later(done,600);
+}
+export function renderGuess(s, act) { clear(); ({ arcade:studioGuess,dictation:studioGuess,estimate: numberGuess, price: numberGuess, time: timeGuess, map: mapGuess, plate: mapGuess, flag: mapGuess, eye: eyeGuess, sort: sortGuess })[s.question.type](s, act); }
+export function renderReveal(s, act, finish) { clear(); const done = () => { finish(); $('app').querySelectorAll('.tip-card.wild').forEach(c => splatter(c, 3, 5700)); }; (({ arcade:studioReveal,dictation:studioReveal,estimate: numberReveal, price: numberReveal, time: timeReveal, map: mapReveal, plate: mapReveal, flag: mapReveal, eye: eyeReveal, sort: sortReveal })[s.result.type] || deskReveal)(s, act, done); }
 // Eine Zeile je Runde für die Rückschau am Ende.
 export function historyLine(r) {
+  if(r.type==='dictation'||r.type==='arcade')return {answer:r.answer,tip:e=>e.guess??'–'};
   if (r.place) return { answer: r.place, tip: e => e.error === null ? 'kein Pin' : e.error === 0 && r.shape ? 'Treffer' : km(e.error) + ' km' };
   if (r.type === 'sort') return { answer: r.items.length + ' Karten', tip: e => e.error === null ? 'nichts' : `${r.pairs - e.error} von ${r.pairs} Paaren` };
   if (r.type === 'time') return { answer: String(r.answer), tip: e => e.guess ?? 'kein Tipp' };

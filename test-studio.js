@@ -1,0 +1,37 @@
+const assert=require('node:assert/strict');
+const {match,current,toGuess,post,run,forward,get}=require('./test-helpers');
+const {replay,course}=require('./public/js/run.mjs');
+const {distance,clean,dictation}=require('./studio-questions');
+run('Diktat und Gametime',async()=>{
+ for(const q of dictation){
+  const res=await get('/dictation/'+q.id+'.wav');
+  assert.equal(res.status,200);assert.ok((await res.arrayBuffer()).byteLength>16000);
+ }
+ assert.equal(distance(clean('  Eins  zwei. '),'Eins zwei.'),0);
+ assert.equal(distance('hoeren','Hören.'),4);
+ const d=await match({games:['dictation']});
+ const s=await toGuess(d),answer=current(d).answer;
+ assert.ok(!JSON.stringify(s).includes(answer));
+ const send=(player,guess,round=1)=>post('guess',{...player,guess,round});
+ assert.equal((await send(d.a,{}))[0],400);
+ await send(d.a,answer);forward(500);
+ const r=(await send(d.b,answer))[1].result;
+ assert.equal(r.entries[0].quick,true);
+ await toGuess(d);
+ const text=current(d).answer;
+ await send(d.a,text.slice(0,-1),2);
+ assert.equal((await send(d.b,text,2))[1].result.entries[0].error,1);
+ const a=await match({games:['arcade']});
+ const q=await toGuess(a),seed=q.question.seed;
+ assert.equal((await send(a.a,[]))[0],400);
+ forward(23000);
+ assert.equal((await send(a.a,1200))[0],400);
+ assert.equal((await send(a.a,[32,16]))[0],400);
+ for(let i=1;i<=64;i++){
+  const input=course(i).flatMap(o=>[(o.at-15)*16+(o.high?8:4),(o.at+8)*16]);
+  assert.ok(replay(i,input)>=900);
+ }
+ await send(a.a,[]);const res=(await send(a.b,[8]))[1].result;
+ assert.equal(res.entries[0].guess,replay(seed,[]));
+ assert.equal(res.entries[1].guess,replay(seed,[8]));
+});
