@@ -3,21 +3,42 @@ import * as audio from './audio.mjs';
 
 export function mountDictation(el,s,submit){
  el.innerHTML='<form class="dict"><div class="deck"><div class="cassette"><i></i><b></b><i></i></div><div><h1>Diktat</h1><p>Großschreibung und Satzzeichen zählen.</p></div><button type="button" class="go">▶ Noch mal hören</button></div><label>Dein Satz<input id="field" placeholder="Genau hinhören …" required maxlength="160" spellcheck="false" autocomplete="off" autocorrect="off"></label><button class="go">Einloggen ↵</button></form>';
- const tape=new Audio('/dictation/'+s.question.clip+'.wav'),field=el.querySelector('input'),button=el.querySelector('button');
- function listen(){
-  tape.volume=audio.volume.master*audio.volume.host;
-  if(!tape.volume){button.textContent='Lautstärke prüfen · ▶';return}
-  button.textContent='▶ Noch mal hören';
-  tape.currentTime=0;
-  tape.play().catch(()=>button.textContent='▶ Satz abspielen');field.focus();
+ const field=el.querySelector('input'),button=el.querySelector('button');
+ const playLabel='▶ Noch mal hören';
+ let recording,source,request=0,paused=Boolean(s.veto),closed=false;
+ function stop(){
+  request++;
+  if(source){source.onended=null;source.stop();source=null}
+  el.classList.remove('spin');
  }
- tape.onplaying=()=>el.classList.add('spin');
- tape.onpause=()=>el.classList.remove('spin');
- tape.onerror=()=>button.textContent='Ton fehlt · Einspruch';
+ async function listen(){
+  if(paused||closed)return;
+  stop();
+  const turn=request;
+  audio.unlock();
+  button.textContent=playLabel;
+  if(document.getElementById('mixer')?.hidden)field.focus({preventScroll:true});
+  try{
+   recording??=audio.loadDictation(s.question.clip);
+   if(!recording){button.textContent='▶ Audio ist hier nicht verfügbar';return}
+   const buffer=await recording;
+   if(turn!==request)return;
+   source=audio.playDictation(buffer);
+   if(!source){button.textContent='▶ Satz abspielen';return}
+   source.onended=()=>{source=null;el.classList.remove('spin')};
+   el.classList.add('spin');
+  }catch{
+   recording=null;
+   if(turn===request)button.textContent='▶ Ton erneut laden';
+  }
+ }
  button.onclick=listen;
  el.querySelector('form').onsubmit=e=>{e.preventDefault();if(field.value.trim())submit(field.value)};
  const timer=setTimeout(listen,350);
- return {syncStudio(next){if(next.veto)tape.pause()},destroy(){clearTimeout(timer);tape.pause()}};
+ return {
+  syncStudio(next){paused=Boolean(next.veto);if(paused)stop()},
+  destroy(){closed=true;clearTimeout(timer);stop()},
+ };
 }
 
 function paint(g,p,count){

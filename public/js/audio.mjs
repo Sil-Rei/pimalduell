@@ -31,6 +31,19 @@ export function unlock() {
   const limiter = ctx.createDynamicsCompressor(); limiter.threshold.value = -12; limiter.ratio.value = 4; limiter.release.value = .25;
   for (const k of Object.keys(CHANNELS)) { faders[k] = ctx.createGain(); faders[k].gain.value = curve(volume[k]); faders[k].connect(k === 'master' ? ctx.destination : limiter); } limiter.connect(faders.master);
   for (const [name, fader] of Object.entries({ sfx: 'sfx', music: 'music', theme: 'music', host: 'host', crowd: 'crowd', people: 'crowd', room: 'crowd' })) { bus[name] = ctx.createGain(); bus[name].connect(faders[fader]); }
+  globalThis.Show?.connectMixer(ctx, {
+    music: bus.theme, host: bus.host, crowd: bus.crowd, people: bus.people, sfx: bus.sfx,
+    level: channel => curve(volume.master) * curve(volume[channel]),
+  });
+  bus.dictation = ctx.createDynamicsCompressor();
+  bus.dictation.threshold.value = -18;
+  bus.dictation.knee.value = 12;
+  bus.dictation.ratio.value = 8;
+  bus.dictation.attack.value = .003;
+  bus.dictation.release.value = .14;
+  const dictationGain = ctx.createGain();
+  dictationGain.gain.value = 1.55;
+  bus.dictation.connect(dictationGain).connect(bus.host);
   bus.music.gain.value = 0; bus.crowd.gain.value = .62; bus.room.gain.value = .12;
   meter = ctx.createAnalyser(); meter.fftSize = 512; meter.smoothingTimeConstant = .35; meterData = new Uint8Array(meter.fftSize); bus.host.connect(meter);
   ['lock', 'tick', 'tock', 'detent', 'click', 'applause', 'cheer', 'boo', 'gasp', 'aww', 'laugh', 'drumroll', 'point', 'count', 'pin', 'flip', 'right', 'wrong', 'buzz-red', 'buzz-blue', 'whoosh', 'hit', 'register', 'splat', 'gavel', 'fail', 'zoom', 'theme'].forEach(buffer);
@@ -42,6 +55,14 @@ function source(b, target, { gain = 1, rate = 1, pan = 0, loop: length = 0, at =
   if (length) { src.loop = true; src.loopStart = .2; src.loopEnd = .2 + length; }
   let tail = g; if (pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); tail = p; }
   src.connect(g); tail.connect(target); src.start(ctx.currentTime + at, length ? .2 : offset); return { src, g };
+}
+// Boost dictation before compressing peaks, then route it through the moderator fader.
+export function loadDictation(id) {
+  return available() ? decode('/dictation/' + encodeURIComponent(id) + '.wav') : null;
+}
+export function playDictation(buffer) {
+  if (ctx?.state !== 'running') return null;
+  return source(buffer, bus.dictation, { gain: 2.5 }).src;
 }
 export async function play(name, options = {}) {
   if (!available()) return null;
@@ -82,7 +103,7 @@ export function level() {
 }
 const readingTime = text => 900 + text.length * 58;
 function speakLocal(text, who, done) {   // Notlösung für Texte ohne Aufnahme, etwa eigene Fragen
-  const synth = globalThis.speechSynthesis; if (!synth) return false;
+  const synth = globalThis.speechSynthesis; if (!synth || !volume.master || !volume[who]) return false;
   const v = synth.getVoices().find(v => /^de/i.test(v.lang)); if (!v) return false;
   const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.pitch = who === 'crowd' ? 1.2 : .95; u.volume = curve(volume.master) * curve(volume[who]); u.onend = u.onerror = done; synth.speak(u); return () => { u.onend = u.onerror = null; synth.cancel(); };
 }
@@ -95,7 +116,7 @@ function begin(who, line, extra = {}) {
   if (!available()) { silent(); return; }
   clip(line.key).then(b => {
     if (token.stopped) return;
-    if (!b) { token.cancel = speakLocal(line.text, who, done) || null; if (!token.cancel) return silent(); onLine(who, line); token.timer = setTimeout(done, readingTime(line.text) * 2); return; }
+    if (!b) { token.cancel = speakLocal(line.text, who, done) || null; token.endLocal = () => { token.cancel(); done(); }; if (!token.cancel) return silent(); onLine(who, line); token.timer = setTimeout(done, readingTime(line.text) * 2); return; }
     onLine(who, { ...line, ms: b.duration * 1000 });
     token.handle = source(b, bus[who], { pan: extra.pan || 0, rate: extra.rate || 1, gain: who === 'crowd' ? 1.1 : 1.15 }); token.handle.src.onended = done; token.timer = setTimeout(done, b.duration * 1000 + 900);
   });
@@ -116,8 +137,13 @@ export function heckle(line, { pan = 0, patience = 5000, over = false } = {}) {
 }
 export function hush() { queue = []; crowdWait = null; for (const who of ['host', 'crowd']) { speaking[who]?.stop(); onLine(who, null); } duck(); }
 export function setVolume(channel, value) {
-  if (!(channel in volume)) return; volume[channel] = Math.min(1, Math.max(0, value)); store.set('pmd-vol-' + channel, String(volume[channel]));
-  if (available()) faders[channel].gain.setTargetAtTime(curve(volume[channel]), ctx.currentTime, .03);
+  if (!Object.hasOwn(volume, channel) || !Number.isFinite(value)) return; volume[channel] = Math.min(1, Math.max(0, value)); store.set('pmd-vol-' + channel, String(volume[channel]));
+  if (available()) faders[channel].gain.setTargetAtTime(curve(volume[channel]), ctx.currentTime, .025);
+  globalThis.Show?.syncMixer();
+  for (const role of ['host', 'crowd']) {
+    const active = speaking[role];
+    if (active?.cancel && (!volume.master || !volume[role])) active.endLocal();
+  }
 }
 // Kurze Hörprobe beim Loslassen eines Reglers.
 export function sample(channel) { if (channel === 'crowd') play('cheer', { gain: .5 }); else if (channel === 'sfx' || channel === 'master') play('right', { gain: .6 }); }

@@ -257,7 +257,14 @@ function finale(s) {
   box.innerHTML = Object.entries(audio.CHANNELS).map(([id, name]) => `<label class="fader ${id}"><span>${name}</span><input type="range" min="0" max="100" step="1" value="${pct(audio.volume[id])}" data-channel="${id}"><output>${pct(audio.volume[id])}</output></label>`).join('') + '<button type="button" id="mute"></button>';
   const mute = $('mute'); let before = audio.volume.master || .8;
   const paint = () => { box.querySelectorAll('input').forEach(i => { const v = pct(audio.volume[i.dataset.channel]); i.value = v; i.style.setProperty('--v', v + '%'); i.nextElementSibling.textContent = v || 'aus'; }); mute.textContent = audio.volume.master ? 'Alles stumm' : 'Ton wieder an'; open.classList.toggle('off', !audio.volume.master); };
-  box.oninput = e => { audio.unlock(); audio.setVolume(e.target.dataset.channel, e.target.value / 100); paint(); }; box.onchange = e => audio.sample(e.target.dataset.channel);
+  box.oninput = e => {
+    const {channel} = e.target.dataset;
+    if (!channel) return;
+    audio.unlock();
+    audio.setVolume(channel, e.target.valueAsNumber / 100);
+    paint();
+  };
+  box.onchange = e => audio.sample(e.target.dataset.channel);
   mute.onclick = () => { audio.unlock(); if (audio.volume.master) { before = audio.volume.master; audio.setVolume('master', 0); } else audio.setVolume('master', before); paint(); };
   const show = on => { box.hidden = !on; open.setAttribute('aria-expanded', on); if (on) box.querySelector('input').focus({ preventScroll: true }); };
   open.onclick = () => show(box.hidden); addEventListener('pointerdown', e => { if (!box.hidden && !box.contains(e.target) && e.target !== open) show(false); }); addEventListener('keydown', e => { if (e.key === 'Escape' && !box.hidden) { show(false); open.focus(); } }); paint();

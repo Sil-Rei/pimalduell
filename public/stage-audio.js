@@ -76,7 +76,7 @@ const StageAudio=(()=>{
     }
     return bag.pop();
   }
-  let source=null,reader=false;
+  let source=null,reader=false,mixer=null,utteranceRole=null;
   try{reader=localStorage.getItem('pmd-reader')==='on'}catch{}
   const samples=new Map();
   function sample(i){
@@ -100,7 +100,7 @@ const StageAudio=(()=>{
       if(source!==node||epoch!==voiceEpoch)return;
       if(!buffer){source=null;return}
       const gain=ctx.createGain();gain.gain.value=role==='crowd'?.78:.97;
-      node.buffer=buffer;node.connect(gain);gain.connect(ctx.destination);
+      node.buffer=buffer;node.connect(gain);gain.connect(mixer?.[role]||ctx.destination);
       setDucking(true);speaking(role);
       node.onended=()=>{if(source===node){source=null;setDucking(false);speaking('none')}};
       node.start();
@@ -161,14 +161,15 @@ const StageAudio=(()=>{
   }
   function gainTarget(){
     if(!master||!ctx)return;
-    const level=(!music||document.hidden)?0:ducked?.13:tracks?({guess:.39,reveal:.21,result:.32,finished:.55}[mode]??.48):.34;
+    const inPreview=!globalThis.director||document.body?.classList.contains('demo');
+    const level=(!music||document.hidden||!inPreview)?0:ducked?.13:tracks?({guess:.39,reveal:.21,result:.32,finished:.55}[mode]??.48):.34;
     master.gain.cancelScheduledValues(ctx.currentTime);master.gain.setTargetAtTime(level,ctx.currentTime,.11);
   }
-  function unlock(context){
-    activated=true;if(started||!context)return;ctx=context;started=true;prepare();
+  function unlock(context,routes){
+    activated=true;if(started||!context)return;ctx=context;mixer=routes;started=true;prepare();
     master=ctx.createGain();master.gain.value=0;
     const compressor=ctx.createDynamicsCompressor();compressor.threshold.value=-16;compressor.knee.value=18;compressor.ratio.value=5;compressor.attack.value=.015;compressor.release.value=.15;
-    master.connect(compressor);compressor.connect(ctx.destination);
+    master.connect(compressor);compressor.connect(mixer?.music||ctx.destination);
     bus=ctx.createGain();bus.connect(master);
     noise=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.35),ctx.sampleRate);
     const data=noise.getChannelData(0);let r=98571;for(let i=0;i<data.length;i++){r=(Math.imul(r,1664525)+1013904223)|0;data[i]=(r>>>0)/2147483648-1;}
@@ -213,7 +214,7 @@ const StageAudio=(()=>{
     while(next<ctx.currentTime+.16){beat(step++,next);next+=60/bpm/4;}
   }
   function setMode(value){
-    if(mode===value&&!urgent)return;mode=value;urgent=false;step=0;
+    if(mode===value&&!urgent){gainTarget();return;}mode=value;urgent=false;step=0;
     mixScore();if(ctx&&bus&&!tracks){const old=bus;old.gain.setTargetAtTime(0,ctx.currentTime,.045);bus=ctx.createGain();bus.connect(master);next=ctx.currentTime+.065;setTimeout(()=>{try{old.disconnect()}catch{}},450);}
     gainTarget();
   }
@@ -225,6 +226,9 @@ const StageAudio=(()=>{
     voiceEpoch++;clearTimeout(voiceTimer);if(speech){try{speech.cancel()}catch{}}
     currentUtterance=null;setDucking(false);speaking('none');
   }
+  function syncMixer(){
+    if(currentUtterance&&mixer?.level(utteranceRole)===0)cancelSpeech();
+  }
   function speak(text,role='host',priority=false){
     if(!voice||!activated||!text||document.hidden)return false;
     const played=recorded(text,role,priority);if(played!==undefined)return played;
@@ -232,11 +236,12 @@ const StageAudio=(()=>{
     if(!speech||source&&!priority)return false;
     if(!priority&&speech.speaking)return false;
     if(priority)cancelSpeech();
-    const epoch=++voiceEpoch,u=new SpeechSynthesisUtterance(String(text).slice(0,650));const variation=Array.from(u.text||'').reduce((n,c)=>n+c.charCodeAt(0),0)%5;u.lang='de-DE';u.rate=role==='crowd'?1.06+variation*.035:1.04;u.pitch=role==='crowd'?1.03+variation*.085:.90;u.volume=.88;
+    const epoch=++voiceEpoch,u=new SpeechSynthesisUtterance(String(text).slice(0,650));const variation=Array.from(u.text||'').reduce((n,c)=>n+c.charCodeAt(0),0)%5;u.lang='de-DE';u.rate=role==='crowd'?1.06+variation*.035:1.04;u.pitch=role==='crowd'?1.03+variation*.085:.90;u.volume=.88*(mixer?.level(role)??1);
     const german=voices().filter(v=>/^de([_-]|$)/i.test(v.lang));const local=german.filter(v=>v.localService);
     const candidates=local.length?local:german;
     if(candidates.length)u.voice=candidates[role==='crowd'&&candidates.length>1?1+variation%(candidates.length-1):0];
-    currentUtterance=u;setDucking(true);speaking(role);const end=()=>{if(epoch===voiceEpoch){clearTimeout(voiceTimer);currentUtterance=null;setDucking(false);speaking('none');}};
+    if(!u.volume)return false;
+    utteranceRole=role;currentUtterance=u;setDucking(true);speaking(role);const end=()=>{if(epoch===voiceEpoch){clearTimeout(voiceTimer);currentUtterance=null;setDucking(false);speaking('none');}};
     u.onstart=()=>{if(epoch===voiceEpoch)speaking(role)};u.onend=end;u.onerror=end;clearTimeout(voiceTimer);voiceTimer=setTimeout(end,Math.max(5000,u.text.length*120));
     try{speech.speak(u);return true}catch{end();return false}
   }
@@ -253,5 +258,5 @@ const StageAudio=(()=>{
     if(v)v.onclick=()=>{activate();voice=!voice;write('voice',voice);if(!voice)cancelSpeech();else speak(recordings.host[7],'host',true);label();};
     document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelSpeech();gainTarget();if(ctx)next=ctx.currentTime+.07;});
   }
-  return{energy,init,unlock,setMode,urgency,speak,cancelSpeech,recordings,pickTake};
+  return{energy,init,unlock,syncMixer,setMode,urgency,speak,cancelSpeech,recordings,pickTake};
 })();

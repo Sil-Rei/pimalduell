@@ -29,7 +29,22 @@ const Show = (() => {
   const $=id=>document.getElementById(id);
   try{enabled=localStorage.getItem('pmd-sound')!=='off'}catch{}
   function toggleLabel(){const b=$('soundToggle');if(!b)return;b.textContent=enabled?'SFX an':'SFX aus';b.setAttribute?.('aria-pressed',String(enabled));b.title=enabled?'Soundeffekte ausschalten':'Soundeffekte einschalten';}
-  function unlock(){if(unlocked)return;unlocked=true;try{const AudioContext=window.AudioContext||window.webkitAudioContext;if(AudioContext){ctx=new AudioContext();ctx.resume().catch(()=>{});}}catch{}prepareEffects();StageAudio.unlock(ctx);}
+  let mixer=null;
+  function connectMixer(context,routes){
+    if(unlocked)return;
+    ctx=context;mixer=routes;unlock();
+  }
+  function syncMixer(){StageAudio.syncMixer();}
+  function unlock(){
+    if(unlocked)return;
+    unlocked=true;
+    try{
+      const AudioContext=window.AudioContext||window.webkitAudioContext;
+      if(!ctx&&AudioContext){ctx=new AudioContext();ctx.resume().catch(()=>{});}
+    }catch{}
+    prepareEffects();
+    StageAudio.unlock(ctx,mixer);
+  }
   const effects={},playing=new Set();
   const levels={fly:.42,crash:.41,chute:.28,lock:.57,splat:.6,sweep:.4,point:.32,victory:.4};
   let generation=0;
@@ -59,7 +74,7 @@ const Show = (() => {
         src.playbackRate.value=1.44;
         src.connect(pan).connect(gain);
       }else src.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(mixer?.sfx||ctx.destination);
       playing.add(src);src.onended=()=>playing.delete(src);
       src.start();
     });
@@ -67,7 +82,7 @@ const Show = (() => {
   }
   // Independent, short interface feedback for lock-in and last seconds.
   // Crowd recordings are played from local assets when installed.
-  function cue(kind){if(!enabled||!ctx)return;if(effect(kind))return;try{if(ctx.state==='suspended')ctx.resume().catch(()=>{});const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime;const reveal=kind==='counter';o.type='sine';o.frequency.setValueAtTime(kind==='lock'?740:kind==='point'?1060:reveal?305:440,t);if(kind==='lock')o.frequency.exponentialRampToValueAtTime(1120,t+.09);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(reveal?.037:.075,t+.013);g.gain.exponentialRampToValueAtTime(.0001,t+(reveal?.075:.14));o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+.15);}catch{}}
+  function cue(kind){if(!enabled||!ctx)return;if(effect(kind))return;try{if(ctx.state==='suspended')ctx.resume().catch(()=>{});const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime;const reveal=kind==='counter';o.type='sine';o.frequency.setValueAtTime(kind==='lock'?740:kind==='point'?1060:reveal?305:440,t);if(kind==='lock')o.frequency.exponentialRampToValueAtTime(1120,t+.09);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(reveal?.037:.075,t+.013);g.gain.exponentialRampToValueAtTime(.0001,t+(reveal?.075:.14));o.connect(g);g.connect(mixer?.sfx||ctx.destination);o.start(t);o.stop(t+.15);}catch{}}
   function fx(kind){
     if(kind==='surf'&&ctx&&enabled){
       effect('crash');
@@ -77,7 +92,7 @@ const Show = (() => {
       src.buffer=buf;low.type='lowpass';low.frequency.setValueAtTime(165,t);
       low.frequency.exponentialRampToValueAtTime(3200,t+1.12);low.frequency.exponentialRampToValueAtTime(240,t+2.9);
       g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.14,t+.85);g.gain.exponentialRampToValueAtTime(.001,t+2.94);
-      src.connect(low).connect(g).connect(ctx.destination);playing.add(src);src.onended=()=>playing.delete(src);src.start();return;
+      src.connect(low).connect(g).connect(mixer?.sfx||ctx.destination);playing.add(src);src.onended=()=>playing.delete(src);src.start();return;
     }
     if(!ctx||!enabled||effect(kind)||!['fly','crash','splat'].includes(kind))return;
     const length=kind==='fly'?1.1:kind==='splat'?.32:.54;
@@ -91,13 +106,21 @@ const Show = (() => {
     src.buffer=noise;filter.frequency.setValueAtTime(kind==='fly'?350:3700,ctx.currentTime);
     filter.frequency.exponentialRampToValueAtTime(kind==='fly'?3000:100,ctx.currentTime+length);
     gain.gain.value=kind==='fly'?.16:.45;
-    src.connect(filter);filter.connect(gain);gain.connect(ctx.destination);src.start();
+    src.connect(filter);filter.connect(gain);gain.connect(mixer?.sfx||ctx.destination);src.start();
   }
   function stop(){if(active){active.pause();active.currentTime=0;active=null;}if(drum){drum.pause();drum.currentTime=0;drum=null;}}
   function play(kind){
     if(!enabled||!unlocked||typeof Audio==='undefined'||!waves[kind]||(installed&&!installed.has(waves[kind])))return;
     stop();
-    const sample=samples[kind]||(samples[kind]=new Audio('/media/'+waves[kind]+'.wav'));sample.preload='auto';sample.volume=kind==='drum'?.29:.36;sample.currentTime=0;
+    if(!samples[kind]){
+      const sample=new Audio('/media/'+waves[kind]+'.wav');
+      sample.preload='auto';
+      sample.volume=kind==='drum'?.29:.36;
+      if(mixer&&ctx.createMediaElementSource)ctx.createMediaElementSource(sample).connect(kind==='drum'?mixer.sfx:mixer.people);
+      samples[kind]=sample;
+    }
+    const sample=samples[kind];
+    sample.currentTime=0;
     if(kind==='drum')drum=sample;else active=sample;
     sample.play().catch(()=>{});
   }
@@ -187,9 +210,10 @@ const Show = (() => {
   }
   function init(){const audience=$('audience');if(audience)for(const side of ['left','right']){const el=$('crowd-'+side);if(el)el.innerHTML='';}
     const particles=$('stageParticles');if(particles)particles.innerHTML=Array.from({length:48},(_,i)=>'<i style="--x:'+((i*47)%100)+'%;--rot:'+(i*73)+'deg;--delay:'+(i%11*.045)+'s;--c:'+['#e6fc71','#b8a5ff','#ffdc90','#f8f6ff'][i%4]+';--drift:'+((i*71)%180-90)+'px"></i>').join('');
-    toggleLabel();if(typeof fetch==='function')fetch('/health',{cache:'no-store'}).then(r=>r.json()).then(r=>{installed=new Set(r.sounds||[]);toggleLabel();}).catch(()=>{});const b=$('soundToggle');if(b)b.onclick=()=>{unlock();enabled=!enabled;try{localStorage.setItem('pmd-sound',enabled?'on':'off')}catch{}if(!enabled){stop();stopEffects()}else cue('lock');toggleLabel();};
-    StageAudio.init(unlock);document.addEventListener('pointerdown',unlock,{once:true});document.addEventListener('keydown',unlock,{once:true});
+    toggleLabel();if(typeof fetch==='function')fetch('/health',{cache:'no-store'}).then(r=>r.json()).then(r=>{if(Array.isArray(r.sounds))installed=new Set(r.sounds);toggleLabel();}).catch(()=>{});const b=$('soundToggle');if(b)b.onclick=()=>{unlock();enabled=!enabled;try{localStorage.setItem('pmd-sound',enabled?'on':'off')}catch{}if(!enabled){stop();stopEffects()}else cue('lock');toggleLabel();};
+    StageAudio.init(unlock);
   }
-  return {fx,play,photo,picture,init,phase,verdict,react,stop,reset,say,cue,observe,shout};
+  return {connectMixer,syncMixer,fx,play,photo,picture,init,phase,verdict,react,stop,reset,say,cue,observe,shout};
 })();
+globalThis.Show=Show;
 Show.init();
