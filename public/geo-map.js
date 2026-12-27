@@ -108,7 +108,7 @@ const GeoMap=(()=>{
         const border=geometry.countries.get('Germany');
         if(border){
           g.strokeStyle='#09353d';g.lineWidth=4.5/factor;g.stroke(border);
-          g.shadowColor='#b5eaff';g.shadowBlur=6;g.strokeStyle='#b5eaff';g.lineWidth=2/factor;g.stroke(border);
+          g.shadowColor='#bbcdaf';g.shadowBlur=6;g.strokeStyle='#bbcdaf';g.lineWidth=2/factor;g.stroke(border);
         }
       }
       g.restore();
@@ -135,9 +135,9 @@ const GeoMap=(()=>{
         g.save();g.globalCompositeOperation='overlay';g.globalAlpha=.22;g.scale(.48,.48);
         g.fillStyle=g.createPattern(globalThis.director.felt,'repeat');g.fillRect(0,0,W/.48,H/.48);g.restore();
       }
-      g.save();g.translate(34,42);g.strokeStyle='#b5eaffab';g.fillStyle='#b5eaff';g.font='800 11px Montserrat';g.textAlign='center';g.fillText('N',0,-20);
+      g.save();g.translate(34,42);g.strokeStyle='#bbcdafab';g.fillStyle='#bbcdaf';g.font='800 11px Montserrat';g.textAlign='center';g.fillText('N',0,-20);
       g.beginPath();g.arc(0,0,14,0,2*Math.PI);g.stroke();
-      for(let i=0;i<4;i++){g.rotate(Math.PI/2);g.beginPath();g.moveTo(0,-18);g.lineTo(4,0);g.lineTo(-4,0);g.closePath();g.fillStyle=i===3?'#b5eaff':'#efffffaa';g.fill()}g.restore();
+      for(let i=0;i<4;i++){g.rotate(Math.PI/2);g.beginPath();g.moveTo(0,-18);g.lineTo(4,0);g.lineTo(-4,0);g.closePath();g.fillStyle=i===3?'#bbcdaf':'#efffffaa';g.fill()}g.restore();
     }
     function draw(){
       if(dead)return;scale=fit();paintAtlas();ctx.drawImage(atlas,0,0,W,H);ctx.save();
@@ -182,7 +182,7 @@ const GeoMap=(()=>{
         }
         ctx.restore();
       }
-      if(marker)pin(marker,'#53edff','Dein Pin');
+      if(marker)pin(marker,'#ffaf75','Dein Pin');
       entries.forEach(e=>pin(e.point,e.color,e.label));if(actual)pin(actual,'#ffffff','ZIEL',true);
       ctx.restore();
     }

@@ -1,4 +1,4 @@
-import {createAudience,faceRig,textile,yarn,felt} from './cast.js';
+import {createAudience,faceRig,textile,yarn,felt,crochet,stock,roll,tissueMat} from './cast.js';
 import * as T from './three.js';
 
 // One camera, three practical sets. World units are metres.
@@ -23,26 +23,26 @@ const cube=new T.BoxGeometry(),sphere=new T.SphereGeometry(1,20,14),tube=new T.C
 const group=(p,x=0,y=0,z=0)=>mesh(p,null,null,x,y,z);
 const box=(p,...v)=>mesh(p,cube,...v),ball=(p,...v)=>mesh(p,sphere,...v),cyl=(p,...v)=>mesh(p,tube,...v);
 const ring=(p,c,x,y,z,r,b=.034)=>mesh(p,new T.TorusGeometry(r,b,8,72),c,x,y,z);
-const frost=neon(0x65f0ff),ice=neon(0xd2b5ff),pink=neon(0xff4424),white=neon(0xecfaff);
-const ink=0x292335,navy=0x294769,skin=[0xd79261,0x85402b,0xf4a073],sides=[-1,1];
-const hemi=new T.HemisphereLight(0xfff0e2,0xa88399,1.16),key=new T.DirectionalLight(0xffeee0,1.91),rim=new T.DirectionalLight(0x91ceff,1.92);
+const frost=neon(0xffb47c),ice=neon(0xbad6e2),pink=neon(0xff4424),white=neon(0xfff4df);
+const ink=0x523b2b,navy=0x294769,skin=[0xd79261,0x85402b,0xf4a073],sides=[-1,1];
+const hemi=new T.HemisphereLight(0xfff0e2,0xb78f71,1.16),key=new T.DirectionalLight(0xffeee0,1.91),rim=new T.DirectionalLight(0xa6c5cc,1.92);
 key.position.set(-4,7,5);rim.position.set(1,4,-5);
 scene.add(hemi,key,rim);scene.fog=new T.Fog(0x061124,14,34);
 // Lighting palette: haze, metallic trim, two banks of LED fins and the video wall.
 const colors={
- mix:[0x302744,0xd9c4b8,0x318e99,0xca6487,'#424e7b','#343251','#282242'],
- estimate:[0x180832,0xdaafff,0x8647ff,0xff4672,'#733281','#32115b','#0e0b2d'],
- map:[0x031c34,0x5dffde,0x096bfd,0x00ffb7,'#0e8498','#054770','#02112d'],
- sort:[0x26051f,0xff7f94,0xff2376,0xff7019,'#a33140','#55124b','#200723']
+ mix:[0x635046,0xeed4b5,0xc38359,0x829584,'#c39670','#ad7c55','#956444'],
+ estimate:[0x5b483c,0xfee1bf,0xc67c43,0x668694,'#806049','#524033','#412f24'],
+ map:[0x3c5143,0xdae4cb,0x518692,0x879a68,'#547969','#405747','#374334'],
+ sort:[0x573a29,0xffd5ab,0xb56139,0xb98c65,'#95553b','#783b27','#513423']
 };
-const banks=[neon(0x028cff),neon(0xff168c)],fins=[],washes=[],flashbulbs=[];
+const banks=[neon(0xc38359),neon(0x829584)],fins=[],washes=[],flashbulbs=[];
 function paintSet(){
  const palette=colors[mode];
  banks.forEach((m,i)=>m.color.set(palette[2+i]));
  for(const {sprite,bank} of washes)sprite.material.color.copy(banks[bank].color);
  rim.color.copy(banks[0].color).lerp(ice.color,.46);
 }
-const trim=neon(0x65f0ff);
+const trim=neon(0xffb47c);
 const glowMap=document.createElement('canvas');glowMap.width=glowMap.height=128;
 const glowCtx=glowMap.getContext('2d'),grad=glowCtx.createRadialGradient(64,64,0,64,64,64);
 for(const [r,a] of [[0,1],[.06,.87],[.15,.42],[.4,.11],[1,0]])grad.addColorStop(r,'rgba(255,255,255,'+a+')');
@@ -56,7 +56,7 @@ function glow(parent,x,y,z,color,w,h,opacity=1){
 const signal={
   kickLevel:{value:0},leftTint:{value:banks[0].color},rightTint:{value:banks[1].color},seconds:{value:0},studio:{value:0},accent:{value:new T.Color()},burst:{value:10},
   remaining:{value:1},award:{value:0},leftLock:{value:20},rightLock:{value:20},
-  leftPool:{value:new T.Vector2()},rightPool:{value:new T.Vector2()},cloth:{value:yarn}
+  leftPool:{value:new T.Vector2()},rightPool:{value:new T.Vector2()},cloth:{value:yarn},lace:{value:crochet}
 };
 const rug=new T.ShaderMaterial({uniforms:signal,
  vertexShader:`varying vec2 p;void main(){p=vec2(position.x,-position.y);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
@@ -64,27 +64,37 @@ const rug=new T.ShaderMaterial({uniforms:signal,
  varying vec2 p;
  uniform vec3 leftTint,rightTint;
  uniform float burst,leftLock,rightLock,kickLevel;
- uniform sampler2D cloth;
+ uniform sampler2D cloth,lace;
  void main(){
   float r=length(p),a=atan(p.y,p.x);
   float thread=texture2D(cloth,p*.8).r;
-  vec3 indigo=vec3(.044,.075,.149),rose=vec3(.46,.104,.18),cream=vec3(.91,.8,.69);
+  vec3 indigo=vec3(.075,.111,.111),rose=vec3(.45,.137,.057),cream=vec3(.91,.79,.64);
   vec3 tint=mix(leftTint,rightTint,.5+.48*sin(6.*a));
   vec3 col=mix(vec3(.145,.076,.085),vec3(.34,.18,.145),.5+.5*cos(p.x*3.1));
-  if(r<6.45)col=indigo;
+  if(r<6.45)col=vec3(.29,.215,.158);
   if(r<6.16)col=rose;
   if(r<5.96)col=mix(indigo,tint,.24);
   if(r<5.54)col=indigo;
   if(r<4.64)col=mix(indigo,tint,.32);
   if(r<4.18)col=indigo;
   if(r<3.86)col=rose;
-  if(r<3.56)col=mix(indigo,vec3(.08,.38,.37),.58);
+  if(r<3.56)col=mix(indigo,vec3(.235,.303,.173),.58);
   if(r<2.8)col=indigo;
   if(r<2.48)col=rose;
-  if(r<2.23)col=vec3(.12,.21,.33);
+  if(r<2.23){
+   float petal=cos(a*12.);
+   float edge=1.46+.33*petal;
+   col=mix(vec3(.104,.177,.195),vec3(.25,.36,.25),smoothstep(.0,.9,petal));
+   if(r<edge)col=mix(vec3(.27,.115,.065),rose,.5+.5*petal);
+   if(abs(r-edge)<.056)col=cream;
+   if(r<.91+.14*cos(a*6.))col=indigo;
+   if(r<.58+.1*cos(a*6.))col=vec3(.62,.44,.28);
+   if(r<.23)col=cream;
+   thread=texture2D(lace,p*.7).r;
+  }
   float seams=min(min(abs(r-2.36),abs(r-2.66)),min(abs(r-3.72),abs(r-4.02)));
   seams=min(seams,min(abs(r-5.4),abs(r-6.28)));
-  if(seams<.033&&cos(a*round(r*32.))>-.45)col=cream;
+  if(seams<.033&&cos(a*(r<2.5?70.:r<3.?80.:r<3.8?97.:r<4.2?112.:r<6.?152.:176.))>-.45)col=cream;
   if(abs(r-3.2)+abs(fract(a*6.3662+.5)-.5)*.81<.242)col=cream;
   if(abs(r-5.)+.18*cos(a*44.)<.052&&abs(r-5.)+.18*cos(a*44.)>-.052)col=rose;
   float shadow=length((abs(p)-vec2(4.55,.65))*vec2(.73,1.1));
@@ -101,7 +111,7 @@ floor.rotation.x=-pi/2;
 for(const r of [2.26,3.54,3.87,5.55,5.99,6.45])ring(scene,r===5.55?navy:0xe9c9ad,0,-.015,0,r,.028).rotation.x=pi/2;
 const sideLights=[],floorLabels=[],lockTime=[-90,-90],lockedBefore=[false,false];
 for(const side of sides){
- const x=side*4.55,color=side<0?0x65f0ff:0xac73ff;
+ const x=side*4.55,color=side<0?0xffb47c:0x6a97ac;
  const fill=new T.PointLight(color,3,5,2);
  fill.position.set(x-side*.89,2.48,1.75);scene.add(fill);
  const kicker=new T.PointLight(color,8,4.6,2);
@@ -128,7 +138,7 @@ function labelFloor(s,showPoints){
   }
   label.visible=!!player&&s.phase!=='landing'&&s.phase!=='lobby';
   if(!label.visible)return;
-  const g=canvas.getContext('2d'),tint=i?'#d2b5ff':'#65f0ff';
+  const g=canvas.getContext('2d'),tint=i?'#bad6e2':'#ffb47c';
   g.clearRect(0,0,768,256);g.textAlign='center';g.fillStyle=tint;g.shadowColor=tint;g.shadowBlur=0;
   g.font='900 88px Arial';g.fillText(player.name.toUpperCase(),384,99,685);
   const score=total;
@@ -186,7 +196,7 @@ function sync(s){
 }
 
 const steel=paper(0x926450);
-const cardboardFold=paper(0x523640);
+const cardboardFold=paper(0x523b2b);
 const beams=[];
 const pinGeo=new T.SphereGeometry(1,6,4),bulbs=[];
 function bulb(x,y,z,r){bulbs.push([x,y,z,r])}
@@ -197,7 +207,7 @@ for(const s of sides){
   p.rotation.y=-s*.65;
   const bank=s<0?0:1;
   box(p,steel,0,0,0,.49,9,.48);
-  const panel=box(p,textile(new T.MeshStandardMaterial({color:0xffffff}),yarn,.82),0,.28,.249,.414,7.24,.014);
+  const panel=box(p,textile(new T.MeshStandardMaterial({color:0xffffff}),j%3===0?crochet:j%3===1?stock:felt,.82),0,.28,.249,.414,7.24,.014);
   fins.push({panel,phase:s*(j*.46+.1)});
   box(p,cardboardFold,0,.3,.269,.047,7.2,.03);
   if(j%3===0){
@@ -222,7 +232,7 @@ for(const s of sides){
   }
   beamGeo.setAttribute('color',new T.Float32BufferAttribute(alphas,4));
   mesh(p,beamGeo,new T.MeshBasicMaterial({vertexColors:true,transparent:true,blending:T.AdditiveBlending,depthWrite:false}),0,-4.32,0);
-  glow(p,0,-.41,.03,0x87c9ff,2.9,2.9);glow(p,0,-.41,.03,0xeaf6ff,5.4,.22);
+  glow(p,0,-.41,.03,0xa6c5cc,2.9,2.9);glow(p,0,-.41,.03,0xfff4df,5.4,.22);
   p.rotation.x=-.24;beams.push(p);
  }
 }
@@ -233,7 +243,87 @@ for(const y of [6.36]){
 }
 // Small objects sewn and glued onto the cardboard proscenium.
 const wings=group(scene),flags=[],kraft=paper(0xc49378),card=paper(0x865348);
-function paper(color){return textile(new T.MeshStandardMaterial({color}),felt,2)}
+function paper(color){return textile(new T.MeshStandardMaterial({color}),stock,1.34)}
+// Round over the edges of a cut slab, retaining a broad, flat face.
+function slab(parent,material,x,y,z,w,h,d,r){
+ const geom=new T.BoxGeometry(w,h,d,12,8,8),p=geom.attributes.position,n=geom.attributes.normal;
+ const inner=[w,h,d].map(v=>Math.max(0,v/2-r));
+ for(let i=0;i<p.count;i++){
+  const a=[p.getX(i),p.getY(i),p.getZ(i)];
+  const mid=a.map((v,k)=>Math.max(-inner[k],Math.min(inner[k],v)));
+  const dir=new T.Vector3(a[0]-mid[0],a[1]-mid[1],a[2]-mid[2]).normalize();
+  n.setXYZ(i,dir.x,dir.y,dir.z);p.setXYZ(i,mid[0]+r*dir.x,mid[1]+r*dir.y,mid[2]+r*dir.z);
+ }
+ return mesh(parent,geom,material,x,y,z);
+}
+function turned(parent,material,x,y,z,profile,depth=1){
+ const points=new T.CatmullRomCurve3(profile.map(([height,radius])=>new T.Vector3(radius,height,0))).getPoints(28);
+ return mesh(parent,new T.LatheGeometry(points.map(v=>new T.Vector2(Math.max(.001,v.x),v.y)),36),material,x,y,z,1,1,depth);
+}
+const crochetMats=new Map();
+function hook(color){
+ if(!crochetMats.has(color))crochetMats.set(color,textile(new T.MeshStandardMaterial({color}),crochet,1.56));
+ return crochetMats.get(color);
+}
+// Each petal is a raised loop of yarn around a smaller central stitch.
+function daisy(parent,x,y,z,r,color,center){
+ const blossom=group(parent,x,y,z);blossom.scale.setScalar(r);
+ const loops=[],inner=[];
+ for(let j=0;j<7;j++){
+  const a=2*pi*j/7;
+  const petal=new T.TorusGeometry(.24,.112,8,22);
+  petal.scale(.8,1.32,1);petal.translate(0,.57,.02);petal.rotateZ(a);loops.push(petal);
+  const stitch=new T.SphereGeometry(1,10,8);
+  stitch.scale(.122,.32,.115);stitch.translate(0,.52,-.03);stitch.rotateZ(a);inner.push(stitch);
+ }
+ mesh(blossom,T.mergeGeometries(loops),hook(color),0,0,0);
+ mesh(blossom,T.mergeGeometries(inner),hook(color),0,0,0);
+ ball(blossom,hook(center),0,0,.117,.336,.336,.212);
+ return blossom;
+}
+function scallops(parent,x,y,z,r,count,thickness,color,flat=false){
+ const trim=[];
+ for(let j=0;j<count;j++){
+  const a=j*2*pi/count;
+  const loop=new T.TorusGeometry(thickness,.32*thickness,6,16);
+  loop.translate(0,r,0);loop.rotateZ(a);trim.push(loop);
+ }
+ const lace=mesh(parent,T.mergeGeometries(trim),hook(color),x,y,z);
+ if(flat)lace.rotation.x=-pi/2;
+ return lace;
+}
+// Layered, hand-cut hills with a continuous strip of exposed corrugation.
+function hill(root,side,j,shade){
+ const x=side*(7.11+j*.81),y=.32,z=-3.85+j*.55;
+ const width=1.96,height=1.66+.77*sin(j*4);
+ const layer=group(root,x,y,z);layer.rotation.y=-side*.19;
+ const top=u=>height*Math.sqrt(Math.max(0,1-u*u))*(1+.029*sin(u*8+j)+.024*cos(u*4-j));
+ function cut(offset,depth,mat){
+  const vertices=[];
+  const point=(k,h)=>{const u=k/60-1;vertices.push(width*u,h?top(u)+offset:-.75,depth)};
+  for(let k=0;k<120;k++){
+   point(k,0);point(k+1,0);point(k,1);
+   point(k,1);point(k+1,0);point(k+1,1);
+  }
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geo.computeVertexNormals();
+  mesh(layer,geo,mat,0,0,0);
+ }
+ cut(.21,0,card);cut(.16,.035,kraft);cut(.05,.074,card);cut(0,.11,paper(shade));
+ const folds=[],seams=[];
+ for(let k=0;k<68;k++){
+  const u=(k+.5)/34-1;
+  const tab=new T.BoxGeometry(.016,.09,.013);
+  tab.rotateZ(k%2?.54:-.54);tab.translate(u*width,top(u)+.11,.05);folds.push(tab);
+  if(k%3===0){
+   const stitch=new T.BoxGeometry(.093,.016,.018);
+   stitch.rotateZ(Math.atan2(top(u+.01)-top(u-.01),width*.02));
+   stitch.translate(u*width,top(u)-.092,.125);seams.push(stitch);
+  }
+ }
+ mesh(layer,T.mergeGeometries(folds),card,0,0,0);
+ mesh(layer,T.mergeGeometries(seams),0xffead9,0,0,0);
+}
+
 function cord(p,color,r,points){
  const spline=new T.CatmullRomCurve3(points.map(([x,y,z])=>new T.Vector3(x,y,z)));
  return mesh(p,new T.TubeGeometry(spline,Math.max(14,points.length*2),r,6),color,0,0,0);
@@ -249,9 +339,26 @@ function button(p,x,y,z,size,c){
  return stud;
 }
 
+// Loose ends at the silhouette catch the studio rim lights. Batch a whole
+// skein into one mesh instead of animating thousands of separate fibres.
+function fuzz(parent,radius,tint,count,aspect=1){
+ const points=[];
+ for(let i=0;i<count;i++){
+  const y=1-2*(i+.5)/count,rad=Math.sqrt(1-y*y),a=i*2.399963;
+  const x=rad*cos(a),z=rad*sin(a),width=.0036*radius;
+  const length=radius*(1.015+.025*(.5+.5*sin(i*27)));
+  const lean=radius*.027*cos(i*71);
+  for(const s of sides)points.push(radius*x+s*width*cos(i),radius*y+s*width*sin(i),radius*z*aspect);
+  points.push(length*x-lean*sin(a),length*y+lean,length*z*aspect+lean*cos(a));
+ }
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(points,3));
+ const mat=new T.MeshBasicMaterial({color:tint,side:T.DoubleSide,transparent:true,opacity:.43,depthWrite:false});
+ mesh(parent,geo,mat,0,0,0);
+}
 function yarnBall(p,x,y,z,r,color){
  const skein=group(p,x,y,z);skein.scale.setScalar(r);
  ball(skein,color,0,0,0,.956,.956,.956);
+ fuzz(skein,1.079,x>0?0xbad6e2:0xffb47c,3400);
  for(let i=0;i<5;i++){
   const band=group(skein);
   band.rotation.set(i*.72,i*1.78,i*1.11);
@@ -260,7 +367,7 @@ function yarnBall(p,x,y,z,r,color){
    const h=j*.094,rad=Math.sqrt(1-h*h)+i*.013;
    const hoop=new T.TorusGeometry(rad,.057,6,46);hoop.translate(0,0,h);yarns.push(hoop);
   }
-  mesh(band,T.mergeGeometries(yarns),color,0,0,0);
+  mesh(band,T.mergeGeometries(yarns),textile(new T.MeshStandardMaterial({color}),felt,2.2),0,0,0);
  }
  for(let i=0;i<2;i++){
   const stick=group(skein);stick.rotation.z=(i?-.44:-.1)*Math.sign(x);
@@ -270,36 +377,37 @@ function yarnBall(p,x,y,z,r,color){
  return skein;
 }
 for(const s of sides){
- const c=s<0?0x27aaa9:0x9c6cc5;
+ const c=s<0?0xc76030:0x496e85;
+ for(let j=0;j<4;j++)hill(scene,s,j,[0x55705b,0x98a68b,0x324965,0xa14c2b][j]);
+ // Wildflowers growing between the card layers.
  for(let j=0;j<4;j++){
-  const ridge=group(scene,s*(7.04+j*.76),.42,-4.3+j*.55);
-  const top=1.86+.84*sin(j*4);
-  ball(ridge,card,0,0,0,1.78,top,.26);
-  ball(ridge,[0x247181,0x458983,0x334a6a,0x8e6176][j],0,0,.09,1.75,top*.985,.22);
-  for(let n=0;n<18;n++){
-   const a=n*pi/18;const seam=box(ridge,0xf6d8bc,1.6*cos(a),(top-.14)*sin(a),.2,.105,.017,.024);seam.rotation.z=a+pi/2;
-  }
+  const x=s*(6.43+.56*j),h=1.37+.6*sin(j*2.35+s*.32),z=-2.56+j*.19;
+  cord(wings,0x55705b,.036,[[x,.12,z],[x+.154*s,h*.48,z+.03],[x,h,z]]);
+  for(const a of sides)ball(wings,hook(a<0?0x55705b:0x98a68b),x+.11*s+a*.115,h*.53+a*.09,z+.05,.084,.219,.047).rotation.z=-a*.94;
+  daisy(wings,x,h,z+.095,j%2?.27:.375,[0xefbb96,0xc76030,0x496e85,0xffeee0][j],j%2?0xffead0:0xa14c2b);
  }
- yarnBall(wings,6.54*s,3.04,-3.69,1.13,c);
+ yarnBall(wings,6.54*s,s>0?3.12:3.01,-3.69,s>0?1.06:1.13,c).rotation.z=s>0?-.23:.08;
  cord(wings,c,.062,[[s*6.6,2.11,-3],[s*5.7,1.25,-2.16],[s*6,.25,-.6],[s*5.16,.06,1.4],[s*4,.08,1.63],[s*3.1,.06,2.35],[s*3.6,.07,2.79],[s*4.1,.06,2.46],[s*3.17,.055,2.14],[s*2,.05,2.85]]);
  for(let j=0;j<3;j++){
   const puff=group(scene,s*(6.26+j*1.17),4.62+.42*sin(j*2.7),-5.22+j*.37);
-  for(let k=-2;k<=2;k++)ball(puff,0xffeae2,k*.29,-.075*Math.abs(k),.02*k,.41,.42-.083*Math.abs(k),.23);
+  for(let k=-2;k<=2;k++)ball(puff,0xe5d4ba,k*.29,-.075*Math.abs(k),.02*k,.41,.42-.083*Math.abs(k),.23);
   cyl(puff,kraft,0,1.6,0,.014,3,.014);
  }
  const edge=group(wings,s*5.95,3.44,-4.29);
  box(edge,kraft,0,0,0,.33,5.21,.33);
  for(let i=0;i<16;i++)box(edge,0x774632,0,i*.311-2.37,.174,.26,.034,.02).rotation.z=i%2?.42:-.42;
- for(let j=0;j<2;j++)button(edge,0,j?2.36:-2.36,.222,.21,j?c:0xed6879);
+ for(let j=0;j<2;j++)button(edge,0,j?2.36:-2.36,.222,.21,j?c:0xc76030);
 }
+scallops(scene,0,.005,0,2.64,74,.103,0xefbb96,true);
+scallops(scene,0,.007,0,3.93,96,.115,0x98a68b,true);
 const ropeY=x=>5.96+.016*x*x+.083*cos(x*1.2);
-cord(scene,0xf5dfc2,.024,Array.from({length:45},(_,i)=>[i*.44-9.68,ropeY(i*.44-9.68),-2.6]));
+cord(scene,0xe5d4ba,.024,Array.from({length:45},(_,i)=>[i*.44-9.68,ropeY(i*.44-9.68),-2.6]));
 for(let i=-12;i<=12;i++){
  const x=i*.76,p=group(scene,x,ropeY(x),-2.59);
  flags.push(p);
  const geo=new T.PlaneGeometry(.61,.65),pos=geo.attributes.position;
  for(let j=0;j<4;j++)if(pos.getY(j)<0)pos.setX(j,0);
- const m=paint([0xe96577,0x47c3b9,0xfcddd0,0xb387cf][(i+12)%4]);m.side=T.DoubleSide;
+ const m=paper([0xc76030,0xc76030,0xefbb96,0x496e85][(i+12)%4]);m.side=T.DoubleSide;
  mesh(p,geo,m,0,-.325,0);
  box(p,kraft,0,0,.02,.065,.16,.052).rotation.z=.15;
 }
@@ -308,7 +416,7 @@ const dustPositions=[],dustColors=[];
 for(let i=0;i<960;i++){
  const x=sin(i*31.71)*9,y=3.55+sin(i*8.331)*3.47,z=-3.6+cos(i*74.83)*2.65;
  dustPositions.push(x,y,z);
- const light=i%4?new T.Color(0xa1eaff):new T.Color(0xbdeaff);
+ const light=i%4?new T.Color(0xa6c5cc):new T.Color(0xbad6e2);
  dustColors.push(...light.toArray());
 }
 const dust=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({
@@ -363,7 +471,7 @@ for(const s of sides){
  curved(s*2.34,11.72,.035,.01,trim);
  curved(s*2.5,11.94,.014,.025,white);
  box(wall,trim,s*5.79,0,1.31,.042,4.73,.042);
- for(let i=0;i<6;i++)glow(wall,s*(i+.33),2.34,.12+i*i*.04,0xa1eaff,1.8,.46,.54);
+ for(let i=0;i<6;i++)glow(wall,s*(i+.33),2.34,.12+i*i*.04,0xa6c5cc,1.8,.46,.54);
 }
 let lastDisplay;
 document.fonts.load('950 312px Montserrat').then(()=>{if(lastDisplay)display(...lastDisplay)});
@@ -380,7 +488,7 @@ function display(title,sub){
  for(const s of sides){
   g.save();g.translate(s===1?2400:0,0);g.scale(-s,1);
   for(let i=0;i<3;i++){
-   g.fillStyle=['#6875aa','#3a9297','#246674'][i];g.beginPath();g.moveTo(0,480+i*120);g.lineTo(110+i*180,380+i*76);g.lineTo(830+i*120,940);g.lineTo(0,940);g.fill();
+   g.fillStyle=['#496e85','#55705b','#55705b'][i];g.beginPath();g.moveTo(0,480+i*120);g.lineTo(110+i*180,380+i*76);g.lineTo(830+i*120,940);g.lineTo(0,940);g.fill();
    g.strokeStyle='#f8efd9';g.lineWidth=4;g.setLineDash([17,11]);g.stroke();
   }
   g.restore();
@@ -392,8 +500,8 @@ function display(title,sub){
   g.fillStyle=i%3?'#fff5e3':'#ffa09b';g.beginPath();
   for(let j=0;j<10;j++){const r=j%2?7:16;g.lineTo(x+r*sin(j*pi/5),y-r*cos(j*pi/5))}g.fill();
  }
- g.textAlign='center';g.fillStyle='#ffefe0';g.font='800 52px Montserrat, Arial';g.letterSpacing='15px';
- g.fillText(sub,1200,182,1550);g.letterSpacing='0px';
+ g.textAlign='center';g.fillStyle='#e5d4ba';g.font='800 52px Montserrat, Arial';g.letterSpacing='15px';
+ if(mode==='mix')g.fillStyle='#422a20';g.fillText(sub,1200,182,1550);g.letterSpacing='0px';
  g.font='950 300px Montserrat, Arial';g.lineJoin='round';
  const width=g.measureText(title).width,scale=Math.min(1,2050/width);
  let x=1200-width*scale/2;
@@ -401,14 +509,14 @@ function display(title,sub){
   const letter=title[i],advance=g.measureText(letter).width*scale;
   g.save();g.translate(x+advance/2,505+8*sin(i*1.9));g.rotate(sin(i*13.9)*.055);g.scale(scale,1);
   g.shadowColor='#080a20ad';g.shadowBlur=14;g.shadowOffsetY=19;
-  g.lineWidth=29;g.strokeStyle='#301d31';g.strokeText(letter,0,11);g.shadowColor='transparent';
-  g.lineWidth=23;g.strokeStyle='#af7964';g.strokeText(letter,0,7);
+  g.lineWidth=29;g.strokeStyle='#523b2b';g.strokeText(letter,0,11);g.shadowColor='transparent';
+  g.lineWidth=23;g.strokeStyle='#b78f71';g.strokeText(letter,0,7);
   g.strokeStyle='#fff1db';g.lineWidth=20;g.strokeText(letter,0,0);
-  g.fillStyle=title==='PI MAL DUELL'?(i<2?'#63dfda':i<6?'#ff8b89':'#d0bbff'):'#b4f1ed';
-  g.fillText(letter,0,0);g.lineWidth=4;g.setLineDash([10,8]);g.strokeStyle='#53354db0';g.strokeText(letter,0,0);
+  g.fillStyle=title==='PI MAL DUELL'?(i<2?'#cf5723':i<6?'#466450':'#385f78'):'#eedcc1';
+  g.fillText(letter,0,0);g.lineWidth=4;g.setLineDash([10,8]);g.strokeStyle=mode==='mix'?'#392015c0':'#523b2bb0';g.strokeText(letter,0,0);
   g.restore();x+=advance;
  }
- g.save();g.globalCompositeOperation='overlay';g.globalAlpha=.72;g.fillStyle=g.createPattern(yarn.image,'repeat');g.scale(.48,.48);g.fillRect(0,0,w/.48,h/.48);g.restore();
+ g.save();g.globalCompositeOperation='overlay';g.globalAlpha=.7;g.fillStyle=g.createPattern(stock.image,'repeat');g.scale(.48,.48);g.fillRect(0,0,w/.48,h/.48);g.restore();
  g.save();g.globalCompositeOperation='multiply';g.globalAlpha=.26;g.fillStyle=g.createPattern(felt.image,'repeat');g.fillRect(0,0,w,h);g.restore();
  video.needsUpdate=true;
 }
@@ -420,10 +528,10 @@ function sign(p,text,x,y,z,w,h,color='#fff'){
 }
 const sets={};
 for(const name of Object.keys(colors))sets[name]=group(scene);
-const globeMat=textile(new T.MeshStandardMaterial({color:0x168ef2}),yarn,1.08);
+const globeMat=textile(new T.MeshStandardMaterial({color:0x496e85}),yarn,1.08);
 fetch('/media/world-110m.json').then(r=>r.json()).then(data=>{
  const canvas=document.createElement('canvas');canvas.width=1536;canvas.height=768;
- const ctx=canvas.getContext('2d');ctx.fillStyle='#1358a3';ctx.fillRect(0,0,1536,768);ctx.fillStyle='#63f7bd';
+ const ctx=canvas.getContext('2d');ctx.fillStyle='#6a97ac';ctx.fillRect(0,0,1536,768);ctx.fillStyle='#98a68b';
  for(const poly of GeoMap.decode(data)){
   ctx.beginPath();for(const ring of poly)ring.forEach(([lon,lat],i)=>ctx[i?'lineTo':'moveTo']((lon+180)*1536/360,(90-lat)*768/180));ctx.fill('evenodd');
  }
@@ -441,9 +549,9 @@ for(const s of sides){
   const gear=group(sets.sort,x+s*j*2.15,3.6-j*.68,-4.5);wheels.push(gear);
   const radius=j?.68:1.04;
   cyl(gear,card,0,0,0,radius,.14,radius).rotation.x=pi/2;
-  ring(gear,j?0xeb787b:0x78bebd,0,0,.08,radius,.155);
+  ring(gear,j?0xeb787b:0x496e85,0,0,.08,radius,.155);
   ring(gear,0xffe6d3,0,0,.214,radius,.016);
-  button(gear,0,0,.2,j?.18:.245,j?0x77bcb3:0xdc6878);
+  button(gear,0,0,.2,j?.18:.245,j?0x98a68b:0xa14c2b);
   for(let i=0;i<12;i++){
    const tooth=group(gear);tooth.rotation.z=i*pi/6;box(tooth,kraft,0,j?.86:1.25,0,.27,.39,.32);
    if(i%3===0)box(tooth,kraft,0,.5,.082,.16,1,.1);
@@ -455,49 +563,67 @@ for(const s of sides){
  const dial=group(sets.estimate,x,3.96,-4.4);
  cyl(dial,navy,0,0,0,1.49,.18,1.49).rotation.x=pi/2;
  ring(dial,kraft,0,0,.12,1.51,.105);
- ring(dial,0xffdaca,0,0,.222,1.51,.015);
- button(dial,0,0,.24,.155,0xcc6478);
+ ring(dial,0xefbb96,0,0,.222,1.51,.015);
+ button(dial,0,0,.24,.155,0xa14c2b);
  for(let i=-12;i<=12;i++){const tick=group(dial);tick.rotation.z=i*.19;box(tick,i<-7?pink:white,0,1.27,.13,.042,i%3?.14:.34,.06)}
  const arm=group(dial);box(arm,pink,0,.55,.18,.07,1.3,.05);ball(arm,white,0,0,.2,.13,.13,.13);dial.userData.arm=arm;
  sign(dial,'× 1000',0,-.56,.14,1.4,.42);
  for(let i=0;i<3;i++)ring(sets.mix,i===1?white:trim,x,3.6,-5,1.18+i*.26,.045);
- sign(sets.mix,'π',x,3.6,-4.9,1.8,2.1,'#65f0ff');
+ sign(sets.mix,'π',x,3.6,-4.9,1.8,2.1,'#ffb47c');
 }
 function contestant(index){
- const side=index?1:-1,c=index?ice:frost,shirt=index===2?0x983556:index?0x754f9f:0x167e87,face=skin[index];
- const root=group(scene,side*4.55,0,0),body=group(root),head=group(body,0,2.075,0),arms=[],elbows=[],legs=[];
+ const side=index?1:-1,c=index?ice:frost,shirt=index===2?0x55705b:index?0x496e85:0xc76030,face=skin[index];
+ const root=group(scene,side*4.55,0,0),body=group(root),head=group(body,0,2.107,0),arms=[],elbows=[],legs=[];
  const shape=(p,mat,x,y,z,rt,rb,h,depth=1)=>mesh(p,new T.CylinderGeometry(rt,rb,h,28),mat,x,y,z,1,1,depth);
 
- shape(body,shirt,0,1.284,0,.333,.229,.702,.63);
- shape(body,shirt,0,1.662,0,.15,.336,.064,.645);
- ball(body,shirt,0,1.615,0,.35,.095,.207);
- shape(body,shirt,0,.96,0,.243,.277,.285,.78);
- shape(body,face,0,1.8,0,.087,.103,.33);
- shape(body,0xdddddc,0,1.704,0,.113,.148,.096);
+ const sweater=index===1?textile(new T.MeshStandardMaterial({color:shirt}),yarn,1.43):hook(shirt);
+ const wool=index===1?0xe5d4ba:index===2?0xe5d4ba:0xe5d4ba;
+ const mitt=textile(new T.MeshStandardMaterial({color:face}),crochet,3.35);
+ const denim=textile(new T.MeshStandardMaterial({color:index===2?0x523b2b:0x293d53}),felt,2);
+ // A single continuous stuffed torso with a turned-up hem and ribbed neckline.
+ turned(body,sweater,0,0,0,[[.83,.01],[.863,.208],[.943,.277],[1.04,.283],[1.165,.274],[1.35,.306],[1.5,.349],[1.593,.34],[1.652,.266],[1.693,.157],[1.7,.01]],.747);
+ turned(body,denim,0,0,0,[[.766,.022],[.81,.22],[.88,.274],[.946,.259],[.98,.01]],.78);
+ for(const y of [.94,.983])ring(body,hook(wool),0,y,0,.273,.024).rotation.x=pi/2;
+ shape(body,mitt,0,1.8,0,.097,.118,.33);
+ for(let j=0;j<3;j++){
+  const neck=ring(body,hook(wool),0,1.693+j*.039,0,.174+.009*cos(j*2),.044);
+  neck.rotation.x=pi/2;neck.rotation.z=.09*sin(j);
+ }
  const {mouth,lids}=faceRig(head,index);
- for(let j=0;j<3;j++)button(body,0,1.4-j*.14,.215-.015*j,.036,j%2?0xa5745c:0xecccb5);
+ fuzz(head,.177,0xefbb96,1700,.91);
+ for(let j=0;j<3;j++)button(body,0,1.425-j*.141,.251-j*.021,.036,0xc19176);
+ daisy(body,.174,1.511,.226,.083,index===2?0xffeadb:0xc76030,0xa14c2b);
+ if(index===1){
+  const bow=group(head,.142,.159,.079);bow.rotation.z=-.38;
+  for(const s of sides)ball(bow,hook(0xa14c2b),s*.041,0,0,.048,.036,.023).rotation.z=s*.37;
+  ball(bow,hook(0xefbb96),0,0,.016,.027,.027,.021);
+ }
+ if(index===2){
+  for(const s of sides)ring(head,0x523b2b,s*.067,.014,.181,.052,.005);
+  box(head,0x523b2b,0,.018,.181,.036,.007,.008);
+ }
  for(const s of sides){
   const leg=group(body,s*.132,1,0);legs.push(leg);
-  shape(leg,shirt,0,-.46,0,.131,.094,.92);
-  ball(leg,ink,0,-.92,.057,.115,.084,.213);
-  ball(body,index===2?0x551d42:0xffe6ce,s*.074,1.653,.205,.089,.056,.05).rotation.z=s*.21;
-  const arm=group(body,s*.307,1.59,0);arms.push(arm);
-  ball(arm,shirt,0,-.029,0,.108,.13,.129);shape(arm,shirt,0,-.178,0,.107,.079,.362);
+  turned(leg,denim,0,0,0,[[-.94,.035],[-.884,.105],[-.71,.105],[-.496,.111],[-.33,.119],[-.16,.135],[-.03,.095],[0,.001]]);
+  ball(leg,0x523b2b,0,-.92,.057,.127,.096,.212);
+  ball(leg,0xdbc0ab,0,-.966,.069,.128,.045,.211);
+  if(index===2)ball(body,0x523b2b,s*.074,1.653,.205,.089,.056,.05).rotation.z=s*.21;
+  const arm=group(body,s*.315,1.57,0);arms.push(arm);
+  turned(arm,sweater,0,0,0,[[-.411,.004],[-.365,.086],[-.289,.1],[-.1,.122],[.011,.125],[.083,.095],[.119,.002]]);
   const elbow=group(arm,0,-.35,0);elbows.push(elbow);
-  ball(elbow,shirt,0,0,0,.082,.079,.081);
-  shape(elbow,shirt,0,-.17,0,.081,.064,.334);
-  cyl(elbow,0xe3e6ee,0,-.346,0,.067,.042,.067);
-  ball(elbow,face,0,-.438,.018,.078,.115,.081);
-  ball(elbow,face,-s*.057,-.432,.064,.032,.058,.042);
+  turned(elbow,sweater,0,0,0,[[-.37,.012],[-.332,.079],[-.242,.094],[-.084,.097],[.001,.094],[.065,.077],[.098,.004]]);
+  for(let k=0;k<3;k++)ring(elbow,hook(wool),0,-.287-.029*k,0,.08,.019).rotation.x=pi/2;
+  ball(elbow,mitt,0,-.438,.018,.088,.115,.09);
+  ball(elbow,mitt,-s*.06,-.432,.064,.043,.063,.042);
  }
- button(body,0,1.65,.255,.039,index===2?0xed8e97:0xa87868);
+ if(index===2)button(body,0,1.65,.255,.039,0xa14c2b);
 
  if(index===2)return {root,head,arms,elbows,legs,mouth,lids};
  const desk=group(scene,side*4.55,0,.68);
- const clothColor=index?0x9365ae:0x218b95;
- const bunting=paint(clothColor);
+ const clothColor=index?0x496e85:0xc76030;
+ const bunting=paper(clothColor);
  const carton=paper(0xc3967b);
- for(const [y,w,h,d,m] of [[.055,1.66,.11,1.1,card],[.128,1.62,.054,1.09,carton],[.65,1.3,1,.82,bunting],[1.13,1.55,.14,1,steel],[1.21,1.59,.04,1.03,carton],[1.268,1.61,.074,1.04,bunting]])box(desk,m,0,y,0,w,h,d);
+ for(const [y,w,h,d,m] of [[.055,1.66,.11,1.1,card],[.128,1.62,.054,1.09,carton],[.65,1.3,1,.82,bunting],[1.13,1.55,.14,1,steel],[1.21,1.59,.04,1.03,carton],[1.268,1.61,.074,1.04,bunting]])slab(desk,m,0,y,0,w,h,d,Math.min(.123,h*.45));
  // Exposed fluting of the doubled cardboard top and the thread around the apron.
  const folds=[],stitches=[];
  for(let j=0;j<52;j++){
@@ -505,17 +631,17 @@ function contestant(index){
  }
  mesh(desk,T.mergeGeometries(folds),carton,0,0,0);
  for(const s of sides){
-  box(desk,kraft,s*.643,.65,.41,.068,.982,.075);
+  slab(desk,kraft,s*.623,.65,.388,.092,.936,.075,.035);
   for(let i=0;i<10;i++){
    const dash=new T.BoxGeometry(.018,.056,.016);dash.translate(s*.56,.224+.09*i,.419);stitches.push(dash);
   }
   for(let i=0;i<12;i++){
    const dash=new T.BoxGeometry(.056,.018,.016);dash.translate((i-5.5)*.092,.618+s*.407,.419);stitches.push(dash);
   }
-  button(desk,s*.465,.65,.434,.071,0xf2a599);
+  daisy(desk,s*.464,.65,.442,.084,index?0xefbb96:0xffe6d9,0xa14c2b);
  }
- mesh(desk,T.mergeGeometries(stitches),0xffebd5,0,0,0);
- const counter=sign(desk,index?'02':'01',0,.66,.478,1.28,.45,index?'#d2b5ff':'#ecfaff');
+ mesh(desk,T.mergeGeometries(stitches),0xfff4df,0,0,0);
+ const counter=sign(desk,index?'02':'01',0,.66,.478,1.28,.45,index?'#bad6e2':'#fff4df');
  const ticks=new T.InstancedMesh(cube,c,60);
  const mark=new T.Object3D();
  for(let i=0;i<60;i++){
@@ -531,6 +657,7 @@ function contestant(index){
  ring(desk,0xf6d8bc,0,1.34,.05,.18,.018).rotation.x=pi/2;
  cyl(desk,ink,0,.65,.434,.355,.021,.355).rotation.x=pi/2;
  ring(desk,steel,0,.65,.455,.352,.021);
+ scallops(desk,0,.65,.449,.372,32,.039,0xffe6d8);
  ring(desk,c,0,.65,.472,.345,.006);
  ring(desk,c,0,.65,.462,.282,.003);
  const shadow=mesh(scene,new T.PlaneGeometry(3.4,2.4),new T.MeshBasicMaterial({map:halo,color:0x000000,transparent:true,opacity:.94,depthWrite:false}),side*4.55,.007,.68);
@@ -547,7 +674,7 @@ const mic=group(presenter.elbows[0],0,-.434,0);mic.rotation.x=-.31;
 cyl(mic,steel,0,0,0,.033,.34,.033);
 ball(mic,ink,0,-.2,0,.076,.094,.076);
 cyl(mic,frost,0,-.129,0,.054,.018,.054);
-const footShade=mesh(scene,new T.PlaneGeometry(1.94,1.18),new T.MeshBasicMaterial({map:halo,color:0x17091e,transparent:true,opacity:.94,depthWrite:false}),0,.01,.51);
+const footShade=mesh(scene,new T.PlaneGeometry(1.94,1.18),new T.MeshBasicMaterial({map:halo,color:0x523b2b,transparent:true,opacity:.94,depthWrite:false}),0,.01,.51);
 footShade.rotation.x=-pi/2;
 function host(t,visible){
  const p=presenter;p.root.visible=visible;
@@ -589,14 +716,35 @@ for(const s of sides){
   const block=group(tower,0,.34+i*.68,0);box(block,navy,0,0,0,1,.65,1);
   for(let row=0;row<3;row++)box(block,i%2?white:ice,0,row*.19-.19,.52,.88,.056,.05);
  }
- const digit=group(scene,0,0,0);digits.push(digit);sign(digit,s===-1?'6':'7',0,0,0,2.44,.68,s===-1?'#65f0ff':'#5affff');
+ const digit=group(scene,0,0,0);digits.push(digit);sign(digit,s===-1?'6':'7',0,0,0,2.44,.68,s===-1?'#ffb47c':'#5affff');
  box(chute,white,s*.58,.97,0,.022,2.1,.022).rotation.z=-s*.4;
 }
 for(let i=-3;i<=3;i++)ball(chute,i%2?0xef2844:0xfff5e1,i*.33,2-.043*i*i,0,.386,.36,.78);
 ball(tomato,0xfe1116,0,0,0,.163,.147,.165);ball(tomato,0x319c24,0,.143,0,.105,.034,.1);
+// A roll of embossed paper runs to the edge of the lectern on a tomato hit.
+const rescue=roll(),sheetGeo=new T.PlaneGeometry(.31,1,6,36);
+rescue.scale.setScalar(.19);
+const sheet=mesh(scene,sheetGeo,tissueMat,0,0,0);
+sheet.frustumCulled=false;scene.add(rescue);
+function unroll(s,time){
+ sheet.visible=rescue.visible=hit>=0&&!reduced&&time>-.23&&time<3.32;
+ if(!sheet.visible)return;
+ const drop=smooth((time+.23)*2.1),reach=smooth((time+.15)*1.6),fade=smooth((3.32-time)*2.6);
+ const x=s*4.55-s*.47,z=.48+.53*reach;
+ rescue.position.set(x,1.495+(1-drop)*1.5+.09*Math.abs(sin(time*15))*(1-reach),z);
+ rescue.rotation.set(-reach*5-time*1.6,pi/2,0,'YXZ');
+ rescue.scale.setScalar(.19*fade);
+ const pos=sheetGeo.attributes.position;
+ for(let i=0;i<pos.count;i++){
+  const t=Math.floor(i/7)/36,across=i%7/6-.5;
+  pos.setXYZ(i,x+across*.308*fade,rescue.position.y-t*reach*fade*(1.17+.02*(i%2)),
+   z+.19*fade+t*(.07+.062*sin(t*9-time*6)));
+ }
+ pos.needsUpdate=true;sheetGeo.computeVertexNormals();
+}
 // Satin silver cup, with a folded rim and curved handles.
 const trophy=group(scene);
-const chrome=textile(new T.MeshStandardMaterial({color:0xc2e4ff}),yarn,2.4);
+const chrome=textile(new T.MeshStandardMaterial({color:0xbad6e2}),yarn,2.4);
 const bowl=[[0,.015],[0,.16],[.04,.17],[.09,.076],[.2,.042],[.26,.084],[.31,.153],[.4,.221],[.53,.237],[.57,.258],[.59,.257],[.59,.24],[.53,.219],[.41,.2],[.34,.14],[.32,.006]];
 mesh(trophy,new T.LatheGeometry(bowl.map(([y,r])=>new T.Vector2(r,y)),56),chrome,0,.108,0);
 for(const s of sides){
@@ -607,14 +755,15 @@ ring(trophy,frost,0,.69,0,.25,.008).rotation.x=pi/2;
 cyl(trophy,ink,0,.053,0,.195,.106,.195);
 cyl(trophy,chrome,0,.014,0,.205,.026,.205);
 box(trophy,chrome,0,.065,.185,.16,.058,.018);
-const glint=glow(trophy,-.17,.69,.19,0xecfaff,.67,.67);
+const glint=glow(trophy,-.17,.69,.19,0xfff4df,.67,.67);
 // Model the banks of studio softboxes as reflected strips on the spun silver.
 for(const [y,r] of [[.135,.17],[.17,.113],[.31,.048],[.617,.235],[.654,.25]]){
  ring(trophy,chrome,0,y,0,r,.009).rotation.x=pi/2;
 }
 cyl(trophy,navy,0,.532,.226,.103,.025,.103).rotation.x=pi/2;
 ring(trophy,chrome,0,.532,.243,.104,.012);
-sign(trophy,'π',0,.539,.246,.43,.178,'#a1eaff');
+scallops(trophy,0,.532,.237,.115,18,.019,0x98a68b);
+sign(trophy,'π',0,.539,.246,.43,.178,'#a6c5cc');
 for(const s of sides){
  for(let j=0;j<7;j++){
   const a=.53+j*.11;
@@ -622,11 +771,11 @@ for(const s of sides){
   leaf.rotation.z=-s*.69;
  }
 }
-const star=glow(trophy,-.17,.69,.19,0xecfaff,1.22,.034);
+const star=glow(trophy,-.17,.69,.19,0xfff4df,1.22,.034);
 const jets=new T.InstancedMesh(cube,neon(0xffffff),1152);
 const shard=new T.Object3D();
 jets.frustumCulled=false;scene.add(jets);
-for(let i=0;i<jets.count;i++)jets.setColorAt(i,new T.Color([0xdaafff,0xecfaff,0xa1eaff,0xecfaff][i%4]));
+for(let i=0;i<jets.count;i++)jets.setColorAt(i,new T.Color([0xefbb96,0xfff4df,0xa6c5cc,0xfff4df][i%4]));
 function fountains(elapsed){
  jets.visible=!reduced&&current.phase==='finished'&&elapsed<5.4&&winner>=0;
  if(!jets.visible)return;
@@ -721,7 +870,7 @@ for(let i=0;i<rockPos.count;i++){
 const rubble=new T.InstancedMesh(stone,textile(new T.MeshStandardMaterial({flatShading:true}),felt),112);
 for(let i=0;i<rubble.count;i++)rubble.setColorAt(i,new T.Color([0x384353,0x95684c,0x6a6774,0xb18a61,0x3e3542][i%5]));
 storm.add(rubble);rubble.frustumCulled=false;
-const mist=Array.from({length:42},(_,i)=>glow(storm,0,0,0,i%3?0x75edff:0xffffff,1,1));
+const mist=Array.from({length:42},(_,i)=>glow(storm,0,0,0,i%3?0xa6c5cc:0xffffff,1,1));
 const fragment=new T.Object3D();
 let stormStart=-99,crack=false;
 function weather(t,pan){
@@ -839,10 +988,13 @@ function draw(){
  const waiting=now-lockedAt-1;
  const cutaway=waiting>0&&waiting<4.2&&current.phase==='guess'&&!reduced;
  document.body.classList.toggle('cutaway',cutaway);
- const audienceCam=cutaway||encore||demo&&current.round===1&&elapsed>4.6&&elapsed<9.3&&!reduced;
+ const previewCrowd=demo&&current.round===1&&elapsed>4.6&&elapsed<11.94&&!reduced;
+ const audienceCam=cutaway||encore||previewCrowd;
+ const catShot=previewCrowd&&elapsed>=8.56||cutaway&&current.round%3===2;
+ const catClock=catShot?(cutaway?waiting*.87:elapsed-8.56):-1;
  if(!landing&&now-audienceFrame>(audienceCam?.016:.033)){
   audienceFrame=now;
-  crowd.animate(t,cheering&&(!audienceCam||encore),cutaway?waiting:encore?b+.66:audienceCam?elapsed-4.6:-1,hit>=0&&party,reduced,winner>=0?winner*2-1:hit>=0?hit*2-1:0);
+  crowd.animate(t,cheering&&(!audienceCam||encore),cutaway?waiting:encore?b+.66:audienceCam?elapsed-4.6:-1,hit>=0&&party,reduced,winner>=0?winner*2-1:hit>=0?hit*2-1:0,catClock);
  }
  flags.forEach((flag,i)=>{flag.rotation.x=.21*sin(t*1.6+i*.63);flag.rotation.z=.084*cos(t*.85+i)});
  beams.forEach((beam,i)=>beam.rotation.z=(i<4?1:-1)*(.33+.39*sin(t*(opening?1.45:.48)+i*4)));
@@ -912,6 +1064,7 @@ function draw(){
  if(hit>=0&&smack>=0&&!splashed){splashed=true;Show.fx('splat')}
  tomato.visible=hit!==-1&&shotTime<.69;
  const dir=hit===1?1:-1,u=clamp(shotTime/.69);
+ unroll(dir,smack);
  tomato.position.set(dir*(5.2-.65*u),2.02+2.7*u*(1-u),2.45-2.19*u);tomato.rotation.z=shotTime*10;
  bits.forEach((o,i)=>{
   o.visible=party&&hit<0&&!reduced;
@@ -950,10 +1103,20 @@ function draw(){
  }
  if(audienceCam){
    const u=cutaway?waiting:encore?b*.88:elapsed-4.6;
-   const x=u<2.2?-2.2+u*.43:1+(u-2.2)*(cutaway?1.52:1.04);
-   const wide=1-smooth((u-1.6)/.55);
-   camera.position.set(x+.29,1.31+.64*wide,.26+1.18*wide);
-   camera.lookAt(x,1.21+.57*wide+(cutaway||encore?.31:0),-2.16);presenter.root.visible=false;
+   presenter.root.visible=false;footShade.visible=false;
+   if(catShot){
+    const follow=smooth((catClock-.5)/1.75);
+    camera.position.set(2.19+.45*follow,1.47,.24+.34*sin(follow*pi));
+    camera.lookAt(2.26+.49*follow,1.2+.22*sin(follow*pi),-1.86);
+   }else if(u<2.22||cutaway&&current.round%3===1){
+    const push=smooth((u-.35)/1.67);
+    camera.position.set(-2.31+.8*push,1.67,.82-.58*push);
+    camera.lookAt(-2.08+.46*push,1.53,-1.88);
+   }else{
+    const x=1+(u-2.22)*(cutaway?1.52:1.04);
+    camera.position.set(x+.29,1.31,.26);
+    camera.lookAt(x,1.21+(cutaway||encore?.31:0),-2.16);
+   }
  }
  prize(t,elapsed,finale);
  weather(now,opening&&!stunt);
