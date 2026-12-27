@@ -42,40 +42,84 @@ const SortGame=(()=>{
       order.forEach((id,i)=>{const node=nodes.get(id);node.querySelector('.sort-rank').textContent=i+1;node.querySelector('[data-step="-1"]').disabled=i===0;node.querySelector('[data-step="1"]').disabled=i===order.length-1;});
       onChange(order);
     }
-    function move(id,to){
-      const from=order.indexOf(id);to=Math.max(0,Math.min(order.length-1,to));if(!allowed()||from<0||from===to)return;
-      const node=nodes.get(id);
-      order.splice(from,1);order.splice(to,0,id);
-      const next=order[to+1];list.insertBefore(node,next?nodes.get(next):null);
-      update();Show.cue('counter');
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function positions(){
+      return new Map(order.map(id=>[id,nodes.get(id).getBoundingClientRect().top]));
     }
-    list.addEventListener('click',e=>{const btn=e.target.closest?.('[data-step]');if(!btn)return;const id=btn.closest('[data-sort-id]').dataset.sortId;move(id,order.indexOf(id)+Number(btn.dataset.step));});
-    list.addEventListener('keydown',e=>{if(!e.target.closest?.('[data-sort-grip]')||!['ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();const id=e.target.closest('[data-sort-id]').dataset.sortId;move(id,order.indexOf(id)+(e.key==='ArrowUp'?-1:1));nodes.get(id).querySelector('[data-sort-grip]').focus({preventScroll:true});});
+    function settle(prev){
+      for(const [id,node] of nodes){
+        node.getAnimations().forEach(a=>a.cancel());
+        const dy=prev.get(id)-node.getBoundingClientRect().top;
+        if(!reduced&&Math.abs(dy)>.5)node.animate([{transform:'translateY('+dy+'px)'},{transform:'none'}],{duration:195,easing:'cubic-bezier(.2,.82,.22,1)'});
+      }
+    }
+    function move(id,to,prev){
+      if(!allowed())return;
+      const from=order.indexOf(id);
+      to=Math.max(0,Math.min(order.length-1,to));
+      if(from<0||from===to){if(prev)settle(prev);return}
+      const before=prev||positions();
+      order.splice(from,1);order.splice(to,0,id);
+      const next=order[to+1];list.insertBefore(nodes.get(id),next?nodes.get(next):null);
+      update();settle(before);if(!prev)Show.cue('counter');
+    }
+    list.addEventListener('click',e=>{
+      const btn=e.target.closest('[data-step]');if(!btn||active)return;
+      const id=btn.closest('[data-sort-id]').dataset.sortId;move(id,order.indexOf(id)+Number(btn.dataset.step));
+    });
+    list.addEventListener('keydown',e=>{
+      if(active&&e.key==='Escape'){finish(active,false);return}
+      if(active||!e.target.closest('[data-sort-grip]')||!['ArrowUp','ArrowDown','Home','End'].includes(e.key))return;
+      e.preventDefault();const id=e.target.closest('[data-sort-id]').dataset.sortId;
+      move(id,e.key==='Home'?0:e.key==='End'?order.length-1:order.indexOf(id)+(e.key==='ArrowUp'?-1:1));
+      nodes.get(id).querySelector('[data-sort-grip]').focus({preventScroll:true});
+    });
     list.addEventListener('pointerdown',e=>{
-      if(!allowed()||(e.button!==undefined&&e.button!==0)||active)return;
-      const row=e.target.closest?.('[data-sort-id]');if(!row||e.target.closest('button:not([data-sort-grip]),a'))return;
-      // On touch, the handle grabs and the remaining row can scroll naturally.
+      if(!allowed()||e.button!==0||active)return;
+      const row=e.target.closest('[data-sort-id]');if(!row||e.target.closest('button:not([data-sort-grip]),a'))return;
       if(e.pointerType==='touch'&&!e.target.closest('[data-sort-grip]'))return;
-      active={id:row.dataset.sortId,pointerId:e.pointerId,x:e.clientX,y:e.clientY,moved:false};list.setPointerCapture?.(e.pointerId);
-      e.preventDefault();if(e.pointerType!=='touch')row.querySelector('[data-sort-grip]').focus({preventScroll:true});
+      for(const node of nodes.values())node.getAnimations().forEach(a=>a.cancel());
+      const id=row.dataset.sortId,from=order.indexOf(id);
+      const slots=order.map(key=>nodes.get(key).getBoundingClientRect().top+scrollY);
+      active={id,from,to:from,row,slots,pointerId:e.pointerId,y:e.pageY,moved:false};
+      list.setPointerCapture(e.pointerId);e.preventDefault();
+      row.querySelector('[data-sort-grip]').focus({preventScroll:true});
     });
     list.addEventListener('pointermove',e=>{
-      if(!active||active.pointerId!==e.pointerId)return;
-      if(!active.moved&&Math.hypot(e.clientX-active.x,e.clientY-active.y)<5)return;
-      active.moved=true;const row=nodes.get(active.id);row.classList.add('sort-dragging');list.classList.add('drag-active');
-      const from=order.indexOf(active.id);let to=from;
-      // Cross neighbouring row midpoints rather than swapping continuously
-      // as the dragged card changes position. Works for mouse, touch and pen.
-      for(let i=0;i<order.length;i++){
-        if(i===from)continue;
-        const rect=nodes.get(order[i]).getBoundingClientRect(),middle=rect.top+rect.height/2;
-        if(i<from&&e.clientY<middle){to=i;break;}
-        if(i>from&&e.clientY>middle)to=i;
+      const d=active;if(!d||e.pointerId!==d.pointerId)return;
+      const dy=e.pageY-d.y;
+      if(!d.moved&&Math.abs(dy)<3)return;
+      if(!d.moved){
+        d.moved=true;d.row.classList.add('sort-dragging');list.classList.add('drag-active');
       }
-      move(active.id,to);
+      const top=d.slots[d.from],y=Math.max(d.slots[0]-12,Math.min(top+dy,d.slots.at(-1)+12));
+      d.row.style.transform='translate3d(0,'+(y-top)+'px,0) scale(1.025)';
+      let target=d.to;
+      while(target<order.length-1&&y>(d.slots[target]+d.slots[target+1])/2+3)target++;
+      while(target>0&&y<(d.slots[target]+d.slots[target-1])/2-3)target--;
+      if(target===d.to)return;
+      d.to=target;Show.cue('counter');
+      const view=order.slice();view.splice(d.from,1);view.splice(target,0,d.id);
+      view.forEach((key,i)=>{
+        const node=nodes.get(key);
+        if(key!==d.id)node.style.transform='translateY('+(d.slots[i]-d.slots[order.indexOf(key)])+'px)';
+        node.querySelector('.sort-rank').textContent=i+1;
+      });
     });
-    function finish(e){if(!active||active.pointerId!==e.pointerId)return;nodes.get(active.id)?.classList.remove('sort-dragging');list.classList.remove('drag-active');active=null;}
-    list.addEventListener('pointerup',finish);list.addEventListener('pointercancel',finish);list.addEventListener('lostpointercapture',finish);
+    function finish(e,commit){
+      if(!active||active.pointerId!==e.pointerId)return;
+      const d=active;active=null;
+      if(list.hasPointerCapture(d.pointerId))list.releasePointerCapture(d.pointerId);
+      if(!d.moved)return;
+      const prev=positions();
+      list.classList.remove('drag-active');d.row.classList.remove('sort-dragging');
+      order.forEach((key,i)=>{
+        const node=nodes.get(key);node.style.transform='';node.querySelector('.sort-rank').textContent=i+1;
+      });
+      if(commit&&allowed())move(d.id,d.to,prev);else settle(prev);
+    }
+    list.addEventListener('pointerup',e=>finish(e,true));
+    for(const type of ['pointercancel','lostpointercapture'])list.addEventListener(type,e=>finish(e,false));
   }
   function renderGuess(){
     const q=state.question,locked=state.myGuess!==null,key='pmd-sort:'+state.code+':'+state.deadline;
@@ -84,7 +128,7 @@ const SortGame=(()=>{
       const saved=JSON.parse(load(sessionStorage,key)||'null');
       if(Array.isArray(saved)&&saved.length===order.length&&new Set(saved).size===order.length&&saved.every(id=>order.includes(id)))order=saved;
     }catch{}
-    app.innerHTML=`<section class="game sort-game">${gameHeader()}<div class="question-panel sort-panel" id="sortPanel"><div class="question-top"><span class="category">${esc(q.category)}</span><div class="timer" id="timer" aria-label="Verbleibende Zeit"><span id="timerText">${Math.ceil((state.roundMs||35000)/1000)}</span></div></div><h1>${esc(q.prompt)}</h1><div class="sort-direction"><span>${esc(q.low)}</span><span class="direction-line">↓</span><span>${esc(q.high)}</span></div><ol class="sort-list" id="sortList" aria-label="Sortierreihenfolge">${order.map((id,i)=>card(byId(q.items,id),i,locked)).join('')}</ol><div class="sort-actions">${locked?'<div class="helper">Deine Reihenfolge ist geheim. Dein Gegner sortiert noch.</div><span class="locked-badge">Eingeloggt ✓</span>':'<div class="helper">Zieh die Karten an die richtige Position oder nutze die Pfeile.</div><button class="primary" id="guessButton" type="button">Reihenfolge einloggen →</button>'}</div></div></section>`;
+    app.innerHTML=`<section class="game sort-game">${gameHeader()}<div class="question-panel sort-panel" id="sortPanel"><div class="question-top"><span class="category">${esc(q.category)}</span><div class="timer" id="timer" aria-label="Verbleibende Zeit"><span id="timerText">${Math.ceil((state.roundMs||35000)/1000)}</span></div></div><h1>${esc(q.prompt)}</h1><div class="sort-direction"><span>${esc(q.low)}</span><span class="direction-line">↓</span><span>${esc(q.high)}</span></div><ol class="sort-list" id="sortList" aria-label="Sortierreihenfolge">${order.map((id,i)=>card(byId(q.items,id),i,locked)).join('')}</ol><div class="sort-actions">${locked?'<div class="helper">Deine Reihenfolge ist geheim. Dein Gegner sortiert noch.</div><span class="locked-badge">Eingeloggt ✓</span>':'<div class="helper">Ziehen oder mit ↑ und ↓ verschieben</div><button class="primary" id="guessButton" aria-label="Reihenfolge einloggen" type="button">Einloggen →</button>'}</div></div></section>`;
     const panel=$('sortPanel');loadPictures(panel,q.items);
     if(!locked){
       mount($('sortList'),order,items=>save(sessionStorage,key,JSON.stringify(items)));

@@ -162,16 +162,16 @@ const routes = new Set(['create','join','state','settings','start','guess','next
 const assets = {'/':'index.html','/index.html':'index.html','/app.js':'app.js','/show.js':'show.js','/stage-audio.js':'stage-audio.js','/crowd.js':'crowd.js','/style.css':'style.css','/studio.css':'studio.css','/icon.svg':'icon.svg'};
 assets['/geo-map.js']='geo-map.js';assets['/arena.css']='arena.css';
 assets['/sort-game.js']='sort-game.js';assets['/sort.css']='sort.css';
-for(const name of ['world-110m.json','arena.png','crowd.png'])assets['/media/'+name]='media/'+name;
+for(const name of ['countries-50m.json','rivers-50m.json','relief-50m.webp','world-110m.json','arena.png','crowd.png'])assets['/media/'+name]='media/'+name;
 for(const name of ['studio.png','atlas-a.png','atlas-b.png','atlas-c.png','atlas-d.png','applause.wav','boo.wav','gasp.wav','drumroll.wav','fanfare.wav'])assets['/media/'+name]='media/'+name;
-for(const name of ['cast.js','three.js','tv.css','stage.js','controls.js','media/anton.woff2','media/montserrat.woff2'])assets['/'+name]=name;
+for(const name of ['cast.js','three.js','tv.css','stage.js','controls.js','broadcast.css','media/anton.woff2','media/montserrat.woff2'])assets['/'+name]=name;
 for(const name of ['theme','pulse','fly','crash','chute','lock','splat','sweep','point','victory']){
   assets['/media/'+name+'.mp3']='media/'+name+'.mp3';
 }
 for(const name of fs.readdirSync(path.join(publicDir,'media','stimmen'))){
   if(/^take-\d+\.mp3$/.test(name))assets['/media/stimmen/'+name]='media/stimmen/'+name;
 }
-const types = {'.woff2':'font/woff2','.mp3':'audio/mpeg','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.wav':'audio/wav','.json':'application/json; charset=utf-8'};
+const types = {'.webp':'image/webp','.woff2':'font/woff2','.mp3':'audio/mpeg','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.wav':'audio/wav','.json':'application/json; charset=utf-8'};
 // Images are fetched by the NAS, not by players' browsers. Only the curated
 // article title leaves the NAS. Never forward cookies, user names or room IDs.
 const photoCache = new Map();

@@ -9,7 +9,67 @@ const pigment=(c,k)=>new T.Color(c).multiplyScalar(k).getHex();
 const skin=[0xd58a5d,0x844128,0xf5bd90,0xa45b36,0xe3a777,0x63321f,0xe69d70,0xb46a42];
 const hair=[0x261713,0x110e12,0x68351b,0x181216,0xdaa354,0x252031,0x963c1e,0x9f9993,0x3e2418];
 const cloth=[0x9c2338,0x114995,0xc58221,0x1e7568,0x502f79,0xdac6af,0x324161,0xbb445c,0x1f292c,0x188699,0x833e28,0x5c638b,0x235795,0x4c7550,0xa32a61,0xb7b9b8];
-const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.72});
+// A seamless tile of twisted stockinette stitches. The same yarn is used on the game panels.
+function swatch(knit){
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=384;
+ const g=canvas.getContext('2d');let seed=11293;
+ const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+ g.fillStyle=knit?'#464646':'#aaa';g.fillRect(0,0,384,384);
+ if(knit)for(let y=-32;y<=416;y+=32)for(let x=0;x<=384;x+=32){
+  for(const s of [-1,1]){
+   const k=rand()*2;
+   for(let j=0;j<8;j++){
+    const v=[45,62,91,130,165,190,205,216][j];
+    g.strokeStyle='rgb('+v+' '+v+' '+v+')';g.lineCap='round';g.lineWidth=16-j*1.95;
+    g.beginPath();g.moveTo(x+s*12,y-8-j*.6);
+    g.bezierCurveTo(x+s*15,y+9-j*.6,x+s*(4+k),y+11-j*.6,x+s*3,y+26-j*.6);g.stroke();
+   }
+   for(let j=0;j<12;j++){
+    const u=j/12,yy=y-6+u*30,xx=x+s*(13-10*u);
+    g.strokeStyle=j%3?'#ffffff34':'#00000029';g.lineWidth=.85;
+    g.beginPath();g.moveTo(xx-5,yy-3);g.quadraticCurveTo(xx-2,yy+1,xx+5,yy+2);g.stroke();
+   }
+  }
+ }
+ for(let i=0;i<23500;i++){
+  const x=rand()*384,y=rand()*384,a=rand()*PI*2,r=1+rand()*12;
+  g.strokeStyle=i%2?'#ffffff35':'#00000029';g.lineWidth=rand()*1.25;
+  g.beginPath();g.moveTo(x,y);g.lineTo(x+r*cos(a),y+r*sin(a));g.stroke();
+ }
+ const tex=new T.CanvasTexture(canvas);tex.wrapS=tex.wrapT=1000;tex.anisotropy=4;
+ document.documentElement.style.setProperty(knit?'--knit':'--felt','url('+canvas.toDataURL('image/webp',.9)+')');
+ return tex;
+}
+export const yarn=swatch(true),felt=swatch(false);
+export function textile(material,pattern=yarn,density=2.1){
+ material.roughness=1;material.metalness=0;
+ material.customProgramCacheKey=()=> 'wool-1';
+ material.onBeforeCompile=shader=>{
+  shader.uniforms.fibres={value:pattern};shader.uniforms.density={value:density};
+  shader.vertexShader='varying vec3 fibrePos; varying vec3 fibreNormal;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+   #include <begin_vertex>
+   mat3 frame=mat3(modelMatrix);
+   #ifdef USE_INSTANCING
+    frame=frame*mat3(instanceMatrix);
+   #endif
+   fibrePos=position*vec3(length(frame[0]),length(frame[1]),length(frame[2]));
+   fibreNormal=normal;
+  `);
+  shader.fragmentShader='varying vec3 fibrePos; varying vec3 fibreNormal;uniform sampler2D fibres; uniform float density;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+   #include <color_fragment>
+   vec3 weights=pow(abs(normalize(fibreNormal)),vec3(5.));
+   weights/=max(.001,dot(weights,vec3(1.)));
+   vec3 uvw=fibrePos*density;
+   float thread=dot(weights,vec3(texture2D(fibres,uvw.zy).r,texture2D(fibres,uvw.xz).r,texture2D(fibres,uvw.xy).r));
+   diffuseColor.rgb*=max(.15,thread*2.15-.21);
+  `).replace('#include <opaque_fragment>',`
+   outgoingLight+=.21*sqrt(diffuseColor.rgb)*pow(1.-abs(dot(normalize(vViewPosition),normal)),2.);
+   #include <opaque_fragment>
+  `);
+ };
+ return material;
+}
+const mat=textile(new T.MeshStandardMaterial({vertexColors:true}),yarn,2.7);
 const unit=new T.Object3D();
 function bake(detail=false){
  const parts=[];
@@ -19,7 +79,7 @@ function bake(detail=false){
   for(let i=0;i<rgb.length;i+=3)col.toArray(rgb,i);
   g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));parts.push(g);
  }
- const oval=(...args)=>add(new T.SphereGeometry(1,detail?17:8,detail?11:5),...args);
+ const oval=(...args)=>add(new T.SphereGeometry(1,detail?22:13,detail?16:9),...args);
  const block=(...args)=>add(new T.BoxGeometry(),...args);
  function profile(c,rows,depth=1,z=0){
   const g=new T.LatheGeometry(rows.map(([y,r])=>new T.Vector2(r,y)),detail?32:22);
@@ -33,115 +93,70 @@ function bake(detail=false){
  return {oval,block,profile,line,add,finish};
 }
 function portrait(id,lead=false){
- const {oval,block,profile,line,add,finish}=bake(lead);
- const face=skin[id%8],style=id%10,dark=pigment(face,.56),lip=pigment(face,.42),hairColor=lead?[0x3a2218,0x171216,0x70655f][id]:hair[(id*5+2)%9];
- const long=!lead&&[1,3,6,8].includes(style),jaw=long?.076:.088+.009*sin(id*3);
- // The skull narrows at the temples. The jaw and chin project forward.
- const rows=[[-.166,.021,.065],[-.153,jaw*.74,.053],[-.12,jaw*1.1,.033],[-.076,.112,.017],[-.03,.129,.001],[.048,.13,-.003],[.106,.12,-.009],[.143,.091,-.016],[.169,.05,-.021],[.176,.002,-.02]];
- const skull=new T.LatheGeometry(rows.map(([y,r])=>new T.Vector2(r,y)),lead?44:22);
- const pos=skull.attributes.position;
- for(let i=0;i<pos.count;i++){
-  const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i),offset=rows[i%rows.length][2];
-  const socket=Math.exp(-((Math.abs(x)-.055)**2/.0008+y*y/.0012));
-  pos.setZ(i,z*1.09+offset-(z>0?.012*socket:0));
- }
- skull.computeVertexNormals();add(skull,face,0,0,0);
- const beard=lead?id===0:!long&&id%3===0;
- if(beard){
-  profile(hairColor,[[-.18,.022],[-.168,.064],[-.132,.101],[-.093,.112],[-.084,.108]],1.03,.031);
-  for(const s of sides)line(hairColor,.016,[s*.104,-.098,.041],[s*.104,-.064,.076],[s*.12,.028,.034]);
- }
+ const {oval,block,line,add,finish}=bake(lead);
+ const face=skin[id%8],style=id%10,h=lead?[0x552c24,0x23182c,0x706679][id]:hair[(id*5+2)%9];
+ const long=!lead&&[1,3,6,8].includes(style);
+ oval(face,0,.002,0,.177,.177,.16);
+ const cocoa=0x291e2b;
  for(const s of sides){
-  oval(face,s*.129,-.018,.001,.024,.044,.022,0,0,-s*.13);
-  oval(dark,s*.141,-.017,.015,.009,.025,.01);
-  if(long&&id%3)oval(0xf7cb74,s*.135,-.064,.018,.009,.018,.009);
-  oval(pigment(face,.91),s*.053,.012,.12,.038,.019,.012,.05,s*.31,s*.06);
-  oval(0xfff3dd,s*.052,.004,.123,.028,.012,.009,0,s*.32,s*.05);
-  oval(id%3===0?0x365351:0x37221c,s*.05,.004,.131,.011,.012,.005);
-  oval(ink,s*.05,.004,.135,.006,.008,.003);
-  oval(0xffffff,s*.05-.003,.009,.138,.0028,.0028,.002);
-  if(!lead)line(hairColor,long?.005:.008,[s*.019,.035,.137],[s*.059,.044+.006*sin(id),.122],[s*.093,.034,.094]);
-  line(pigment(hairColor,.62),.0025,[s*.024,.004,.134],[s*.053,.016,.132],[s*.082,.01,.111]);
-  oval(dark,s*.013,-.052,.156,.009,.004,.009);
-  if(beard)oval(hairColor,s*.021,-.077,.148,.029,.008,.009,0,s*.2,-s*.2);
+  oval(face,s*.174,-.013,0,.029,.045,.031);
+  oval(pigment(face,.65),s*.184,-.011,.023,.013,.024,.012);
+  oval(0xe9827c,s*.107,-.037,.123,.036,.019,.009,0,s*.58);
+  for(let k=0;k<3;k++)oval(0xffdcc6,s*(.092+.011*k),-.034+.004*sin(k*3),.136-.007*k,.003,.003,.003);
+  // Four-hole buttons sewn on with crossed lengths of cream thread.
+  oval(ink,s*.067,.014,.15,.033,.034,.012,0,s*.22);
+  add(new T.TorusGeometry(.026,.004,6,20),0x43354a,s*.067,.014,.161,1,1,1,0,s*.22);
+  for(const j of sides)block(0xe7d9c2,s*.067,.014,.165,.025,.004,.004,0,s*.22,j*.79);
+  oval(0xffffff,s*.067-.013,.03,.165,.004,.004,.003);
+  if(!lead)line(h,.005,[s*.04,.06,.142],[s*.07,.069,.132],[s*.095,.058,.116]);
+  if(long)oval(0xffb5c3,s*.18,-.055,.019,.011,.021,.011);
+  if(!lead&&id%4===0)add(new T.TorusGeometry(.047,.004,6,26),0x1b2538,s*.067,.014,.172,1,.95,1,0,s*.16);
+  if(long)for(let j=0;j<5;j++)line(pigment(h,1+j*.085),.019,[s*.09,.13,.04],[s*(.154+j*.007),.066,.054-j*.022],[s*(.17+.007*j),-.062,.037-j*.022],[s*(.136+.01*j),-.17+.018*sin(j),.068-j*.019]);
  }
- oval(face,0,-.021,.142,.017,.049,.017,-.29);
- oval(face,0,-.043,.156,.023,.016,.022);
- for(const s of sides)oval(face,s*.018,-.045,.149,.013,.01,.013);
- oval(long?0x9f3c3b:lip,0,-.093,.145,.039,.008,.008);
- line(0x371c1e,.003,[-.04,-.086,.14],[0,-.09,.153],[.04,-.086,.14]);
- if(!lead&&id%4===0){
-  for(const s of sides){
-   add(new T.TorusGeometry(.04,.004,5,20),ink,s*.055,.004,.152,1,.87,1,0,s*.16);
-   block(ink,s*.111,.012,.087,.007,.008,.128,0,-s*.25);
-  }
-  block(ink,0,.005,.158,.036,.006,.005);
- }
- if(!lead&&id%5===1){
-  for(const s of sides){
-   line(0x171628,.012,[s*.149,-.005,0],[s*.159,.116,-.02],[s*.086,.206,-.024],[0,.217,0]);
-   oval(0x202136,s*.151,-.014,.016,.034,.064,.06);
-   oval(0xc9a975,s*.18,-.014,.016,.009,.041,.039);
-  }
- }
+ if(!lead&&id%4===0)block(ink,0,.016,.18,.042,.006,.006);
+ oval(pigment(face,.88),0,-.021,.164,.021,.016,.018);
+ line(cocoa,.004,[-.043,-.056,.147],[-.022,-.07,.148],[0,-.072,.148],[.022,-.07,.148],[.043,-.056,.147]);
  if(style!==5||lead){
-  oval(hairColor,0,.07,-.052,.142,.136,.128);
-  for(const s of sides)oval(hairColor,s*.117,.075,-.021,.024,.091,.092);
-  if(long){
-   oval(hairColor,0,-.029,-.102,.157,.211,.094);
-   for(const s of sides)for(let k=0;k<3;k++){
-    const dx=s*(.11+k*.016);
-    line(pigment(hairColor,1+.11*k),.029,[dx*.6,.146,.067],[dx,.062,.047],[dx*1.08,-.075,.029],[dx*1.18,-.21+.034*k,.064]);
-   }
-   if(style===3)oval(hairColor,0,.198,-.09,.087,.083,.086);
+  oval(h,0,.093,-.061,.177,.129,.143);
+  const count=lead?24:13;
+  for(let j=0;j<count;j++){
+   const k=j/(count-1),x=.32*(k-.5),y=.137-.06*(x/.16)**2;
+   const tint=pigment(h,.82+.42*(.5+.5*cos(j*4)));
+   line(tint,lead?.015:.021,[x,.025,-.093],[x,.128,-.072],[x*.86,y+.077,.022],[x*.93+.024,y+.014,.102],[x*.94+.009,y-.028+.018*sin(k*7+id),.125-.061*(x/.16)**2]);
   }
-  if(style===2&&!lead||style===7){
-   for(let j=0;j<16;j++)oval(pigment(hairColor,.82+.25*cos(j*5)),.107*sin(j*2.4),.15+.04*sin(j),.105*cos(j*2.4),.062,.062,.066);
-  }else if(style===4&&!lead){
-   oval(cloth[id%16],0,.132,-.013,.149,.088,.161);
-   oval(cloth[id%16],0,.089,.129,.145,.013,.112,.09);
-  }else{
-   for(let j=0;j<(lead?14:7);j++){
-    const k=j/(lead?13:6);
-    oval(pigment(hairColor,.85+.3*sin(j*7)),(k-.5)*.212,.148+.034*sin(k*PI),.053,.052,.045,.099,.23,.43,-.35);
-   }
-   if(lead)for(let j=0;j<14;j++){
-    const x=(j-7)*.014;
-    line(pigment(hairColor,1.5),.002,[x,.145,.133],[x+.035,.207,.081],[x+.046,.199,-.011]);
-   }
+  if(!lead&&(style===7||style===2))for(let j=0;j<21;j++)oval(h,.146*sin(j*2.4),.15+.04*sin(j),.105*cos(j*2.4),.052,.053,.056);
+  if(style===3||style===6)for(const s of sides)oval(h,s*.16,.144,-.07,.085,.081,.082);
+  if(!lead&&(style===4||style===9)){
+   const c=cloth[id%16];oval(c,0,.144,-.014,.196,.134,.184);
+   oval(pigment(c,1.3),0,.1,.001,.205,.048,.188);
+   oval(0xffeadb,0,.284,-.014,.063,.063,.063);
   }
+ }
+ if(lead&&id===0||!lead&&!long&&style===0){
+  for(let j=-7;j<=7;j++)oval(h,j*.016,-.137+.048*(j/7)**2,.089,.028,.043,.039);
  }
  return finish();
 }
 export function faceRig(head,id){
- const face=new T.Mesh(portrait(id,true),mat);head.add(face);
- const mouth=new T.Mesh(new T.SphereGeometry(1,12,8),new T.MeshStandardMaterial({color:0x341e20}));
- mouth.position.set(0,-.089,.153);mouth.scale.set(.035,.005,.006);head.add(mouth);
- const lids=sides.map(s=>{
-  const lid=new T.Mesh(new T.SphereGeometry(1,10,6),new T.MeshStandardMaterial({color:skin[id]}));
-  lid.scale.set(.031,.0001,.006);lid.position.set(s*.052,.005,.135);lid.rotation.y=s*.27;head.add(lid);return lid;
- });
- const eyebrows=sides.map(s=>{
-  const b=new T.Mesh(new T.SphereGeometry(1,16,8),new T.MeshStandardMaterial({color:[0x301b13,0x170e11,0x514745][id]}));
-  b.scale.set(.043,.008,.008);b.position.set(s*.054,.04,.125);b.rotation.y=s*.48;head.add(b);return b;
- });
- const teeth=new T.Mesh(new T.SphereGeometry(1,18,8),new T.MeshStandardMaterial({color:0xfff0d7}));
- teeth.position.set(0,-.09,.162);head.add(teeth);
- mouth.position.z=.159;
+ head.add(new T.Mesh(portrait(id,true),mat));
+ const mouth=new T.Mesh(new T.SphereGeometry(1,14,9),new T.MeshStandardMaterial({color:0x492033}));
+ mouth.position.set(0,-.071,.15);mouth.scale.set(.034,.005,.006);head.add(mouth);
+ const lids=[],brows=[];
+ for(const s of sides){
+  const lid=new T.Mesh(new T.SphereGeometry(1,14,9),matLid(id));
+  lid.position.set(s*.067,.014,.166);head.add(lid);lids.push(lid);
+  const brow=new T.Mesh(new T.SphereGeometry(1,10,6),new T.MeshStandardMaterial({color:0x402337}));
+  brow.scale.set(.031,.006,.006);brow.position.set(s*.067,.064,.142);brow.rotation.y=s*.42;
+  head.add(brow);brows.push(brow);
+ }
  head.userData.express=(joy,stress,emphasis)=>{
-  const opening=mouth.scale.y;
-  mouth.scale.x=.034+.015*joy-.007*stress;
-  mouth.position.y=-.09-opening*.26;
-  teeth.visible=opening>.006;
-  teeth.scale.set(mouth.scale.x*.88,.001+opening*.33,.004);
-  for(const [j,b] of eyebrows.entries()){
-   b.position.y=.04+joy*.012+stress*.008+emphasis*(j?.016:.007);
-   b.rotation.z=sides[j]*(.05-.23*stress+.08*joy);
-  }
+  mouth.scale.x=.033+.012*joy-.009*stress;
+  brows.forEach((b,j)=>{b.position.y=.065+.012*joy+.016*emphasis;b.rotation.z=sides[j]*(.08-.32*stress+.08*joy)});
  };
- head.scale.setScalar(1.16);
+ head.scale.setScalar(1.51);
  return {mouth,lids};
 }
+function matLid(id){return textile(new T.MeshStandardMaterial({color:skin[id]}))}
 function outfit(i){
  const {oval,block,profile,line,finish}=bake(),c=cloth[i],contrast=i%2?0xf9ead9:0x17263b;
  profile(c,[[0,.165],[.05,.182],[.12,.166],[.26,.196],[.355,.216],[.406,.183],[.445,.081],[.45,0]],.69);
@@ -173,7 +188,7 @@ export function createAudience(scene){
  }
  const faces=Array.from({length:24},(_,i)=>batch(portrait(i),6));
  const clothes=cloth.map((c,i)=>batch(outfit(i),10));
- const solid=new T.MeshStandardMaterial({roughness:.71});
+ const solid=textile(new T.MeshStandardMaterial());
  const ovals=batch(new T.SphereGeometry(1,9,6),84*44,solid),boxes=batch(new T.BoxGeometry(),84*13,solid);
  const joints=batch(new T.CylinderGeometry(.95,.8,1,10),84*14,solid);
  
@@ -276,11 +291,11 @@ export function createAudience(scene){
    basis.multiply(transform(0,0,0,lean+.75*moon,.06*sin(p*.54)+toward*talk*.32,.056*sin(p*.82)-toward*.24*talk+.065*rally*sin(p*6),1+.012*breath));
    part(clothes[shirt],null,0,0,0,1+.12*cos(phase),1,1);
    part(ovals,f,0,.475,0,.077,.113,.071);
-   local.multiplyMatrices(basis,transform(0,.61,.012,.025+.072*sin(p*1.7)+.035*sin(p*4)+.09*clap*sin(phase+t*8)+.24*cringe+.13*chuckle*sin(p*7)+.21*fidget-.13*filming,look,.069*sin(p*.71)));
+   local.multiplyMatrices(basis,transform(0,.647,.012,.025+.072*sin(p*1.7)+.035*sin(p*4)+.09*clap*sin(phase+t*8)+.24*cringe+.13*chuckle*sin(p*7)+.21*fidget-.13*filming,look,.069*sin(p*.71)));
    part(faces[head],null,0,0,0,1,1,1,0,0,0,local);
    const blink=still?0:ease(1-Math.abs(((p+64)%4.21)-2.11)*10);
-   for(const s of sides)part(ovals,f,.052*s,.006,.136,.034,.0001+blink*.016,.007,0,s*.29,0,local);
-   part(ovals,0x3e1819,0,-.093,.154,.034,.003+response*(.012+.009*sin(p*12))+.014*speaking*Math.abs(sin(p*13))+.014*chuckle,.006,0,0,0,local);
+   for(const s of sides)part(ovals,f,.067*s,.014,.166,.037,.0001+blink*.036,.007,0,s*.29,0,local);
+   part(ovals,0x3e1819,0,-.071,.15,.034,.003+response*(.012+.009*sin(p*12))+.014*speaking*Math.abs(sin(p*13))+.014*chuckle,.006,0,0,0,local);
    for(const s of sides){
     const sixBeat=s*sin(t*8+row),r=sin(p*.71+s);
     let ex=s*(.27+.019*r),ey=.114+.019*r,ez=.096;

@@ -1,6 +1,6 @@
 @font-face{font-family:Anton;src:url(/media/anton.woff2)}
 @font-face{font-family:Montserrat;src:url(/media/montserrat.woff2);font-weight:100 950}
-:root{--lime:#ffda35;--violet:#64e5ff;--muted:#c0c2eb;--panel:#161442;--line:#555191;font-family:Montserrat,Arial,sans-serif}
+:root{--lime:#53edff;--violet:#64e5ff;--muted:#c0c2eb;--panel:#161442;--line:#555191;font-family:Montserrat,Arial,sans-serif}
 body{background:radial-gradient(ellipse at top,#372781,#0a0824 80%);color:white}
 .studio-scene,.screen-wash,footer,.on-air,.connection,.live{display:none}
 body .topbar{max-width:none;width:100%;margin:0;padding:14px 3%;z-index:10;flex-wrap:nowrap}
@@ -22,23 +22,23 @@ body.onset .showlogo,body.onset .tagline{position:absolute;clip-path:inset(100%)
 .switch button,.how{background:none;border:none;color:#b9b6de;box-shadow:none;padding:0;border-radius:0;font:700 16px Montserrat}
 .switch button{width:50%;height:58px;position:relative}
 .switch button[aria-pressed=true]{color:var(--lime);background:#6960ff21}
-.switch button[aria-pressed=true]:after{content:"";position:absolute;bottom:-1px;left:8%;width:84%;height:3px;background:var(--lime);box-shadow:0 0 13px #ffd12670}
+.switch button[aria-pressed=true]:after{content:"";position:absolute;bottom:-1px;left:8%;width:84%;height:3px;background:var(--lime);box-shadow:0 0 13px #53edff70}
 .ticket form{text-align:left;padding:23px 28px 30px}
 .ticket label{display:block;color:white;font:700 14px Montserrat;margin:0 0 9px}
 .field{position:relative}
 .field svg{position:absolute;left:16px;top:16px;color:#aca6d8}
 .ticket input{background:#090827;border:1px solid #655999;border-radius:12px;color:white;height:54px;font:700 16px Montserrat;padding-left:49px;width:100%}
 .ticket input::placeholder{color:#9996b9}
-.ticket input:focus{border-color:#ffde55}
+.ticket input:focus{border-color:#53edff}
 .ticket .roomcode-input{padding-left:16px}
 .ticket .field+label{margin-top:14px}
-body .primary,body .primary:hover:not(:disabled){background:linear-gradient(#ffe964,#ffc21c);box-shadow:inset 0 2px #fff59a,0 5px #cf6414,0 8px 18px #09032270;color:#250f48;border:0;border-radius:13px;font-weight:900}
+body .primary,body .primary:hover:not(:disabled){background:linear-gradient(#8bfaff,#53edff);box-shadow:inset 0 2px #ffffff,0 5px #0786b8,0 8px 18px #09032270;color:#04162a;border:0;border-radius:13px;font-weight:900}
 body .primary:hover:not(:disabled){filter:brightness(1.09);transform:translateY(-2px)}
 .ticket .primary{margin-top:20px;min-height:56px;font:400 23px Anton;text-transform:uppercase;letter-spacing:.045em;gap:15px;justify-content:center}
 .ticket .primary span{font:900 28px Arial}
 .how{display:inline-flex;align-items:center;gap:9px;margin-top:20px;color:white;text-shadow:0 2px 6px #100626;font-size:14px}
 .how b{border:2px solid;border-radius:50%;width:21px;height:21px;line-height:17px}
-.how:hover,.switch button:hover{color:#ffdc39}
+.how:hover,.switch button:hover{color:#53edff}
 dialog{max-width:min(460px,92vw);padding:26px;font-size:14px;overflow:auto}
 dialog::backdrop{background:#090526bb;backdrop-filter:blur(8px)}
 dialog h3{color:var(--lime);margin-bottom:4px}dialog button{float:right}
@@ -50,7 +50,7 @@ body:not([data-phase=landing]) main{width:53vw;max-width:900px;margin:10px auto;
 body:not([data-phase=landing]) .topbar{position:absolute;top:0;pointer-events:none}
 .topbar>*{pointer-events:auto}
 body #showmaster{width:53vw;max-width:900px;margin:9px auto 0;background:#110d38ed;border:1px solid #8277d9;min-height:53px}
-#showmaster .host-avatar{background:#0d141e;border-radius:50%;border:2px solid #ffdc39}
+#showmaster .host-avatar{background:#0d141e;border-radius:50%;border:2px solid #53edff}
 .host-avatar>*,.host-avatar:before,.host-avatar:after{display:none}
 body .crowd-rail{position:fixed;bottom:6%;right:1%;width:21%;height:auto;pointer-events:none}
 body .crowd-strip{display:block;background:#110d38ed;padding:14px;box-shadow:0 6px 21px #10092c88}
@@ -99,17 +99,17 @@ body.demo .topbar{justify-content:flex-end}
 body.demo #set{z-index:-1}
 body.demo{background:#100c42}
 body.demo #slate{font-size:5vw}
-:root{--lime:#f4cd8a;--violet:#a4dfff;--line:#45505e;--muted:#c0c8d3;--panel:#0f1825}
+:root{--lime:#53edff;--violet:#d2b5ff;--line:#45505e;--muted:#c0c8d3;--panel:#0f1825}
 body{background:#050a12}
 body .ticket,dialog,body #showmaster,body :is(.question-panel,.result-panel,.result-panel.revealing,.lobby,.final-hero),body .crowd-strip,body .topbar .audio-controls{background:linear-gradient(145deg,#172434f7,#070e19fa);border:1px solid #71839880;border-radius:12px;box-shadow:0 12px 40px #0008,inset 0 1px #ffffff18}
-body .ticket{backdrop-filter:blur(16px);border-top:1px solid #f1d6a399}
+body .ticket{backdrop-filter:blur(16px);border-top:1px solid #b5eaff99}
 body .switch{background:#02081177}
 body .switch button{height:52px;color:#a6afbe;font-size:15px}
-body .switch button[aria-pressed=true]{background:#fada9a09;color:#ffe4b2}
+body .switch button[aria-pressed=true]{background:#b5eaff09;color:#b5eaff}
 body .switch button[aria-pressed=true]:after{height:2px}
 body .ticket input,.game .input-unit input,.result-guess,.lobby-player,.lobby-settings,body .invite,.lobby .mode-choice,body .game .duel-arena .score-card,body .game .duel-arena .score-card.other,.continue-row{background:#080f1bee;border-radius:7px;border-color:#404c60}
 body .ticket input::placeholder,.field svg{color:#7d8ca1}
-body .primary,body .primary:hover:not(:disabled){background:linear-gradient(110deg,#c29456,#ffdfa5 50%,#e0b573);box-shadow:inset 0 1px #fff3cb,0 3px 12px #0005;color:#100f0d;border-radius:6px}
+body .primary,body .primary:hover:not(:disabled){background:linear-gradient(110deg,#20c5ff,#8bfaff 50%,#26e4ff);box-shadow:inset 0 1px #ffffff,0 3px 12px #0005;color:#04162a;border-radius:6px}
 body .ticket .primary{font:700 17px Montserrat;letter-spacing:0;text-transform:none;min-height:51px}
 .ticket form{padding:21px 24px 24px}
 body .how{font-size:13px;margin:17px 12px;color:#fff}
@@ -118,8 +118,8 @@ body .how b{border-width:1px;line-height:19px}
 body #options,body #full,body[data-phase=landing] .live{background:#070e1caa;border-color:#fff4;border-radius:7px}
 body .brand-mark{background:none;color:var(--lime);font-size:38px;transform:none;box-shadow:none}
 body .wordmark{font:700 15px Montserrat;letter-spacing:.08em;text-transform:uppercase;gap:4px}
-body .lobby .mode-choice.selected,.choice.selected{background:#30271c}
-body #showmaster .host-avatar{border:1px solid #e7c68b80;background:repeating-linear-gradient(90deg,transparent 0 3px,#edcd96 3px 5px) center/21px 12px no-repeat}
+body .lobby .mode-choice.selected,.choice.selected{background:#092650}
+body #showmaster .host-avatar{border:1px solid #b5eaff80;background:repeating-linear-gradient(90deg,transparent 0 3px,#b5eaff 3px 5px) center/21px 12px no-repeat}
 body[data-speaking=host] #showmaster .host-avatar{animation:mic .4s infinite alternate}
 @keyframes mic{to{background-size:21px 25px}}
 body #slate{font:700 3.5vw Montserrat;letter-spacing:.09em;transform:translateX(-50%);color:#fff;-webkit-text-stroke:0;text-shadow:0 2px 12px #000}
@@ -194,4 +194,3 @@ body.cutaway .question-panel>:not(.question-top){display:none}
 body.prize main{opacity:0;pointer-events:none;visibility:hidden}
 body.prize .crowd-rail{display:none}
 body.prize #showmaster{background:#0b1528dd}
-

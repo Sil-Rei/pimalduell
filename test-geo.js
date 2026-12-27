@@ -12,6 +12,11 @@ const topology=JSON.parse(fs.readFileSync(__dirname+'/public/media/world-110m.js
 assert.equal(topology.objects.countries.geometries.length,177);
 const polygons=decode(topology);assert.ok(polygons.length>=250);
 assert.ok(polygons.every(p=>p.every(r=>r.length>=3&&r.every(x=>Number.isFinite(x[0])&&Number.isFinite(x[1])))));
+const detail=decode(JSON.parse(fs.readFileSync(__dirname+'/public/media/countries-50m.json','utf8')));
+assert.ok(detail.length>polygons.length);
+assert.ok(detail.some(p=>p.country==='Germany'&&p[0].length>100));
+const rivers=JSON.parse(fs.readFileSync(__dirname+'/public/media/rivers-50m.json','utf8'));
+assert.ok(rivers.length>200&&rivers.every(line=>line.length>=2));
 assert.ok(questions.length>=200);assert.equal(new Set(questions.map(q=>q.id)).size,questions.length);
 for(const q of questions)assert.ok(validGuess(q.answer,q.region),q.place+' outside map region');
 assert.equal(distance({lat:0,lon:0},{lat:0,lon:0}),0);

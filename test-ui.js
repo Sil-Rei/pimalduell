@@ -41,19 +41,23 @@ assert.match(render({...base,phase:'finished',round:5,history:[sortR],players:[{
 const eventHandlers={};
 const rows=sortAnswer.map(id=>{
   const rank={},up={},down={},grip={focus(){},closest:sel=>sel==='[data-sort-grip]'?grip:sel==='[data-sort-id]'?row:null};
-  const row={dataset:{sortId:id},classList:{add(){},remove(){}},querySelector:s=>s==='.sort-rank'?rank:s==='[data-step="-1"]'?up:s==='[data-step="1"]'?down:grip,
+  const row={style:{},getAnimations:()=>[],animate(){},dataset:{sortId:id},classList:{add(){},remove(){}},querySelector:s=>s==='.sort-rank'?rank:s==='[data-step="-1"]'?up:s==='[data-step="1"]'?down:grip,
     closest:s=>s==='[data-sort-id]'?row:null,getBoundingClientRect(){const i=dragList.rows.indexOf(row);return {top:i*50,height:50};}};return row;
 });
-const dragList={rows:[...rows],querySelectorAll(){return this.rows},classList:{add(){},remove(){}},addEventListener(name,fn){eventHandlers[name]=fn},setPointerCapture(){},insertBefore(node,before){this.rows.splice(this.rows.indexOf(node),1);this.rows.splice(before?this.rows.indexOf(before):this.rows.length,0,node);}};
-const dragOrder=[...sortAnswer];context.dragList=dragList;context.dragOrder=dragOrder;context.changed=()=>{};
+const dragList={rows:[...rows],querySelectorAll(){return this.rows},classList:{add(){},remove(){}},addEventListener(name,fn){eventHandlers[name]=fn},setPointerCapture(){},hasPointerCapture(){return false},insertBefore(node,before){this.rows.splice(this.rows.indexOf(node),1);this.rows.splice(before?this.rows.indexOf(before):this.rows.length,0,node);}};
+const dragOrder=[...sortAnswer];context.scrollY=0;context.dragList=dragList;context.dragOrder=dragOrder;context.changed=()=>{};
 evaluate(`state=${JSON.stringify({...base,phase:'guess',round:3,question:sortQ,myGuess:null,deadline:Date.now()+35000})};pending=false;offset=0;SortGame.mount(dragList,dragOrder,changed)`);
-const evt=(target,y,pointerType='mouse')=>({target,clientX:10,clientY:y,pointerId:1,pointerType,button:0,preventDefault(){}});
+const evt=(target,y,pointerType='mouse')=>({target,clientX:10,clientY:y,pageY:y,pointerId:1,pointerType,button:0,preventDefault(){}});
 eventHandlers.pointerdown(evt(rows[0],25));eventHandlers.pointermove(evt(rows[0],190));eventHandlers.pointerup(evt(rows[0],190));
 assert.deepEqual(dragOrder,['i1','i2','i3','i0','i4']);
 eventHandlers.keydown({...evt(rows[0].querySelector('[data-sort-grip]'),190),key:'ArrowUp'});
 assert.deepEqual(dragOrder,['i1','i2','i0','i3','i4']);
 eventHandlers.pointerdown(evt(rows[0].querySelector('[data-sort-grip]'),125,'touch'));eventHandlers.pointermove(evt(rows[0],10,'touch'));eventHandlers.pointerup(evt(rows[0],10,'touch'));
 assert.deepEqual(dragOrder,sortAnswer);
+eventHandlers.pointerdown(evt(rows[1],75));eventHandlers.pointermove(evt(rows[1],225));
+assert.match(rows[1].style.transform,/150px/);
+eventHandlers.pointercancel(evt(rows[1],225));
+assert.equal(rows[1].style.transform,'');assert.deepEqual(dragOrder,sortAnswer);
 assert.match(evaluate("Show.photo('Titanic','Popkultur & Gaming').html"),/atlas-a\.png/);
 assert.match(evaluate("Show.photo('Boeing 787 Dreamliner','Auto & Verkehr').html"),/atlas-d\.png/);
 assert.equal(evaluate("Show.picture('unbekannt','Tierwelt').symbol"),true);

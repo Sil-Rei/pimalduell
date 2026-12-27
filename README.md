@@ -86,7 +86,13 @@ Die mitgelieferten Effekte liegen unter `public/media/`. Der Endpunkt `/health` 
 
 Der Gastgeber wählt im Warteraum **Mix**, **Schätzen**, **Karten** oder **Sortieren**. Mix enthält etwa 50 % Schätz-, 25 % Karten- und 25 % Sortierrunden. Die 223 Kartenfragen verteilen sich über Deutschland, Europa und die Welt; der Server prüft die geographischen Koordinaten und berechnet die Luftlinie auf der Erdoberfläche (Haversine). Pins sind bis zur Auflösung geheim. Der kürzere Abstand gewinnt den Punkt. Die Karte funktioniert völlig offline, ohne Karten-API, Konto oder Schlüssel. Zoomen, Ziehen und Tastaturbedienung sind möglich. Stadtmittelpunkte und Landmarkenkoordinaten sind gerundete Referenzpunkte, keine amtlichen Vermessungsdaten.
 
-Kartendaten: [Natural Earth](https://www.naturalearthdata.com/) (Public Domain), verteilt als [World Atlas TopoJSON 2](https://github.com/topojson/world-atlas) / countries-110m.json. Die vereinfachten Landesgrenzen sind für das Spiel gedacht, nicht für politische oder rechtliche Aussagen. Das Publikum und die beiden gegenüber sitzenden Contestants sind eigens generierte fiktive fotorealistische Illustrationen. Die Tribünen nutzen ein 16-Frame-Sprite-Atlas für Sprechen, Jubel, Buhen und Warten. Die Sprachbewegung reagiert auf Browser-TTS-Ereignisse; es handelt sich nicht um echtes Live-Publikum oder exaktes Lippen-Sync.
+### Karten und Bedienung
+
+Die Spielkarte lädt [Ländergrenzen](https://github.com/topojson/world-atlas), [Flüsse](https://github.com/nvkelso/natural-earth-vector/tree/master/geojson) und [Schummerung](https://www.naturalearthdata.com/downloads/50m-raster-data/50m-shaded-relief/) von Natural Earth im Maßstab 1:50 Mio. aus den lokalen Spieldateien. Das Höhenrelief SR_50M wurde als WebP mit 5400 × 2700 Pixeln gespeichert. Die Flussläufe sind auf drei Nachkommastellen gerundet. Der Globus nutzt den kleineren Datensatz 1:110 Mio. Die Lizenz für World Atlas liegt unter `public/media/world-atlas-LICENSE.txt`.
+
+Klick auf die Karte setzt den Pin. Ziehe ihn direkt zum Korrigieren. Mit dem Mausrad zoomst du um den Mauszeiger, durch Ziehen am Kartenhintergrund verschiebst du den Ausschnitt. Alternativ funktionieren Pfeiltasten und +/−. Bei der Auflösung stellt die Regie beide Tipps und das Ziel gemeinsam dar.
+
+Im Sortierwerk kannst du die ganze Zeile greifen. Die übrigen Karten rücken während des Ziehens zur Seite. Loslassen übernimmt die Reihenfolge, Escape bricht ab. Mit Fokus auf dem Griff funktionieren die Pfeiltasten sowie Pos1 und Ende.
 
 ## Quick Sort – fünf Karten, 35 Sekunden
 
