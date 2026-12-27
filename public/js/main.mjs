@@ -59,10 +59,6 @@ function discardDraft(){
 function draftInPlay(job){
   return job && job.session===session && state?.phase==='guess' && state.round===job.round && state.myGuess===null;
 }
-function draftMessage(text){
-  const el=$('draftStatus');
-  if(el)el.textContent=text;
-}
 function scheduleDraft(retry=0){
   clearTimeout(draftTimer);
   if(!draftInPlay(draftJob)||state.veto)return;
@@ -79,14 +75,12 @@ async function sendDraft(){
     await api('draft',{round:job.round,revision:job.revision,guess:job.guess},true,2500);
     if(draftJob!==job)return;
     draftJob=null;
-    draftMessage(job.guess===null?'Bei Zeitablauf zählt dein aktueller Tipp.':'Gespeichert. Du kannst noch ändern oder direkt einloggen.');
   }catch(error){
     if(draftJob!==job||!draftInPlay(job))return;
     if(error.status===409){
       api('state').then(commit).then(()=>scheduleDraft(180)).catch(()=>scheduleDraft(300));
       return;
     }
-    draftMessage('Der aktuelle Tipp ist noch nicht gespeichert.');
     if(!error.status||error.status>=500)scheduleDraft(300);
   }
 }
@@ -94,7 +88,6 @@ function saveDraft(guess){
   if(!session||state?.phase!=='guess'||state.myGuess!==null||state.veto)return;
   draftRevision=Math.max(Date.now(),draftRevision+1,(state.myDraft?.revision??0)+1);
   draftJob={session,round:state.round,revision:draftRevision,guess};
-  draftMessage('Tipp wird gespeichert …');
   scheduleDraft();
 }
 async function act(action, data = {}) {

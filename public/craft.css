@@ -177,5 +177,3 @@ button.prop-slot:hover:not(:disabled),.prop-slot[aria-pressed=true]{background:#
 @media (prefers-reduced-motion: reduce){
  .budget-meter i,.scan-track li,.scan-head{transition:none}
 }
-
-.draft-status{margin:8px 0 0;color:#705449;font-size:.82rem;text-align:right;font-weight:650}

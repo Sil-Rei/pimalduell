@@ -315,13 +315,6 @@ export function renderGuess(s,act,draft){
  clear();
  const render={checkout:propGameGuess,props:propGameGuess,color:colorGuess,arcade:studioGuess,dictation:studioGuess,estimate:numberGuess,price:numberGuess,time:timeGuess,map:mapGuess,plate:mapGuess,flag:mapGuess,eye:eyeGuess,sort:sortGuess}[s.question.type];
  render(s,act,draft);
- if(s.myGuess!==null||s.type==='arcade'||(s.type==='eye'&&s.question.kind==='clock'))return;
- const status=document.createElement('p');
- status.id='draftStatus';
- status.className='draft-status';
- status.setAttribute('role','status');
- status.textContent=s.myDraft?.guess!=null?'Gespeichert. Du kannst noch ändern oder direkt einloggen.':'Bei Zeitablauf zählt dein aktueller Tipp.';
- $('app').querySelector('.card').append(status);
 }
 export function renderReveal(s, act, finish) { clear(); const done = () => { finish(); $('app').querySelectorAll('.tip-card.wild').forEach(c => splatter(c, 3, 5700)); }; (({ checkout:propGameReveal,props:propGameReveal,color:colorReveal,arcade:studioReveal,dictation:studioReveal,estimate: numberReveal, price: numberReveal, time: timeReveal, map: mapReveal, plate: mapReveal, flag: mapReveal, eye: eyeReveal, sort: sortReveal })[s.result.type] || deskReveal)(s, act, done); }
 // Eine Zeile je Runde für die Rückschau am Ende.
