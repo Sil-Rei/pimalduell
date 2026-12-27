@@ -1,6 +1,6 @@
 # Pi mal Duell
 
-Browserbasierte 1v1-Gameshow zum Selfhosting: 16 Spiele mit 4.655 Fragen und Aufgaben. Keine npm-Abhängigkeiten. Die Spielmechanik läuft vollständig lokal.
+Browserbasierte 1v1-Gameshow zum Selfhosting: 16 Spiele mit 8.899 Fragen und Aufgaben. Keine npm-Abhängigkeiten. Die Spielmechanik läuft vollständig lokal.
 
 ## Studio ansehen
 
@@ -52,11 +52,11 @@ Lokal läuft der Server auf Port 8080, im Compose-Setup auf 18743. Änderbar üb
 | Flagge zeigen | 195 Flaggen dem richtigen Land zuordnen. |
 | Augenmaß | 69 Proben ohne Wissen: Uhr blind stoppen, Maß zapfen, Winkel öffnen, Kreise angleichen, Tomaten zählen. |
 | Ordnung muss sein | 48 Themen in 1.067 Zusammenstellungen, fünf Karten, 35 Sekunden. |
-| Nenn mir was | 105 Themen, abwechselnd nennen. Wem in 16 Sekunden nichts einfällt, der verliert. |
-| Große Klappe | 93 Themen. Überbietet euch, wie viele Begriffe ihr schafft, bis einer „Zeig’s mir!“ sagt. Dann muss der andere liefern. |
+| Nenn mir was | 2.225 spielbare Themenrunden. Einzelthemen wechseln sich mit Runden ab, in denen Antworten aus jeweils zwei Listen zählen. Wem in 16 Sekunden nichts einfällt, der verliert. |
+| Große Klappe | 2.196 Themenrunden. Längere Einzellisten und die kombinierten Listen stehen auch hier zur Auswahl. Überbietet euch, wie viele Begriffe ihr schafft, bis einer „Zeig’s mir!“ sagt. Dann muss der andere liefern. |
 | Buzzer-Duell | 550 Fragen. Bei falscher Antwort geht die Frage an das andere Pult. |
 | Was seh ich da? | 154 Bilder, die langsam erkennbar werden: unscharf, verdeckt, verpixelt oder ganz nah dran. Wer falsch buzzert, ist bei diesem Bild raus. |
-| Wer lügt? | 98 Behauptungen mit je bis zu zehn Namen. Beide sagen verdeckt Stimmt oder Lügt. Alle Namen werden durchgespielt, wer öfter recht hat, gewinnt. |
+| Wer lügt? | 119 Behauptungen mit je bis zu zehn Namen. Beide sagen verdeckt Stimmt oder Lügt. Alle Namen werden durchgespielt, wer öfter recht hat, gewinnt. |
 
 **Best of 5:** Jedes Spiel läuft, bis jemand drei Fragen gewonnen hat oder nicht mehr einzuholen ist. Dafür gibt es den Punkt. Ein Gleichstand zählt für niemanden. Steht es nach fünf Fragen gleich, folgt ein Stechen mit bis zu zwei Fragen, danach gibt es keinen Punkt. „Nenn mir was“, „Große Klappe“ und „Wer lügt?“ gehen über höchstens drei Runden, zwei gewinnen. Bei „Nenn mir was“ hat jeder einen Notizzettel, der nach jeder Runde leer ist.
 
@@ -81,6 +81,13 @@ Der Server lädt die Fotos beim Start eines Duells von Wikimedia Commons vor und
 ## Lizenzen und Quellen
 
 Für die neuen Diktatsätze dient das [Amtliche Regelwerk der deutschen Rechtschreibung](https://grammis.ids-mannheim.de/rechtschreibung) als Referenz.
+
+Referenzen für neue Aufzählthemen:
+
+- [Nationalparks beim Bundesamt für Naturschutz](https://www.bfn.de/nationalparke), [Berliner Linie U2 bei der BVG](https://www.bvg.de/de/verbindungen/linienuebersicht/u2) und [Münchner Stadtbezirke](https://stadt.muenchen.de/rathaus/daten-fakten/bezirke.html)
+- [Internationales Buchstabieralphabet](https://nato.int/en/about-us/nato-history/history-by-theme/symbols-of-nato/nato-phonetic-alphabet), [OBS-Ausgabeformate](https://obsproject.com/kb/audio-video-formats-guide) und [Stream-Deck-Geräte](https://www.elgato.com/us/en/explorer/products/stream-deck/stream-deck-device-comparison/)
+- [Mario-Kart-Strecken bei Nintendo](https://www.nintendo.com/ph/switch/aabp/course/index.html), [Pokédex](https://www.pokemon.com/de/pokedex) und [Studio-Ghibli-Filmografie](https://www.ghibli.jp/works/)
+- [Formel-1-Rennkalender 2024](https://www.formula1.com/en/racing/2024), [Olympische Sommerspiele](https://stillmed.olympics.com/media/Documents/Olympic-Games/Factsheets/The-Games-of-the-Olympiad.pdf) und [Olympische Winterspiele](https://stillmed.olympics.com/media/Documents/Olympic-Games/Factsheets/The-Olympic-Winter-Games.pdf)
 
 Weitere Referenzen für Buzzer, Schätzfragen, Sortieren und Aufzählspiele:
 

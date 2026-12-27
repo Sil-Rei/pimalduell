@@ -151,12 +151,12 @@ function directDesk(s, before) {
       else { st.actAll('facepalm'); st.mood('laugh', 2.8); audio.play('laugh', { gain: .7 }); if (chance(.5)) heckle('disaster', { patience: 2500 }); }
     }
   } else if (d.kind === 'bid') {
-    if (!b) { audio.say([...pressure(s), { key: 'q-' + d.voice, text: d.prompt }, host('bid-open')], { cut: true }); st.focus(d.turn); st.actAll('think'); return; }
+    if (!b) { audio.say([...pressure(s), { key: 'q-' + d.voice, text: d.spokenPrompt || d.prompt }, host('bid-open')], { cut: true }); st.focus(d.turn); st.actAll('think'); return; }
     if (d.bids.length > b.bids.length) { const l = d.bids.at(-1); audio.play('lock', { gain: .8, rate: 1 + Math.min(.5, d.high * .02) }); st.press(l.by); st.flash(l.by, 1); st.act(l.by, 'point'); st.wall({ mode: 'title', top: d.title, title: String(d.high), color: l.by, titleColor: '#ffffff', size: 420 }); st.focus(1 - l.by); if (d.bids.length > 2) audio.music('tense'); if (d.stage === 'bid' && d.bids.length % 2 === 0) audio.say(host('bid-more'), { cut: true }); }
     if (d.stage === 'proof' && b.stage !== 'proof') { st.focus(d.holder); st.cut('p' + d.holder, .7); st.mood('tense', 9); audio.music('tense'); audio.play('gavel', { gain: .7 }); if (d.called !== null) st.act(d.called, 'point'); audio.say(host(d.called === null ? 'bid-time' : 'bid-call-' + d.called), { cut: true }); }
     if (d.said.length > b.said.length) { audio.play('right', { gain: .4, rate: .9 + d.said.length / d.high * .4 }); st.act(d.holder, 'point'); st.wall({ mode: 'title', top: d.title, title: d.said.length + ' von ' + d.high, titleColor: '#ffffff', size: 330 }); if (d.high - d.said.length === 1) audio.say(host('bid-last'), { cut: true }); }
     else if (d.reject && d.step !== b.step && !before.veto) { audio.play('wrong', { gain: .5 }); st.hostAct('shrug', 1.4); audio.say(host('reject-' + d.reject.why), { cut: true }); }
-  } else if (d.kind === 'name') { if (!b) { audio.say([...pressure(s), { key: 'q-' + d.voice, text: d.prompt }], { cut: true }); st.focus(d.turn); } }
+  } else if (d.kind === 'name') { if (!b) { audio.say([...pressure(s), { key: 'q-' + d.voice, text: d.spokenPrompt || d.prompt }], { cut: true }); st.focus(d.turn); } }
 }
 /* Kleine Ereignisse innerhalb einer Runde: Einloggen, abgelehnte Antwort, neuer Begriff. */
 function notice(s, before) {

@@ -165,10 +165,11 @@ function play(d,q,who,b,now,fail){
 function view(d,q,me){
   const base={kind:d.kind,step:d.step,stage:d.stage,since:d.since,deadline:d.deadline};
   if(d.kind==='buzzer'){const item=q.items[d.index];return {...base,prompt:item.prompt,voice:item.id,index:d.index,count:MAX,by:d.by,wins:[...d.wins],need:NEED,last:d.stage==='show'?d.last:null};}
-  if(d.kind==='bid'){const l=q.items[0];return {...base,title:l.title,prompt:l.prompt,voice:l.id,turn:d.turn,high:d.high,holder:d.holder,called:d.called??null,bids:d.bids,said:d.said,total:l.entries.length,reject:d.reject};}
+  if(d.kind==='bid'){const l=q.items[0];return {...base,title:l.title,prompt:l.prompt,prompts:l.prompts,spokenPrompt:l.spokenPrompt,voice:l.voice||l.id,turn:d.turn,high:d.high,holder:d.holder,called:d.called??null,bids:d.bids,said:d.said,total:l.entries.length,reject:d.reject};}
   if(d.kind==='liar'){const c=q.cards[d.index],on=d.stage!=='claim';return {...base,hits:[...d.hits],claim:q.topic.claim,voice:q.topic.id,number:d.index+1,count:q.cards.length,name:on?c.name:null,nameVoice:on?c.voice:null,answered:d.picks.map(p=>p!==null),pick:d.picks[me]??null,trail:d.trail};}
   if(d.kind==='picture'){const p=q.items[d.index],nth=d.stage==='show'?d.round-1:Math.min(d.round,MAX+EXTRA-1);return {...base,photoId:p.id,hint:p.hint,topic:p.kind,effect:q.effects[nth%q.effects.length],seed:parseInt(crypto.createHash('sha256').update(p.id+nth).digest('hex').slice(0,7),16),number:nth+1,count:MAX,shown:d.shown,reveal:T.reveal,by:d.by,out:[...d.out],wins:[...d.wins],need:NEED,wrong:d.wrong,last:d.stage==='show'?d.last:null};}
-  return {...base,title:q.items[0].title,prompt:q.items[0].prompt,voice:q.items[0].id,turn:d.turn,said:d.said,total:q.items[0].entries.length,reject:d.reject};
+  const l=q.items[0];
+  return {...base,title:l.title,prompt:l.prompt,prompts:l.prompts,spokenPrompt:l.spokenPrompt,voice:l.voice||l.id,turn:d.turn,said:d.said,total:l.entries.length,reject:d.reject};
 }
 function result(d,q){
   const {winner,reason}=d.done;

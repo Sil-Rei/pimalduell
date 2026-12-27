@@ -31,6 +31,29 @@ run('Pult-Spiele',async()=>{
     s=await toGuess(m);assert.equal(s.desk.turn,1);await raise(m.b,5);forward(T.bid+10);s=await state(m.a);assert.equal(s.desk.stage,'proof');assert.equal(s.desk.called,null);forward(T.proof(5)+10);s=await state(m.a);assert.equal(s.result.winner,0);assert.equal(s.result.reason,'bluff');
     // Niemand traut sich: unentschieden
     await toGuess(m);forward(T.open+10);await state(m.a);forward(T.open+10);s=await state(m.a);assert.equal(s.result.reason,'silent');assert.ok(s.result.entries.every(e=>!e.won));void r;}
+  // Ein kombinierter Prompt akzeptiert Begriffe aus beiden Listen und zählt Varianten nur einmal.
+  const paired=names.find(n=>n.title==='Internationales Buchstabieralphabet oder Griechisches Alphabet');
+  assert.ok(paired);
+  assert.equal(findEntry(paired,'Alfa'),findEntry(paired,'Alpha'));
+  for(const mode of ['name','bid']){
+    const combined=await match({games:[mode]});
+    const wrap=mode==='name'?deskGames.nameRound:deskGames.bidRound;
+    dealt(combined)[0]=wrap(paired);
+    const opened=await toGuess(combined);
+    assert.deepEqual(opened.desk.prompts,paired.prompts);
+    assert.equal(opened.desk.voice,'name-duo');
+    assert.ok(!('entries' in opened.desk));
+    if(mode==='name'){
+      await play(combined.a,1,{move:'say',text:'Alfa'});
+      const duplicate=(await play(combined.b,1,{move:'say',text:'Alpha'}))[1];
+      assert.equal(duplicate.desk.reject.why,'taken');
+      const accepted=(await play(combined.b,1,{move:'say',text:'Omega'}))[1];
+      assert.equal(accepted.desk.said.length,2);
+    }
+  }
+  const reusable=liars.topics.find(topic=>topic.claim==='Ich bin ein Pokémon der zweiten Generation.');
+  assert.ok(reusable.entries.some(e=>e.name==='Endivie'&&e.truth));
+  assert.ok(reusable.entries.some(e=>e.name==='Bisasam'&&!e.truth));
   // Aufzählen: abwechselnd, keine Wiederholung, Zeitablauf verliert
   m=await match({games:['name']});s=await toGuess(m);const list=dealt(m)[0].items[0],who=[m.a,m.b],[x,y]=[list.entries[0].label,list.entries[1].label];assert.equal(s.desk.turn,0);assert.equal((await play(m.b,1,{move:'say',text:x}))[0],409);
   s=(await play(m.a,1,{move:'say',text:'Xyzzyqwert'}))[1];assert.equal(s.desk.reject.why,'unknown');assert.equal(s.desk.turn,0);s=(await play(m.a,1,{move:'say',text:x}))[1];assert.equal(s.desk.turn,1);s=(await play(m.b,1,{move:'say',text:x}))[1];assert.equal(s.desk.reject.why,'taken');s=(await play(m.b,1,{move:'say',text:y}))[1];assert.deepEqual(s.desk.said.map(e=>e.by),[0,1]);

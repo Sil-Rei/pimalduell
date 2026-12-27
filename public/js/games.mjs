@@ -14,6 +14,9 @@ let live = null, timers = [], puzzle = null, puzzleLoop = 0;
 const later = (fn, ms) => timers.push(setTimeout(fn, ms));
 export function clear() { cancelAnimationFrame(puzzleLoop); live?.destroy?.(); live = null; timers.forEach(clearTimeout); timers = []; }
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const listHeading = d => d.prompts
+  ? '<h1>Zwei Themen stehen zur Auswahl</h1><ol class="name-topics">' + d.prompts.map(prompt => '<li>' + esc(prompt) + '</li>').join('') + '</ol>'
+  : '<h1>' + esc(d.prompt) + '</h1>';
 const card = (type, body, extra = '') => `<section class="card game-${type} ${extra}">${tape()}${body}</section>`;
 const waiting = s => `<p class="waiting">Eingeloggt. ${esc(s.players[1 - s.me]?.name)} ist noch dran.</p>`;
 const mineColor = s => COLORS[s.me];
@@ -218,7 +221,7 @@ function nameView(s, act, fresh) {
   const d = s.desk, mine = d.turn === s.me;
   if (fresh) {
     if (notes.round !== s.round) notes = { round: s.round, list: [] };
-    $('app').innerHTML = card('name', `<div class="name-head"><h1>${esc(d.prompt)}</h1><p id="turn" class="turn"></p></div><div class="name-grid"><div><ul class="said" id="said"></ul><form id="reply" autocomplete="off" class="reply side${s.me}"><input id="field" maxlength="60" placeholder="Nenn etwas" aria-label="Deine Antwort"><button class="go" id="send">Sagen</button></form><p id="read" class="readback" aria-live="polite"></p></div>
+    $('app').innerHTML = card('name', `<div class="name-head">${listHeading(d)}<p id="turn" class="turn"></p></div><div class="name-grid"><div><ul class="said" id="said"></ul><form id="reply" autocomplete="off" class="reply side${s.me}"><input id="field" maxlength="60" placeholder="Nenn etwas" aria-label="Deine Antwort"><button class="go" id="send">Sagen</button></form><p id="read" class="readback" aria-live="polite"></p></div>
       <aside class="slip" aria-label="Dein Notizzettel"><form id="noteForm" autocomplete="off"><input id="note" maxlength="60" placeholder="Für später notieren" aria-label="Notiz hinzufügen"></form><ul id="notes"></ul><p id="noteHint"></p></aside></div>`);
     $('reply').onsubmit = e => { e.preventDefault(); const f = $('field'); if (!f.value.trim()) return; sayIt(games.state, act, f.value); f.select(); };
     $('noteForm').onsubmit = e => { e.preventDefault(); const f = $('note'); for (const text of f.value.split(/[,;]/).map(x => x.trim()).filter(Boolean)) if (notes.list.length < 30 && !notes.list.some(n => plainText(n.text) === plainText(text))) notes.list.unshift({ text }); f.value = ''; audio.play('tock', { gain: .3, rate: 1.3 }); drawNotes(games.state, act); };
@@ -246,7 +249,7 @@ function bidView(s, act) {
     const top = d.holder === null ? '<p class="bid-none">Noch kein Gebot</p>' : `<p class="bid-high side${d.holder}"><span>${esc(s.players[d.holder].name)} schafft</span><b>${d.high}</b></p>`;
     low = `${top}${mine ? `<div class="bid-buttons">${step.map(n => d.high + n <= d.total ? `<button type="button" class="go plain" data-bid="${d.high + n}">${d.high + n}</button>` : '').join('')}<form id="bidForm" autocomplete="off"><input id="field" inputmode="numeric" maxlength="3" placeholder="mehr" aria-label="Eigenes Gebot"><button class="go">Bieten</button></form></div>${d.holder === null ? '<p class="waiting">Wie viele schaffst du? Du eröffnest.</p>' : `<button type="button" class="call-bluff" id="callBluff">Zeig’s mir!</button>`}` : `<p class="other-turn side${1 - s.me}">${esc(other)} ${d.holder === null ? 'eröffnet das Bieten.' : 'überlegt: überbieten oder „Zeig’s mir!“?'}</p>`}`;
   }
-  $('app').innerHTML = card('bid', `<div class="name-head" id="bidLive"><h1>${esc(d.prompt)}</h1><p class="turn side${d.turn}">${mine ? 'Du bist dran' : esc(other) + ' ist dran'}</p></div>${d.bids.length ? `<ol class="bids">${d.bids.map(b => `<li class="side${b.by}">${b.number}</li>`).join('')}</ol>` : ''}${low}`);
+  $('app').innerHTML = card('bid', `<div class="name-head" id="bidLive">${listHeading(d)}<p class="turn side${d.turn}">${mine ? 'Du bist dran' : esc(other) + ' ist dran'}</p></div>${d.bids.length ? `<ol class="bids">${d.bids.map(b => `<li class="side${b.by}">${b.number}</li>`).join('')}</ol>` : ''}${low}`);
   const bid = n => act('play', { move: 'raise', number: n, round: s.round }); $('app').querySelectorAll('[data-bid]').forEach(b => b.onclick = () => bid(Number(b.dataset.bid)));
   if ($('bidForm')) $('bidForm').onsubmit = e => { e.preventDefault(); const n = Number($('field').value.replace(/\D/g, '')); if (n) bid(n); };
   if ($('callBluff')) $('callBluff').onclick = () => act('play', { move: 'call', round: s.round });
