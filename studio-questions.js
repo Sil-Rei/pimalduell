@@ -38,13 +38,43 @@ const dictation=[...standard,...require('./dictation-hard-questions')].map(({ans
 }));
 const arcade=Array.from({length:64},(_,i)=>({type:'arcade',id:'lauf-'+i,seed:i+1,themes,answer:1200,prompt:'Wollflucht · Strecke '+(i+1),category:'Gametime'}));
 const clean=s=>s.normalize('NFC').trim().replace(/\s+/gu,' ');
-function distance(a,b){
- let row=Array.from({length:b.length+1},(_,i)=>i);
- for(const c of a){
-  const next=[row[0]+1];
-  for(let i=0;i<b.length;i++)next.push(Math.min(next[i]+1,row[i+1]+1,row[i]+Number(c!==b[i])));
-  row=next;
+function compareDictation(guess, answer) {
+ const typed=[...guess], expected=[...answer];
+ const grid=Array.from({length:typed.length+1},(_,i)=>[i]);
+ grid[0]=Array.from({length:expected.length+1},(_,i)=>i);
+ for(let i=1;i<=typed.length;i++){
+  for(let j=1;j<=expected.length;j++){
+   grid[i][j]=Math.min(grid[i-1][j]+1,grid[i][j-1]+1,
+    grid[i-1][j-1]+Number(typed[i-1]!==expected[j-1]));
+  }
  }
- return row[b.length];
+
+ // Follow the same minimum-cost path used for scoring so the highlights and
+ // the awarded error count always agree.
+ const steps=[];
+ let i=typed.length,j=expected.length;
+ while(i||j){
+  const symbol=typed[i-1], target=expected[j-1];
+  if(i&&j&&grid[i][j]===grid[i-1][j-1]+Number(symbol!==target)){
+   steps.push({kind:symbol===target?'correct':'wrong',typed:symbol,expected:target});
+   i--;
+   j--;
+  }else if(j&&grid[i][j]===grid[i][j-1]+1){
+   steps.push({kind:'missing',typed:'',expected:target});
+   j--;
+  }else{
+   steps.push({kind:'extra',typed:symbol,expected:''});
+   i--;
+  }
+ }
+ const edits=[];
+ for(const step of steps.reverse()){
+  const last=edits.at(-1);
+  if(last?.kind===step.kind){
+   last.typed+=step.typed;
+   last.expected+=step.expected;
+  }else edits.push(step);
+ }
+ return {error:grid[typed.length][expected.length],edits};
 }
-module.exports={dictation,arcade,clean,distance};
+module.exports={dictation,arcade,clean,compareDictation};

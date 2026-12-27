@@ -1,14 +1,23 @@
 const assert=require('node:assert/strict');
 const {match,current,toGuess,post,run,forward,get,dealt}=require('./test-helpers');
 const {replay,course}=require('./public/js/run.mjs');
-const {distance,clean,dictation}=require('./studio-questions');
+const {compareDictation,clean,dictation}=require('./studio-questions');
 run('Diktat und Gametime',async()=>{
  for(const q of dictation){
   const res=await get('/dictation/'+q.id+'.wav');
   assert.equal(res.status,200);assert.ok((await res.arrayBuffer()).byteLength>16000);
  }
- assert.equal(distance(clean('  Eins  zwei. '),'Eins zwei.'),0);
- assert.equal(distance('hoeren','Hören.'),4);
+ assert.equal(compareDictation(clean('  Eins  zwei. '),'Eins zwei.').error,0);
+ assert.equal(compareDictation('hoeren','Hören.').error,4);
+ const typo=compareDictation('die Tür war verschlossen doch das Fenster stand offen.!','Die Tür war verschlossen, doch das Fenster stand offen.');
+ assert.equal(typo.error,3);
+ assert.deepEqual(typo.edits.filter(edit=>edit.kind!=='correct'),[
+  {kind:'wrong',typed:'d',expected:'D'},
+  {kind:'missing',typed:'',expected:','},
+  {kind:'extra',typed:'!',expected:''}
+ ]);
+ assert.equal(typo.edits.map(edit=>edit.typed).join(''),'die Tür war verschlossen doch das Fenster stand offen.!');
+ assert.equal(typo.edits.map(edit=>edit.expected).join(''),'Die Tür war verschlossen, doch das Fenster stand offen.');
  const d=await match({games:['dictation']});
  // Jeder gezogene Satzblock enthält beide erhöhten Schwierigkeitsstufen.
  const batch=dealt(d);
@@ -16,6 +25,7 @@ run('Diktat und Gametime',async()=>{
  assert.deepEqual(new Set(batch.slice(0,3).map(q=>q.difficulty)),new Set(['standard','spelling','advanced']));
  const s=await toGuess(d),answer=current(d).answer;
  assert.ok(!JSON.stringify(s).includes(answer));
+ assert.ok(!('edits' in s.question));
  const send=(player,guess,round=1)=>post('guess',{...player,guess,round});
  assert.equal((await send(d.a,{}))[0],400);
  await send(d.a,answer);forward(500);
@@ -28,6 +38,8 @@ run('Diktat und Gametime',async()=>{
  forward(500);
  const scored=(await send(d.b,text,2))[1];
  assert.equal(scored.result.entries[0].error,1);
+ assert.deepEqual(scored.result.entries[0].edits.at(-1),{kind:'missing',typed:'',expected:text.at(-1)});
+ assert.deepEqual(scored.result.entries[1].edits,[{kind:'correct',typed:text,expected:text}]);
  assert.deepEqual(scored.wins,[0,1]);
  const a=await match({games:['arcade']});
  const q=await toGuess(a),seed=q.question.seed;

@@ -6,7 +6,7 @@ const geo = require('./geo-questions');
 const sorting = require('./sort-questions');
 const timeline = require('./time-questions');
 const desk = require('./desk-games');
-const {distance,clean}=require('./studio-questions');
+const {compareDictation,clean}=require('./studio-questions');
 const {replay}=require('./public/js/run.mjs');
 const colors=require('./color-questions');
 const propGames=require('./prop-questions');
@@ -154,13 +154,18 @@ function reveal(room) {
   const isMap = PINS.has(type), isSort = type==='sort', isTime = type==='time';
   const entries = room.players.map(p => {
     const guess = room.guesses.get(p.id) ?? room.drafts.get(p.id)?.guess ?? null;
+    if(type==='dictation'){
+      if(guess===null)return {name:p.name,guess,error:null,won:false,accuracy:0};
+      const {error,edits}=compareDictation(guess,q.answer);
+      return {name:p.name,guess,error,edits,won:false,accuracy:Math.max(0,100*(1-error/[...q.answer].length))};
+    }
     if(type==='checkout'||type==='props'){
       const score=type==='checkout'?propGames.checkoutScore:propGames.propScore;
       return {name:p.name,guess,won:false,...score(guess,q)};
     }
     const hit=isMap&&guess?geo.measure(guess,q):null;
-    const error=guess===null?null:type==='color'?colors.difference(guess,q.answer):type==='dictation'?distance(guess,q.answer):isMap?hit.km:isSort?sorting.inversions(guess,q.answer):Math.abs(guess-q.answer);
-    const full = type==='color'?100:type==='dictation'?q.answer.length:isMap?geo.scale[q.region]:isSort?sorting.PAIRS:isTime?60:type==='eye'?q.span:q.answer;
+    const error=guess===null?null:type==='color'?colors.difference(guess,q.answer):isMap?hit.km:isSort?sorting.inversions(guess,q.answer):Math.abs(guess-q.answer);
+    const full = type==='color'?100:isMap?geo.scale[q.region]:isSort?sorting.PAIRS:isTime?60:type==='eye'?q.span:q.answer;
     return { name:p.name, guess, error, at:hit?.at, won:false, accuracy:error===null?0:Math.max(0,100*(1-error/full)) };
   });
   if(entries.some(entry=>entry.guess!==null))room.active=true;
