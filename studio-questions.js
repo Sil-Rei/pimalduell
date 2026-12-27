@@ -33,7 +33,7 @@ const standard=[
 'Wer zuletzt lacht, hat den Witz zu spät verstanden.',
 'Der Papierflieger landete mitten im Kartoffelsalat.'
 ].concat(require('./dictation-extra-questions')).map(answer => ({answer, difficulty:'standard'}));
-const dictation=[...standard,...require('./dictation-hard-questions')].map(({answer,difficulty},i)=>({
+const dictation=[...standard,...require('./dictation-hard-questions'),...require('./dictation-duell-questions')].map(({answer,difficulty},i)=>({
  type:'dictation',id:'satz-'+i,answer,difficulty,themes,prompt:'Schreibe den gehörten Satz auf.',category:'Diktat'
 }));
 const arcade=Array.from({length:64},(_,i)=>({type:'arcade',id:'lauf-'+i,seed:i+1,themes,answer:1200,prompt:'Wollflucht · Strecke '+(i+1),category:'Gametime'}));

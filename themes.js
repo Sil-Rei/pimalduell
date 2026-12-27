@@ -5,8 +5,8 @@ const ids=(theme,list)=>list.map(id=>[id,theme]);
 /* Ältere Fragen haben keine Kategorie dabei und werden hier einsortiert. Alles Übrige ist Allgemeinwissen. */
 const ESTIMATE=new Map([...ids('filme',[139,140,145,146,157,425,426]),...ids('serien',[141,142,143,144]),...ids('gaming',[84,87,95,120,121,122,124,136,147,148,149,150,151,152,153,155,156,207,316,317,318]),...ids('pop',[137,138,154,159,160,353,364,418,419,420,421,422,423,424,427]),...ids('sport',[354]),...ids('de',[21,22,23,24,25,40,199,200,201,270,271,272,273,275,276,287,291,292])]);
 const forEstimate=q=>[ESTIMATE.get(q.id)||(q.category==='Sport & Spiele'?'sport':'wissen')];
-const PRICE=new Map([...ids('gaming',[4,8,9,10,11,12,13,14,15,16,17,18,21,60]),...ids('de',[30,48,49,50,59]),...ids('sport',[40,54,55]),...ids('pop',[0,1,7,19,23,25,57,58,62,63])]);
-const TIME=new Map([...ids('pop',[18,19,27,39,43,48,49,64]),...ids('de',[25,37,41,57,58,61]),...ids('sport',[30,66])]);TIME.set(40,['de','sport']);TIME.set(67,['de','sport']);
+const PRICE=new Map([...ids('gaming',[4,8,9,10,11,12,13,14,15,16,17,18,21,60,66,67,68,69]),...ids('stream',[64,65]),...ids('de',[30,48,49,50,59]),...ids('sport',[40,54,55]),...ids('pop',[0,1,7,19,23,25,57,58,62,63])]);
+const TIME=new Map([...ids('pop',[18,19,27,39,43,48,49,64]),...ids('de',[25,37,41,57,58,61]),...ids('sport',[30,66])]);TIME.set(40,['de','sport']);TIME.set(67,['de','sport']);TIME.set(80,'stream');TIME.set(81,'sport');
 const byNumber=(map,id)=>[map.get(Number(String(id).split('-').at(-1)))||'wissen'].flat();
 const forPrice=q=>byNumber(PRICE,q.id),forTime=q=>byNumber(TIME,q.id);
 const WORDS=[

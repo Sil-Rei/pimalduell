@@ -44,6 +44,7 @@ const groups=[
 /* Gruppen ohne Foto: Kürzel, Kategorien, Auftrag, Einheit, Anfang, Ende, Mindestabstand, Karten mit Wert */
 const plain=[
   ...require('./sort-studio-questions'),
+  ...require('./sort-finale-questions'),
   ['film-years',['filme'],'Sortiere diese Filme nach ihrem Kinostart.','Jahr','früh','spät',0,'Vom Winde verweht:1939;Psycho:1960;Der Pate:1972;Der weiße Hai:1975;Krieg der Sterne:1977;E.T.:1982;Zurück in die Zukunft:1985;Jurassic Park:1993;Titanic:1997;Matrix:1999;Shrek:2001;Avatar:2009;Die Eiskönigin:2013;Barbie:2023'],
   ['film-length',['filme'],'Sortiere diese Filme nach ihrer Länge.','Minuten','kurz','lang',1.12,'Toy Story:81;Kevin – Allein zu Haus:103;Matrix:136;Pulp Fiction:154;Avengers Endgame:181;Titanic:194;Vom Winde verweht:238'],
   ['series-episodes',['serien'],'Sortiere diese Serien nach der Zahl ihrer Folgen.','Folgen','wenige','viele',1.12,'Chernobyl:5;Dark:26;Stranger Things:42;Stromberg:46;Breaking Bad:62;Game of Thrones:73;Alf:102;The Walking Dead:177;How I Met Your Mother:208;Friends:236;The Big Bang Theory:279;Lindenstraße:1758'],

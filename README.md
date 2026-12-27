@@ -1,6 +1,6 @@
 # Pi mal Duell
 
-Browserbasierte 1v1-Gameshow zum Selfhosting: 18 Spiele mit 8.556 Fragen und Aufgaben. Keine npm-Abhängigkeiten. Die Spielmechanik läuft vollständig lokal.
+Browserbasierte 1v1-Gameshow zum Selfhosting: 18 Spiele mit 10.701 spielbaren Fragen und Aufgaben. Keine npm-Abhängigkeiten. Die Spielmechanik läuft vollständig lokal.
 
 ## Studio ansehen
 
@@ -46,21 +46,21 @@ Lokal läuft der Server auf Port 8080, im Compose-Setup auf 18743. Änderbar üb
 | Kassensturz | 144 Warenkörbe mit je sechs Artikeln und 35 Sekunden Zeit. Wer mehr vom Budget ausgibt, ohne es zu überschreiten, gewinnt. |
 | Requisiten-Memory | 144 Bühnenaufbauten auf acht unterschiedlichen Anordnungen. Fünf Sekunden einprägen, dann 25 Sekunden zum Zurückstellen. Jeder richtige Platz zählt. |
 | Farbgefühl | Acht Märchenfiguren mit 32 Wollfarben. 4,5 Sekunden merken, dann 25 Sekunden nachmischen. Der kleinere Abstand in OKLab gewinnt. |
-| Diktat | 332 deutsche Aufnahmen mit der Windows-Stimme Katja. Standard, anspruchsvolle Rechtschreibung und Fachwörter wechseln sich ab. 45 Sekunden pro Satz. Weniger Zeichenfehler gewinnen. Bei gleich vielen Fehlern endet die Frage unentschieden. Leerzeichen werden vereinheitlicht. |
+| Diktat | 380 deutsche Aufnahmen mit der Windows-Stimme Katja. Standard, anspruchsvolle Rechtschreibung und Fachwörter wechseln sich ab. 45 Sekunden pro Satz. Weniger Zeichenfehler gewinnen. Bei gleich vielen Fehlern endet die Frage unentschieden. Leerzeichen werden vereinheitlicht. |
 | Gametime · Wollflucht | 64 Strecken, zwei gewonnene Läufe entscheiden. Nach drei Sekunden Countdown läuft die Strecke 20 Sekunden. A/D oder Pfeile zum Laufen, S oder ↓ zum Ducken, Leertaste oder ↑ zum Springen. Jedes überstandene Hindernis zählt 75 Punkte, jedes Knäuel 25. Der Server wertet die Tasteneingaben aus. |
-| Pi mal Daumen | 566 Schätzfragen. Die Einheit steht direkt am Eingabefeld, mitgetippte Einheiten werden umgerechnet. |
-| Was kostet der Spaß? | 64 Preise mit Foto und Beschreibung: Startpreise, Auktionen, Bauwerke, Ablösen. |
-| Zeitreise | 75 historische Bilder auf einem Zeitstrahl von 1820 bis heute einordnen. |
-| Wo liegt das denn? | 705 Ziele in Deutschland, Europa und der Welt per Pin finden: Städte, Flüsse, Gebirge, Landschaften, historische Orte und Ereignisse, Drehorte, Stadien. Bei Flüssen und Gebirgen zählt die nächste Stelle. |
+| Pi mal Daumen | 594 Schätzfragen. Die Einheit steht direkt am Eingabefeld, mitgetippte Einheiten werden umgerechnet. |
+| Was kostet der Spaß? | 70 Preise mit Foto und Beschreibung: Startpreise, Auktionen, Bauwerke, Ablösen. |
+| Zeitreise | 82 historische Bilder auf einem Zeitstrahl von 1820 bis heute einordnen. |
+| Wo liegt das denn? | 750 Ziele in Deutschland, Europa und der Welt per Pin finden: Städte, Flüsse, Gebirge, Landschaften, historische Orte und Ereignisse, Drehorte, Stadien. Bei Flüssen und Gebirgen zählt die nächste Stelle. |
 | Falsch geparkt | 262 Kennzeichen zuordnen: deutsche Städte und Kreise, Österreich, Schweiz, 56 Länder, US-Bundesstaaten, Kanada und Australien. |
 | Flagge zeigen | 195 Flaggen dem richtigen Land zuordnen. |
-| Augenmaß | 69 Proben ohne Wissen: Uhr blind stoppen, Maß zapfen, Winkel öffnen, Kreise angleichen, Tomaten zählen. |
-| Ordnung muss sein | 48 Themen in 1.067 Zusammenstellungen, fünf Karten, 35 Sekunden. |
-| Nenn mir was | 2.225 spielbare Themenrunden. Bei zwei Themen wählt der Startspieler eines für beide aus. Wem in 16 Sekunden nichts einfällt, der verliert. |
-| Große Klappe | 1.565 Themenrunden. Bei zwei Themen wählt, wer das Bieten eröffnet. Jedes Thema hat mindestens 14 Einträge. Überbietet euch, wie viele Begriffe ihr schafft, bis einer „Zeig’s mir!“ sagt. Dann muss der andere liefern. |
-| Buzzer-Duell | 550 Fragen. Bei falscher Antwort geht die Frage an das andere Pult. |
-| Was seh ich da? | 154 Bilder, die langsam erkennbar werden: unscharf, verdeckt, verpixelt oder ganz nah dran. Wer falsch buzzert, ist bei diesem Bild raus. |
-| Wer lügt? | 119 Behauptungen mit je bis zu zehn Namen. Beide sagen verdeckt Stimmt oder Lügt. Alle Namen werden durchgespielt, wer öfter recht hat, gewinnt. |
+| Augenmaß | 134 Proben ohne Wissen: Uhr blind stoppen, Maß zapfen, Winkel öffnen, Kreise angleichen, Tomaten zählen. |
+| Ordnung muss sein | 63 Themen in 1.403 Zusammenstellungen, fünf Karten, 35 Sekunden. |
+| Nenn mir was | 204 Einzellisten und 3.058 spielbare Themenrunden. Bei zwei Themen wählt der Startspieler eines für beide aus. Wem in 16 Sekunden nichts einfällt, der verliert. |
+| Große Klappe | 2.200 Themenrunden. Bei zwei Themen wählt, wer das Bieten eröffnet. Jedes Thema hat mindestens 14 Einträge. Überbietet euch, wie viele Begriffe ihr schafft, bis einer „Zeig’s mir!“ sagt. Dann muss der andere liefern. |
+| Buzzer-Duell | 662 Fragen. Bei falscher Antwort geht die Frage an das andere Pult. |
+| Was seh ich da? | 166 Bilder, die langsam erkennbar werden: unscharf, verdeckt, verpixelt oder ganz nah dran. Wer falsch buzzert, ist bei diesem Bild raus. |
+| Wer lügt? | 137 Behauptungen mit je bis zu zehn Namen. Beide sagen verdeckt Stimmt oder Lügt. Alle Namen werden durchgespielt, wer öfter recht hat, gewinnt. |
 
 **Best of 5:** Jedes Spiel läuft, bis jemand drei Fragen gewonnen hat oder nicht mehr einzuholen ist. Dafür gibt es den Punkt. Ein Gleichstand zählt für niemanden. Steht es nach fünf Fragen gleich, folgt ein Stechen mit bis zu zwei Fragen, danach gibt es keinen Punkt. „Nenn mir was“, „Große Klappe“ und „Wer lügt?“ gehen über höchstens drei Runden, zwei gewinnen. Bei „Nenn mir was“ hat jeder einen Notizzettel, der nach jeder Runde leer ist.
 
@@ -105,7 +105,15 @@ Weitere Referenzen für Buzzer, Schätzfragen, Sortieren und Aufzählspiele:
 - [FIFA zu Deutschlands WM-Titeln](https://www.fifa.com/de/tournaments/mens/worldcup/articles/wm-titel-deutschland-ueberblick-ergebnisse-torschuetzen-kader), [UEFA-Siegerliste](https://www.uefa.com/uefachampionsleague/news/0275-1541637ad1db-88aeeefefefd-1000--all-time-honours-board-which-teams-have-won-the-european/), [IOC zu den Winterspielen](https://stillmed.olympics.com/media/Documents/Olympic-Games/Factsheets/The-Olympic-Winter-Games.pdf) und [World Curling](https://worldcurling.org/about/curling/) für Sport
 
 
-- Stimmen: [Thorsten-Voice](https://github.com/thorstenMueller/Thorsten-Voice) und [Kerstin](https://github.com/rhasspy/dataset-voice-kerstin), beide CC0, gerendert mit Piper-Modellen über [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx)
+Die neuen Welterbe-Pins nutzen gerundete Koordinaten und, wo vorhanden, die Koordinaten einzelner Bauwerke. Die EM-Pins markieren das jeweilige Stadion. [UNESCO World Heritage List](https://data.unesco.org/explore/dataset/whc001/), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), [UEFA-Spielortführer](https://www.uefa.com/news/0273-14ac084902cc-9ef59ec61319-1000--euro-2024-host-cities/).
+
+- Periodensystem, SI-Vorsätze, Sternbilder und Amtssprachen. [IUPAC](https://iupac.org/what-we-do/periodic-table-of-elements/), [BIPM](https://www.bipm.org/en/measurement-units/si-prefixes/), [IAU](https://www.iau.org/IAU/IAU/Astronomy-FAQs/Constellations.aspx) und [Europäische Union](https://european-union.europa.eu/principles-countries-history/languages_de).
+- Berliner U-Bahn und kreisfreie Städte. [BVG U7](https://www.bvg.de/de/verbindungen/linienuebersicht/u7), [BVG U8](https://www.bvg.de/de/verbindungen/linienuebersicht/u8) und [Statistisches Gemeindeverzeichnis](https://www.statistikportal.de/de/gemeindeverzeichnis).
+- Brettspiel-Auszeichnungen, Dateiformate und Stream-Meilensteine. [Spiel des Jahres](https://www.spiel-des-jahres.de/preistraeger/), [IANA Media Types](https://www.iana.org/assignments/media-types) und [YouTube Creator Awards](https://support.google.com/youtube/answer/7682560).
+- Stanley Cup, Pokal- und Konstrukteurstitel. [NHL](https://records.nhl.com/awards/stanley-cup/winners), [DFB](https://www.dfb.de/maenner/wettbewerbe/dfb-pokal/statistik/bisherige-sieger) und [Formel 1](https://www.formula1.com/en/latest/article/the-beginners-guide-to-the-f1-constructors-championship.66nTfWSqrUYv3bnbosPkHV).
+- Weitere US-Startpreise. [MacBook Air](https://www.apple.com/newsroom/2008/01/15Apple-Introduces-MacBook-Air-The-Worlds-Thinnest-Notebook/), [Xbox 360](https://news.microsoft.com/source/2005/08/17/microsoft-announces-xbox-360-price-for-europe-and-north-america-starts-at-299-99-u-s-e299-99209-99/), [PlayStation VR2](https://blog.playstation.com/2022/11/02/playstation-vr2-launches-in-february-at-549-99/) und [Nintendo Switch 2](https://www.nintendo.com/us/whatsnew/nintendo-switch-2-launches-june-5-bringing-new-forms-of-game-communication-to-life/).
+
+- Thorsten und Kerstin (CC0) wurden mit Piper-Modellen über sherpa-onnx aufgenommen. Weitere Fragen und Diktate nutzen die deutsche Windows-Stimme Katja. [Thorsten-Voice](https://github.com/thorstenMueller/Thorsten-Voice), [Kerstin](https://github.com/rhasspy/dataset-voice-kerstin), [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx).
 - 3D: [three.js](https://threejs.org), MIT. Schriften: Anybody und Schibsted Grotesk, SIL OFL 1.1. Lizenztexte liegen neben den Dateien.
 - Landkarte, Flüsse und Gebirge: [Natural Earth](https://www.naturalearthdata.com), gemeinfrei. Aufbereitet mit `tools/build-shapes.py`.
 - Flaggen: [flag-icons](https://github.com/lipis/flag-icons), MIT. Schrift auf den Kennzeichen: Barlow Condensed und Noto Sans, SIL OFL 1.1. Die Kennzeichen sind Nachzeichnungen mit ausgedachten Nummern, aufbereitet mit `tools/build-signs.py`.

@@ -64,7 +64,13 @@ Deutschlandticket|Monatspreis beim Start im Mai 2023.|49|Euro|Die Idee kam vom 9
 Magnavox Odyssey|Die erste Spielkonsole überhaupt. Sie hatte keinen Ton, Punkte zählte man auf Papier. US-Preis 1972.|99.95|US-Dollar|Mitgeliefert wurden Folien, die man auf den Fernseher klebte.|Magnavox Odyssey
 Kopi Luwak|Kaffee aus Bohnen, die eine Schleichkatze gegessen und wieder ausgeschieden hat. Üblicher Ladenpreis pro Kilo, grobe Hausnummer.|220|Euro|Je nach Quelle rund 200 bis 250 Euro. Tierschützer raten vom Kauf ab.|Kopi luwak
 Polaroid SX-70|Klappbare Sofortbildkamera in Leder und Chrom. US-Startpreis 1972.|180|US-Dollar|Andy Warhol hatte seine praktisch immer dabei.|Polaroid SX-70
-Walkman TPS-L2|Der erste Walkman von Sony, mit zwei Kopfhörerbuchsen. Startpreis in Japan 1979.|33000|Yen|Umgerechnet damals rund 150 Dollar. Sony rechnete mit 5.000 Stück im Monat und verkaufte 30.000.|File:Original Sony Walkman TPS-L2.JPG`;
+Walkman TPS-L2|Der erste Walkman von Sony, mit zwei Kopfhörerbuchsen. Startpreis in Japan 1979.|33000|Yen|Umgerechnet damals rund 150 Dollar. Sony rechnete mit 5.000 Stück im Monat und verkaufte 30.000.|File:Original Sony Walkman TPS-L2.JPG
+MacBook Air, erste Generation|Apple stellte das ultradünne Notebook 2008 vor. Gesucht ist der damalige US-Startpreis des Basismodells.|1799|US-Dollar|Das Basismodell kam mit einer 80-GB-Festplatte. Die Variante mit SSD war teurer.|File:MacBook Air 1b.jpg
+iPad, erste Generation|Apple brachte das erste iPad 2010 in den USA auf den Markt. Was kostete das Wi-Fi-Modell mit 16 GB zum Start?|499|US-Dollar|Die Modelle mit Mobilfunk waren teurer und folgten später im selben Monat.|File:IPad First Gen.jpg
+Xbox 360, Komplettpaket von 2005|Gesucht ist der US-Startpreis des weißen Modells mit 20-GB-Festplatte und kabellosem Controller.|399.99|US-Dollar|Das günstigere Core System ohne Festplatte kostete 299,99 Dollar.|File:Xbox-360-Pro-wController.jpg
+PlayStation 5 mit Laufwerk|Die erste PlayStation 5 erschien 2020 in den USA. Gesucht ist der Startpreis der Variante mit Ultra-HD-Blu-ray-Laufwerk.|499.99|US-Dollar|Die Digital Edition ohne Laufwerk startete bei 399,99 Dollar.|File:PlayStation 5 and DualSense.jpg
+PlayStation VR2|Die VR-Brille für die PlayStation 5 erschien im Februar 2023. Was war der US-Startpreis ohne Spielbundle?|549.99|US-Dollar|Zum Standardpaket gehörten die beiden Sense-Controller und Stereokopfhörer.|File:PlayStation VR2.jpg
+Nintendo Switch 2|Was kostete die Konsole beim US-Start im Juni 2025 ohne Mario-Kart-Bundle?|449.99|US-Dollar|Das Paket mit Mario Kart World war 50 Dollar teurer.|File:Nintendo Switch 2-Konsole VR 20250606.png`;
 const questions = raw.split('\n').map((line,i)=>{
   const [name,desc,price,unit,note,image]=line.split('|');const answer=Number(price);
   if(!name||!desc||!unit||!note||!image||!(answer>0))throw Error('Ungültige Preisfrage: '+line);

@@ -159,7 +159,19 @@ ort|Blitz|gewitter;blitze|Lightning|Port and lighthouse overnight storm with lig
 ort|Regenbogen||Rainbow|Double-alaskan-rainbow.jpg
 ort|Tornado|wirbelsturm;windhose|Tornado|F5 tornado Elie Manitoba 2007.jpg
 ort|Jupiter||Jupiter|Jupiter OPAL 2024.png
-ort|Mars||Mars|Mars - August 30 2021 - Flickr - Kevin M. Gill.png`;
+ort|Mars||Mars|Mars - August 30 2021 - Flickr - Kevin M. Gill.png
+tier|Ameisenbär|Großer Ameisenbär;Myrmecophaga tridactyla|Giant anteater|Giant anteater (32016071232).jpg
+tier|Schuhschnabel|Shoebill;Balaeniceps rex|Shoebill|Balaeniceps rex (Schuhschnabel - Shoebill) - Weltvogelpark Walsrode 2011.jpg
+tier|Quokka|Kurzschwanzkänguru;Setonix brachyurus|Quokka|Quokka at rottnest.jpg
+tier|Okapi|Waldgiraffe;Okapia johnstoni|Okapi|Okapi2.jpg
+tier|Wasserschwein|Capybara;Kapibara;Hydrochoerus hydrochaeris|Capybara|Capybara. Hydrochoerus hydrochaeris.jpg
+tier|Nautilus|Perlboot;Schiffsboot;Nautilus pompilius|Nautilus|Nautilus pompilius.jpg
+bauwerk|Kloster Maulbronn|Maulbronn;Klosteranlage Maulbronn|Maulbronn Monastery|Maulbronn Kloster 01.jpg
+bauwerk|Naumburger Dom|Dom zu Naumburg;Dom St. Peter und Paul;Naumburg|Naumburg Cathedral|Naumburger Dom, Westansicht.jpg
+bauwerk|Völklinger Hütte|Völklingen;Weltkulturerbe Völklinger Hütte|Völklingen Ironworks|Förderanlage Völklinger Hütte.jpg
+bauwerk|Alte Synagoge Erfurt|Alte Synagoge;Synagoge Erfurt;Erfurter Synagoge|Old Synagogue (Erfurt)|Alte Synagoge. Erfurt.jpg
+essen|Falafel|Falafeln;Kichererbsenbällchen;Falafel mit Hummus|Falafel|Bowl of falafel.jpg
+ding|Abakus|Soroban;Rechenbrett;Rechenrahmen;Abacus|Abacus|Vintage Tomoe Soroban (Abacus) Japanese Calculator, Made In Japan (15262059515).jpg`;
 const accepts=(answer,more)=>[answer,...more].map(norm).filter(Boolean);
 const questions=raw.split('\n').map((line,i)=>{
   const [kind,answer,more,title,file]=line.split('|');
