@@ -1,6 +1,6 @@
 /* Regie der 3D-Bühne: Kamera, Licht, Figuren und Publikum. main.mjs spricht sie über globalThis.director an. */
-import { T, wool, light, makeWool, rig, caster, clamp, mix, smooth, sin, cos, abs, max, min, PI } from './wool.mjs';
-import { Actor, buildPerson, buildCat, lookFor, JOACHIM, CAT_JOINTS } from './figures.mjs';
+import { T, Kit, wool, light, makeWool, rig, caster, clamp, mix, smooth, sin, cos, abs, max, min, PI } from './wool.mjs';
+import { Actor, buildPerson, buildCat, lookFor, wear, JOACHIM, CAT_JOINTS } from './figures.mjs';
 import { createCrowd } from './crowd.mjs';
 import { createAir, createWall, createDesks, createDressing, bulbs, SET_OF, WALL, DESK_X, DESK_Z } from './set.mjs';
 import { createConfetti, createBeams, createTomatoes, createTrophy, createPlane, createHalos, createRescue, LAND } from './fx.mjs';
@@ -99,10 +99,12 @@ function build() {
   let held = null, lastWall = null;
   const cues = {
     raise(o) { if (!o || typeof o !== 'object') return; const c = o.card, old = view.card; if (!c || !old || abs(c.top - old.top) + abs(c.left - old.left) + abs(c.bottom - old.bottom) + abs(c.right - old.right) > 1) view.at = performance.now(); view = { ...o, at: view.at }; },
-    setPlayers(list) { roster = list; [0, 1].forEach(i => { const p = list[i]; cast(i, p?.name ?? null); if (p && desks.cards[i].score !== undefined && desks.cards[i].score !== p.score) desks.pop(i, t); desks.cards[i].score = p?.score; desks.cards[i].draw(p); }); },
+    setPlayers(list) { roster = list; [0, 1].forEach(i => { const p = list[i]; cast(i, p?.name ?? null, p?.look); if (p && desks.cards[i].score !== undefined && desks.cards[i].score !== p.score) desks.pop(i, t); desks.cards[i].score = p?.score; desks.cards[i].draw(p); }); },
     mouths(list) { jokers.mouths(list, t); }, wrap(i, on) { jokers.wrap(i, on, t); }, jokersOff() { jokers.clear(t); },
     /* Eine Figur legt los, das Publikum macht mit. film und unfilm hängen eine Leinwand an die kleine Extrabühne. */
     emote(i, id) { if (!EMOTES[id] || intro) return; emotes.play(i, id, t); crowd.join(id, i, t + .35, EMOTES[id].len + .6); gags.join(id, t + .5); }, film(canvas, o) { emotes.open(canvas, o, t); }, unfilm(canvas) { emotes.close(canvas); },
+    /* Garderobe: was die Figur gerade trägt, und Bildchen einzelner Teile. Die entstehen nacheinander, eins pro Bild. */
+    look(i) { return { ...looks[i].ids }; }, thumb(canvas, ids, i, view) { thumbs.push({ canvas, ids, i, view }); }, thumbsOff() { thumbs.length = 0; },
     /* Das Klorollen-Rad fällt neben Joachim Jürgen auf die Bühne, er dreht. */
     wheel(o) { spinner.start(o); if (!o.calm) host.gesture('spin', o.pull + o.spin - .3, t + .3); }, unwheel() { spinner.stop(); },
     lobby() { endIntro(); won = null; focus = null; tense = false; tours = null; trophy.hide(); confetti.stop(); tomatoes.clear(); rescue.hide(); players.forEach(p => p.play('idle', t)); world('mix', false); go('lobby', 1.6); body.classList.remove('prize'); }, wall(o) { if (held) held.wall = o; else wall.set(lastWall = o, t); },
@@ -116,14 +118,27 @@ function build() {
   };
   // ---------- Gesichter für die Anzeigetafel ----------
   const booth = new T.Scene(), boothCam = new T.PerspectiveCamera(24, 1, .1, 30), shotRT = new T.WebGLRenderTarget(256, 256, { samples: 4 }), queue = []; boothCam.position.set(0, 2.05, 5.1); boothCam.lookAt(0, 1.82, 0); boothCam.updateMatrixWorld();
+  /* Fotografiert eine Figur und gibt das Bild als Leinwand zurück. */
+  function snap(a, yaw, cam) {
+    for (let n = 0; n < 40; n++) a.update(1 + n * .01, .05, false); a.group.rotation.y = yaw; booth.add(a.group); const color = renderer.getClearColor(new T.Color()); renderer.setClearColor(0, 0); renderer.setRenderTarget(shotRT); renderer.clear(); renderer.render(booth, cam); const px = new Uint8Array(256 * 256 * 4); renderer.readRenderTargetPixels(shotRT, 0, 0, 256, 256, px); renderer.setRenderTarget(null); renderer.setClearColor(color, 1); booth.remove(a.group);
+    const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), img = g.createImageData(256, 256); for (let y = 0; y < 256; y++) img.data.set(px.subarray((255 - y) * 1024, (256 - y) * 1024), y * 1024); g.putImageData(img, 0, 0); return c;
+  }
   function portrait(i) {
-    const a = new Actor(players[i].group.geometry, { shadow: false }); for (let n = 0; n < 40; n++) a.update(1 + n * .01, .05, false); a.group.rotation.y = i ? -.22 : .22; booth.add(a.group); const color = renderer.getClearColor(new T.Color()); renderer.setClearColor(0, 0); renderer.setRenderTarget(shotRT); renderer.clear(); renderer.render(booth, boothCam); const px = new Uint8Array(256 * 256 * 4); renderer.readRenderTargetPixels(shotRT, 0, 0, 256, 256, px); renderer.setRenderTarget(null); renderer.setClearColor(color, 1); booth.remove(a.group);
-    const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), img = g.createImageData(256, 256); for (let y = 0; y < 256; y++) img.data.set(px.subarray((255 - y) * 1024, (256 - y) * 1024), y * 1024); g.putImageData(img, 0, 0); c.toBlob(b => { if (!b) return; const old = faces[i]; faces[i] = URL.createObjectURL(b); document.documentElement.style.setProperty('--face' + i, `url(${faces[i]})`); if (old) setTimeout(() => URL.revokeObjectURL(old), 4000); });
+    const tall = looks[i].hat && looks[i].hat !== 'nix'; boothCam.position.z = tall ? 6.4 : 5.1; boothCam.position.y = tall ? 2.32 : 2.05; boothCam.updateMatrixWorld();
+    snap(new Actor(players[i].group.geometry, { shadow: false }), i ? -.22 : .22, boothCam).toBlob(b => { if (!b) return; const old = faces[i]; faces[i] = URL.createObjectURL(b); document.documentElement.style.setProperty('--face' + i, `url(${faces[i]})`); if (old) setTimeout(() => URL.revokeObjectURL(old), 4000); });
   }
   const faces = []; queue.push(0, 1);
+  const thumbs = [], VIEWS = { head: [2.3, 6.9, 2.2], face: [1.86, 4.1, 1.8], body: [1.5, 6.2, 1.22], back: [1.7, 7.4, 1.3] }, thumbCam = new T.PerspectiveCamera(24, 1, .1, 30); let model = null;
+  function thumb({ canvas, ids, i, view }) {
+    if (!canvas.isConnected) return; const [y, z, aim] = VIEWS[view] || VIEWS.head; thumbCam.position.set(0, y, z); thumbCam.lookAt(0, aim, 0); thumbCam.updateMatrixWorld(); Kit.detail = .7; let g; try { g = buildPerson(wear(ids, i)); } finally { Kit.detail = 1; }
+    if (model) model.swap(g); else model = new Actor(g, { shadow: false }); const c = canvas.getContext('2d'); c.imageSmoothingQuality = 'high'; c.clearRect(0, 0, canvas.width, canvas.height); c.drawImage(snap(model, i ? -.3 : .3, thumbCam), 0, 0, canvas.width, canvas.height); canvas.classList.add('ready');
+  }
   /* Beide Pulte sollen auf einen Blick verschieden aussehen, egal wie die Namen fallen. */
   const twins = (a, b) => a.style === b.style || a.skin === b.skin && a.hair === b.hair;
-  function cast(i, name) { if (names[i] === name) return; names[i] = name; let n = 0; do looks[i] = lookFor((name || (i ? 'Blau' : 'Rot')) + '~'.repeat(n), i); while (twins(looks[0], looks[1]) && ++n < 20); players[i].swap(buildPerson(looks[i])); queue.push(i); }
+  function cast(i, name, ids) {
+    const key = JSON.stringify([name, ids || 0]); if (names[i] === key) return; names[i] = key; let n = 0;
+    if (ids) looks[i] = wear(ids, i); else do looks[i] = lookFor((name || (i ? 'Blau' : 'Rot')) + '~'.repeat(n), i); while (twins(looks[0], looks[1]) && ++n < 20); players[i].swap(buildPerson(looks[i])); if (!queue.includes(i)) queue.push(i);
+  }
   // ---------- Bild für Bild ----------
   const look = { ao: true, dof: true, samples: 4, mirror: 1, shadow: 1, fuzz: true, beams: true };
   const quality = { look, dpr: 1, scale: 1, low: .55, level: 0, wait: 0, slow: 0, good: 0, bad: 0 }; let width = 0, height = 0;
@@ -163,7 +178,7 @@ function build() {
     { const v = look.fuzz && !near; for (const a of [...players, host]) a.fluffy(v); gagStar?.fluffy(look.fuzz && shot === 'gag'); }
     // Verdeckte Pixel
     const c = view.card; mask.visible = Boolean(c && !intro && !body.classList.contains('morphing') && now - view.at > 700); if (mask.visible) { const pad = 26, l = c.left + pad, r2 = c.right - pad, tp = c.top + pad, bt = min(innerHeight + 40, c.bottom - pad); maskBox.value.set((l + r2) / innerWidth - 1, 1 - (tp + bt) / innerHeight, 0); maskSize.value.set((r2 - l) / innerWidth, (bt - tp) / innerHeight); if (r2 < l || bt < tp) mask.visible = false; }
-    renderer.info.reset(); if (look.shadow === 1 || ready % look.shadow === 0) { shadows.updateMatrixWorld(); scene.updateMatrixWorld(); renderer.setRenderTarget(target); renderer.render(shadows, sun); } emotes.film(t, width, height); if (look.mirror && ready % look.mirror === 0) drawMirror(); renderer.setRenderTarget(post.main); renderer.render(scene, camera); post.finish(camera, t, look); renderer.setRenderTarget(null); if (queue.length && ready > 2) portrait(queue.shift()); if (++ready === 2) { body.classList.add('stage-ready'); dispatchEvent(new Event('stageready')); }
+    renderer.info.reset(); if (look.shadow === 1 || ready % look.shadow === 0) { shadows.updateMatrixWorld(); scene.updateMatrixWorld(); renderer.setRenderTarget(target); renderer.render(shadows, sun); } emotes.film(t, width, height); if (look.mirror && ready % look.mirror === 0) drawMirror(); renderer.setRenderTarget(post.main); renderer.render(scene, camera); post.finish(camera, t, look); renderer.setRenderTarget(null); if (queue.length && ready > 2) portrait(queue.shift()); else if (thumbs.length && ready > 2) thumb(thumbs.shift()); if (++ready === 2) { body.classList.add('stage-ready'); dispatchEvent(new Event('stageready')); }
   }
   function frameWhenFree(dt) { if (!intro) return frameCamera(dt); if (shake > .01) { shake *= Math.exp(-dt * 5); aim.x += sin(t * 71) * shake * .1; aim.y += cos(t * 83) * shake * .12; } centre = mix(centre, 0, .3); zoom = mix(zoom, 1, .3); }
   const callBox = document.getElementById('call'), strip = document.getElementById('crowdStrip'), crowdTalks = () => callBox && !callBox.hidden || body.classList.contains('demo') && strip && !strip.hidden;

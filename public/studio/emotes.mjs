@@ -81,14 +81,16 @@ export function createEmotes(shadows, players, renderer, light) {
   const own = players.map(p => { const x = new Props(); p.group.add(x.mesh); x.shade = new T.Mesh(propGeometry, caster(x.bones.out)); x.shade.frustumCulled = false; x.shade.matrixAutoUpdate = false; x.shade.matrixWorld = x.mesh.matrixWorld; shadows.add(x.shade); return x; });
   // ---------- Kleine Extrabühne für Blase und Menü ----------
   const booth = new T.Scene(), camera = new T.PerspectiveCamera(21, 1, .1, 30), views = new Map(), back = new T.Color(), old = new T.Color(); let turn = 0; camera.position.set(0, 2.15, 7.3); camera.lookAt(0, 1.92, 0); camera.updateMatrixWorld();
-  function open(canvas, { i, id, loop = false }, t) {
-    const a = new Actor(players[i].group.geometry, { shadow: false }), props = new Props(); a.group.add(props.mesh); a.group.rotation.y = i ? -.14 : .14; a.group.visible = false; booth.add(a.group); start(a, id, t); a.seed = 1; views.set(canvas, { a, props, i, id, loop, seen: t, first: true, g: canvas.getContext('2d'), back: i ? 0xc9e6f2 : 0xffe3b0 });
+  // Für die Garderobe: ganze Figur, dreht sich gemächlich und hüpft bei jedem neuen Teil (data-hop zählt hoch, data-yaw dreht).
+  const mirror = new T.PerspectiveCamera(21, 1, .1, 30); mirror.position.set(0, 2.15, 10.6); mirror.lookAt(0, 1.72, 0); mirror.updateMatrixWorld();
+  function open(canvas, { i, id = null, loop = false }, t) {
+    const a = new Actor(players[i].group.geometry, { shadow: false }), props = new Props(); a.group.add(props.mesh); a.group.rotation.y = i ? -.14 : .14; a.group.visible = false; booth.add(a.group); start(a, id, t); a.seed = 1; views.set(canvas, { a, props, i, id, loop, seen: t, first: true, g: canvas.getContext('2d'), back: id ? i ? 0xc9e6f2 : 0xffe3b0 : i ? 0xa9d3e8 : 0xf6bd8f });
   }
   function close(canvas) { const v = views.get(canvas); if (!v) return; views.delete(canvas); booth.remove(v.a.group); v.a.group.material.dispose(); v.a.caster.material.dispose(); v.props.mesh.material.dispose(); }
   function film(canvas, v, t, width, height) {
-    const a = v.a, dt = min(.12, t - v.seen); v.seen = t; if (v.loop && t > a.emote.until + .35) start(a, v.id, t); a.group.geometry = a.caster.geometry = players[v.i].group.geometry;
+    const a = v.a, dt = min(.12, t - v.seen); v.seen = t; if (v.loop && (!a.emote || t > a.emote.until + .35)) start(a, v.id, t); if (!v.id) { if (v.hop !== canvas.dataset.hop) { if (v.hop !== undefined) a.gesture('cheer', 1.05, t); v.hop = canvas.dataset.hop; } a.group.rotation.y = Number(canvas.dataset.yaw || 0) + sin(t * .55) * .4; } a.group.geometry = a.caster.geometry = players[v.i].group.geometry;
     if (v.first) { v.first = false; for (let n = 0; n < 8; n++) a.update(t, .05, false); } a.update(t, dt, false); dress(v.props, a, t);
-    const dpr = renderer.getPixelRatio(), size = Math.floor(min(canvas.width * 1.6 / dpr, width, height)), px = Math.floor(size * dpr); a.group.visible = true; renderer.setViewport(0, 0, size, size); renderer.setScissor(0, 0, size, size); renderer.setClearColor(back.setHex(v.back), 1); renderer.render(booth, camera); a.group.visible = false;
+    const dpr = renderer.getPixelRatio(), size = Math.floor(min(canvas.width * 1.6 / dpr, width, height)), px = Math.floor(size * dpr); a.group.visible = true; renderer.setViewport(0, 0, size, size); renderer.setScissor(0, 0, size, size); renderer.setClearColor(back.setHex(v.back), 1); renderer.render(booth, v.id ? camera : mirror); a.group.visible = false;
     v.g.imageSmoothingQuality = 'high'; v.g.drawImage(renderer.domElement, 0, renderer.domElement.height - px, px, px, 0, 0, canvas.width, canvas.height);
   }
   return {

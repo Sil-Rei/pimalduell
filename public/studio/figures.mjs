@@ -1,18 +1,24 @@
 /* Häkelfiguren: Aussehen, Knochen und Schauspiel für Pulte, Moderator, Katze und Störenfriede. */
 import { T, Kit, rig, wool, fur, caster, dice, clamp, mix, smooth, tint, sin, cos, abs, max, min, PI, TAU, sqrt, KNIT, FELT, CROCHET, YARN, PLAIN, PAPER, FOIL } from './wool.mjs';
-const HX = .66, HY = .58, HZ = .6, CY = 1.86;
-const face = (x, y, out = 0) => HZ * sqrt(max(0, 1 - (x / HX) ** 2 - ((y - CY) / HY) ** 2)) + out;
+import { SLOTS, item, complete } from './wardrobe.mjs';
+import { costume, pattern, rainbow, under } from './costume.mjs';
+export const HX = .66, HY = .58, HZ = .6, CY = 1.86;
+export const face = (x, y, out = 0) => HZ * sqrt(max(0, 1 - (x / HX) ** 2 - ((y - CY) / HY) ** 2)) + out;
 export const PART = { root: 0, body: 1, head: 2, armL: 3, foreL: 4, armR: 5, foreR: 6, legL: 7, legR: 8, eyes: 9, mouth: 10, browL: 11, browR: 12, top: 13, prop: 14, smile: 15, frown: 16, lids: 17, tail: 18 };
 const JOINTS = [[-1, 0, 0, 0], [0, 0, .5, 0], [1, 0, 1.34, 0], [1, -.42, 1.2, 0], [3, -.5, .84, .02], [1, .42, 1.2, 0], [5, .5, .84, .02], [0, -.2, .52, 0], [0, .2, .52, 0], [2, 0, CY + .03, .5], [2, 0, 1.62, .53], [2, -.23, 2.07, .5], [2, .23, 2.07, .5], [2, 0, 2.3, 0], [6, .52, .5, .08], [2, 0, 1.63, .55], [2, 0, 1.6, .55], [2, 0, CY + .03, .5], [1, 0, .7, -.4]];
 
 /* Frisuren und Mützen. P liefert Farbe und Knochen, q die Feinheit. */
 export const HAIR = ['kurz', 'bob', 'locken', 'dutt', 'zoepfe', 'iro', 'beanie', 'glatze', 'afro', 'cap'];
-export function hair(k, style, P, q = 1) {
+/* Unter einem Hut (covered) fällt alles weg, was sonst durch ihn hindurchstechen würde. */
+export function hair(k, style, P, q = 1, covered = false) {
   const h = P('hair'), a = P('accent'), S = n => max(q < .3 ? 4 : q < .7 ? 5 : 6, Math.round(n * q)), cap = (r = 1.09, tilt = -.34, from = .47) => k.ball(HX * r, HY * r, HZ * r, { ...h, mat: YARN, st: .42, seg: S(22), from, at: [0, CY + .02, -.015], rot: [tilt, 0, 0] });
-  const strand = (pts, r = .07, o = {}) => k.tube(pts, r, { ...h, seg: S(7), steps: S(10), st: .26, ...o });
+  const strand = (pts, r = .07, o = {}) => covered && ['bob', 'zoepfe'].includes(style) ? 0 : k.tube(pts, r, { ...h, seg: S(7), steps: S(10), st: .26, ...o });
   if (style === 'kurz') { cap(); for (const x of [-.2, .02, .24]) strand([[x - .1, 2.4, .1], [x, 2.5, .3], [x + .14, 2.36, .47]], .085); for (const s of [-1, 1]) strand([[s * .67, 2.0, .06], [s * .7, 1.84, .1], [s * .66, 1.72, .1]], .07); }
+  if (style === 'flach') { cap(1.05, -.3); for (const s of [-1, 1]) strand([[s * .66, 2.0, .08], [s * .69, 1.84, .1], [s * .65, 1.7, .1]], .07); }
+  if (style === 'vokuhila') { cap(covered ? 1.05 : 1.09); if (!covered) for (const x of [-.34, -.12, .1, .32]) strand([[x * .7, 2.42, .2], [x, 2.4, .42], [x * 1.15, 2.2, .54]], .085); k.ball(.56, .5, .24, { ...h, mat: YARN, seg: S(18), at: [0, 1.62, -.44] }); for (const x of [-.6, -.36, -.12, .12, .36, .6]) strand([[x, 1.6, -.4 + abs(x) * .3], [x * 1.12, 1.24, -.44 + abs(x) * .34], [x * 1.3, .98, -.36 + abs(x) * .36]], t => .11 - t * .05); }
+  if (style === 'palme') { cap(1.07, -.36); k.ring(.13, .06, { ...a, bone: P('top').bone, mat: YARN, steps: S(18), seg: S(6), at: [0, 2.5, -.04] }); for (let i = 0; i < 9; i++) { const w = i / 9 * TAU, r = i % 2 ? .5 : .36; strand([[0, 2.48, -.04], [cos(w) * r * .4, 2.86, sin(w) * r * .4 - .04], [cos(w) * r, 2.8 - (i % 2) * .12, sin(w) * r - .04]], t => .09 - t * .05, { bone: P('top').bone }); } }
   if (style === 'bob') { cap(1.11, -.3); for (const s of [-1, 1]) { k.ball(.2, .46, .36, { ...h, mat: YARN, seg: S(14), st: .4, at: [s * .62, 1.72, -.06] }); strand([[s * .1, 2.42, .3], [s * .34, 2.3, .5], [s * .6, 2.02, .38]], .09); } k.ball(.6, .46, .26, { ...h, mat: YARN, seg: S(16), at: [0, 1.74, -.42] }); }
-  if (style === 'locken') { const r = dice(8), n = q < .3 ? 8 : q < .7 ? 11 : 30; if (q < .7) cap(1.06); for (let i = 0; i < n; i++) { const b = i / n, w = i * 2.4, up = mix(1.02, -.18, b), rr = sqrt(max(0, 1 - up * up)), z = sin(w) * rr; if (z > .55 && up < .72) continue; k.ball(.15 + r() * .07, undefined, undefined, { ...h, mat: CROCHET, st: .3, seg: S(9), at: [cos(w) * rr * .68, CY + .08 + up * .6, z * .6 - .03] }); } }
+  if (style === 'locken') { const r = dice(8), n = q < .3 ? 8 : q < .7 ? 11 : 30; if (q < .7 || covered) cap(1.06); for (let i = 0; i < n; i++) { const b = i / n, w = i * 2.4, up = mix(1.02, -.18, b), rr = sqrt(max(0, 1 - up * up)), z = sin(w) * rr; if (z > .55 && up < .72 || covered && up > .3) continue; k.ball(.15 + r() * .07, undefined, undefined, { ...h, mat: CROCHET, st: .3, seg: S(9), at: [cos(w) * rr * .68, CY + .08 + up * .6, z * .6 - .03] }); } }
   if (style === 'dutt') { cap(1.08, -.36); k.ball(.27, .25, .27, { ...h, mat: YARN, st: .3, seg: S(14), at: [0, 2.6, -.12], bone: P('top').bone }); k.ring(.16, .055, { ...a, bone: P('top').bone, mat: YARN, steps: S(18), seg: S(6), at: [0, 2.42, -.1] }); for (const s of [-1, 1]) strand([[s * .06, 2.42, .34], [s * .34, 2.32, .46], [s * .62, 1.98, .3]], .06); }
   if (style === 'zoepfe') { cap(1.09, -.3); for (const s of [-1, 1]) { for (let i = 0; i < 4; i++) k.ball(.135 - i * .012, .12, .13, { ...h, mat: YARN, st: .26, seg: S(9), at: [s * (.72 + i * .03), 1.8 - i * .19, .02 + i * .02] }); k.ball(.07, .1, .07, { ...a, mat: YARN, seg: S(7), at: [s * .82, 1.06, .08] }); strand([[0, 2.44, .32], [s * .26, 2.36, .48], [s * .58, 2.04, .36]], .075); } }
   if (style === 'iro') { k.ball(HX * 1.03, HY * 1.03, HZ * 1.03, { ...h, mat: FELT, seg: S(20), from: .55, at: [0, CY + .02, -.02], rot: [-.4, 0, 0] }); for (let i = 0; i < 7; i++) { const w = mix(.95, -1.05, i / 6); strand([[0, CY + cos(w) * .55, sin(w) * .56], [0, CY + cos(w) * .84, sin(w) * .82], [0, CY + cos(w - .2) * 1.0, sin(w - .2) * .96]], .1, { ...(i % 2 ? a : h), bone: P('top').bone }); } }
@@ -33,23 +39,29 @@ export function ears(k, kind, P, q = 1) {
   if (kind === 'schaf') for (let i = 0; i < (q < .4 ? 7 : q < .7 ? 9 : 18); i++) { const w = i * 2.4, up = 1 - i * (q < .7 ? .09 : .045), r = sqrt(max(0, 1 - up * up)); if (sin(w) * r > .6 && up < .75) continue; k.ball(.19, undefined, undefined, { ...a, mat: CROCHET, st: .3, seg: S(9), at: [cos(w) * r * .62, CY + .14 + up * .54, sin(w) * r * .54 - .04] }); }
 }
 const LOOKS = {
-  skin: [0xf6c9a4, 0xeab18a, 0xc98a5f, 0x9a6242, 0xf9d8bd, 0xd9a072, 0x7d4c33], hair: [0x5b3524, 0x2f2430, 0xd98a3d, 0xf0c766, 0x8a4a2b, 0xc9543a, 0x3c5a6e, 0xe7e0d2], styles: ['kurz', 'bob', 'locken', 'dutt', 'zoepfe', 'iro', 'beanie', 'cap', 'afro'],
+  skin: SLOTS.skin.slice(0, 7).map(o => o[0]), hair: SLOTS.hair.slice(0, 8).map(o => o[0]), styles: ['kurz', 'bob', 'locken', 'dutt', 'zoepfe', 'iro', 'beanie', 'cap', 'afro'],
 };
+/* Aus der Auswahl in der Garderobe wird ein Aussehen. Pulli, Hose und Akzente bleiben in der Farbe des Pults. */
+export function wear(choice, side) {
+  const ids = complete(choice), wild = ids.hair === 'regenbogen';
+  return { ids, side, skin: item('skin', ids.skin)[3], hair: item('hair', ids.hair)[3], hairPaint: wild ? rainbow : null, style: ids.style, hat: ids.hat, eyes: ids.eyes, mark: ids.mark, pattern: ids.shirt, glasses: ids.eyes === 'brille', freckles: ids.mark === 'sommer', stripes: ids.shirt === 'streifen', shirt: side ? 0x2f7fc4 : 0xdf4a35, stripe: side ? 0xbfe0f2 : 0xffd9a8, accent: 0xf2b632, accent2: side ? 0x1f5488 : 0xa62c20, pants: side ? 0x25405e : 0x5a2a2c, gear: ids.gear, oops: ids.mark };
+}
 /* Derselbe Name ergibt immer dieselbe Figur. */
 export function lookFor(name, side) {
   let seed = 7 + side * 13; for (const c of String(name || '')) seed = Math.imul(seed ^ c.codePointAt(0), 16777619) >>> 0; const r = dice(seed), pick = a => a[r() * a.length | 0];
-  return { side, skin: pick(LOOKS.skin), hair: pick(LOOKS.hair), style: pick(LOOKS.styles), glasses: r() < .34, freckles: r() < .3, stripes: r() < .6, shirt: side ? 0x2f7fc4 : 0xdf4a35, stripe: side ? 0xbfe0f2 : 0xffd9a8, accent: side ? 0xf2b632 : 0xf2b632, accent2: side ? 0x1f5488 : 0xa62c20, pants: side ? 0x25405e : 0x5a2a2c, gear: pick(['schal', 'hoerer', 'fliege', 'kette', 'hosentraeger', 'schal', 'hoerer']), oops: pick(['pflaster', 'zahn', '', 'knutschfleck', '']) };
+  const skin = pick(LOOKS.skin), hair = pick(LOOKS.hair), style = pick(LOOKS.styles), eyes = r() < .34 ? 'brille' : 'nix', freckles = r() < .3, shirt = r() < .6 ? 'streifen' : 'uni', gear = pick(['schal', 'hoerer', 'fliege', 'kette', 'hosentraeger', 'schal', 'hoerer']);
+  return wear({ skin, hair, style, eyes, shirt, gear, hat: 'nix', mark: pick(['pflaster', 'zahn', '', 'knutschfleck', '']) || (freckles ? 'sommer' : 'nix') }, side);
 }
 export function buildPerson(look) {
-  const k = new Kit(), B = PART, P = part => ({ hair: { color: look.hair, bone: B.head }, accent: { color: look.accent, bone: B.head }, accent2: { color: look.accent2 ?? 0xfff1d6, bone: B.head }, skin: { color: look.skin, bone: B.head }, top: { bone: B.top } }[part]);
-  const shirt = look.shirt, band = look.stripes ? (x, y) => y > .74 && y < .85 || y > .98 && y < 1.09 ? look.stripe : shirt : null;
+  const k = new Kit(), B = PART, P = part => ({ hair: { color: look.hair, bone: B.head, ...(look.hairPaint ? { paint: look.hairPaint } : {}) }, accent: { color: look.accent, bone: B.head }, accent2: { color: look.accent2 ?? 0xfff1d6, bone: B.head }, skin: { color: look.skin, bone: B.head }, top: { bone: B.top } }[part]);
+  const shirt = look.shirt, band = look.stripes ? (x, y) => y > .74 && y < .85 || y > .98 && y < 1.09 ? look.stripe : shirt : pattern(look), fine = ['punkte', 'karo', 'kuh', 'herz'].includes(look.pattern), cloth = look.pattern === 'disco' ? FOIL : KNIT;
   // Körper, Hose, Schuhe
-  k.hull([[0, .42], [.36, .44], [.47, .62], [.45, .86], [.37, 1.12], [.25, 1.32], [0, 1.37]], { color: shirt, st: .4, seg: 26, steps: 46, bone: B.body, squash: .86, paint: band });
+  k.hull([[0, .42], [.36, .44], [.47, .62], [.45, .86], [.37, 1.12], [.25, 1.32], [0, 1.37]], { color: shirt, mat: cloth, st: .4, seg: fine ? 96 : 26, steps: fine ? 90 : 46, bone: B.body, squash: .86, paint: band });
   k.ring(.43, .05, { color: tint(shirt, -.22), mat: KNIT, bone: B.body, at: [0, .52, 0], scale: [1, 1.3, .87], steps: 32 });
   for (const s of [-1, 1]) {
     const leg = s < 0 ? B.legL : B.legR; k.tube([[s * .2, .52, 0], [s * .21, .3, 0], [s * .22, .14, .02]], .155, { color: look.pants, mat: KNIT, bone: leg, steps: 6, seg: 12 }); k.ball(.17, .13, .25, { color: look.shoe ?? 0xfff1d6, mat: FELT, bone: leg, seg: 14, at: [s * .23, .1, .08] }); k.ball(.18, .05, .26, { color: look.sole ?? 0x4a3440, mat: PLAIN, bone: leg, seg: 14, at: [s * .23, .04, .08] });
     const up = s < 0 ? B.armL : B.armR, low = s < 0 ? B.foreL : B.foreR, bend = (x, y) => [up, low, smooth(.98, .7, y)];
-    k.tube([[s * .36, 1.2, 0], [s * .46, 1.04, 0], [s * .5, .84, .02], [s * .52, .6, .05]], t => .155 - t * .025, { color: shirt, mat: KNIT, st: .34, skin: bend, steps: 14, seg: 12, paint: null });
+    k.tube([[s * .36, 1.2, 0], [s * .46, 1.04, 0], [s * .5, .84, .02], [s * .52, .6, .05]], t => .155 - t * .025, { color: shirt, mat: cloth, st: .34, skin: bend, steps: 14, seg: 12, paint: null });
     k.ring(.125, .04, { color: look.cuff ?? tint(shirt, -.2), mat: KNIT, bone: low, at: [s * .52, .6, .05], steps: 18, seg: 8 }); k.ball(.15, .16, .14, { color: look.skin, mat: CROCHET, st: .3, bone: low, seg: 14, at: [s * .53, .47, .06] }); k.ball(.055, .085, .055, { color: look.skin, mat: CROCHET, bone: low, seg: 8, at: [s * .42, .5, .13], rot: [0, 0, s * .5] });
   }
   // Kopf und Gesicht
@@ -72,7 +84,7 @@ export function buildPerson(look) {
   if (look.gear) {
     const a = look.accent, b = tint(shirt, -.22), front = y => .86 * mix(.45, .3, smooth(.8, 1.28, y)) + .02;
     k.ring(.27, .075, { color: b, mat: KNIT, st: .26, bone: B.body, at: [0, 1.3, 0], scale: [1, 1, .9], steps: 26, seg: 9 });
-    if (look.gear !== 'hosentraeger') { k.box(.19, .19, .03, { color: b, mat: KNIT, st: .24, bevel: .02, bone: B.body, at: [.2, .93, front(.93) - .035], rot: [-.16, .42, 0] }); k.cyl(.022, .022, .2, { color: 0xffd257, mat: PAPER, seg: 7, bone: B.body, at: [.17, 1.05, front(1.02) - .01], rot: [-.1, .4, .12] }); k.lathe([[.022, 0], [0, .05]], { color: 0xf3cf9e, mat: PAPER, seg: 7, bone: B.body, at: [.158, 1.15, front(1.1) + .005], rot: [-.1, .4, .12] }); }
+    if (!['hosentraeger', 'krawatte', 'schwimmring'].includes(look.gear) && look.pattern !== 'herz') { k.box(.19, .19, .03, { color: b, mat: KNIT, st: .24, bevel: .02, bone: B.body, at: [.2, .93, front(.93) - .035], rot: [-.16, .42, 0] }); k.cyl(.022, .022, .2, { color: 0xffd257, mat: PAPER, seg: 7, bone: B.body, at: [.17, 1.05, front(1.02) - .01], rot: [-.1, .4, .12] }); k.lathe([[.022, 0], [0, .05]], { color: 0xf3cf9e, mat: PAPER, seg: 7, bone: B.body, at: [.158, 1.15, front(1.1) + .005], rot: [-.1, .4, .12] }); }
     if (look.gear === 'schal') { k.ring(.31, .115, { color: a, mat: KNIT, st: .3, bone: B.body, at: [0, 1.29, .02], scale: [1, .95, 1], steps: 26, seg: 11 }); k.tube([[-.14, 1.24, .3], [-.19, 1.02, .42], [-.17, .76, .46]], t => .085 + t * .025, { color: a, mat: KNIT, st: .3, bone: B.body, steps: 9, seg: 10, squash: 1 }); for (let i = 0; i < 5; i++) k.tube([[-.25 + i * .04, .76, .45], [-.26 + i * .045, .64, .46]], .017, { color: look.accent2, mat: YARN, bone: B.body, steps: 3, seg: 5 }); k.ring(.1, .03, { color: look.accent2, mat: YARN, bone: B.body, at: [-.18, .86, .45], steps: 16, seg: 6 }); }
     if (look.gear === 'hoerer') { k.tube(Array.from({ length: 11 }, (_, i) => { const w = mix(-.12, 1.12, i / 10) * PI; return [-cos(w) * .8, CY + .02 + sin(w) * .86, -.05]; }), .055, { color: 0x2b3047, mat: PLAIN, bone: B.head, steps: 26, seg: 8 }); for (const s of [-1, 1]) { k.cyl(.23, .21, .14, { color: a, mat: FELT, bone: B.head, seg: 18, at: [s * .77, 1.83, .02], rot: [0, 0, PI / 2] }); k.cyl(.13, .13, .17, { color: 0xd8dde6, mat: FOIL, bone: B.head, seg: 14, at: [s * .79, 1.83, .02], rot: [0, 0, PI / 2] }); } }
     if (look.gear === 'fliege') { for (const s of [-1, 1]) k.ball(.18, .11, .07, { color: a, mat: FELT, bone: B.body, seg: 14, at: [s * .15, 1.24, .37], rot: [0, 0, s * .25] }); k.ball(.065, .075, .06, { color: look.accent2, mat: FELT, bone: B.body, seg: 10, at: [0, 1.24, .41] }); }
@@ -82,7 +94,7 @@ export function buildPerson(look) {
     if (look.oops === 'zahn') k.box(.05, .055, .02, { color: 0xfffdf4, mat: PLAIN, bevel: .01, bone: B.smile, at: [.02, 1.572, face(0, 1.57, .022)] });
     if (look.oops === 'knutschfleck') for (const [x, y] of [[.47, 1.66], [.5, 1.62]]) k.tube([[x - .07, y + .02, face(x - .07, y, .012)], [x, y - .012, face(x, y, .016)], [x + .06, y + .02, face(x + .06, y, .012)]], .017, { color: 0xc0203c, mat: FELT, bone: B.head, steps: 6, seg: 5 });
   }
-  hair(k, look.style, P); look.extra?.(k, B); return k.build();
+  const covered = Boolean(look.hat) && look.hat !== 'nix' && look.hat !== 'schein'; hair(k, covered ? under(look.style) : look.style, P, 1, covered); costume(k, look); look.extra?.(k, B); return k.build();
 }
 /* Joachim Jürgen, der Moderator: senfgelbes Sakko, Schnauzer, Zylinder und ein Mikro aus Garnrolle. */
 export const JOACHIM = { side: null, skin: 0xf2bd95, hair: 0x4a2b20, style: 'kurz', shirt: 0xf0ab2c, stripes: false, stripe: 0xffffff, pants: 0x31405f, accent: 0xd8432f, accent2: 0xffe9c0, cuff: 0xfff1d6, brow: 0x3d231b, shoe: 0xd8432f,
