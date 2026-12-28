@@ -4,6 +4,11 @@ export const $ = id => document.getElementById(id);
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const COLORS = ['#ff3d57', '#2e9bff'], SIDES = ['Rot', 'Blau'];
 export const THEMES = { wissen: 'Allgemeinwissen', de: 'Deutschland', pop: 'Pop-Kultur', stream: 'Streaming', serien: 'Serien', filme: 'Filme', gaming: 'Gaming', sport: 'Sport' };
+/* Die zwölf Figuren in der Reihenfolge von PLAYERS in lowpoly.mjs. Die Bilder dazu baut tools/build-portraits.py. */
+export const FIGURES = ['Kalle', 'Rike', 'Level-Lars', 'Zoe', 'Onkel Günni', 'Amara', 'Murat', 'Oma Hilde', 'Professor Bommel', 'Nova', 'Björn', 'Tina Turbo'];
+export const portrait = i => `<i class="fig" style="--x:${i % 6};--y:${Math.floor(i / 6)}" aria-hidden="true"></i>`;
+/* 45 bleibt „45“, 135 wird „2:15“. */
+export const clock = sec => sec < 60 ? String(sec) : `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 const WORDS = ['null', 'eine', 'zwei', 'drei', 'vier', 'fünf'];
 export const inWords = n => WORDS[n] || String(n);
 /* Teilstriche wie auf dem Maßband: So viele Fragen hat jemand in diesem Spiel schon gewonnen. */
@@ -18,9 +23,10 @@ export const GAMES = {
   sort: { name: 'Ordnung muss sein', short: 'Sortieren', rule: 'Bring fünf Karten in die richtige Reihenfolge. Du hast 35 Sekunden.' },
   eye: { name: 'Augenmaß', short: 'Gefühl statt Wissen', rule: 'Kein Wissen, nur Gefühl: stoppen, zapfen, Winkel schätzen. Wer näher am Sollwert landet, gewinnt.' },
   name: { name: 'Nenn mir was', short: 'Aufzählen', rule: 'Nennt abwechselnd Begriffe zum Thema. Wem nichts mehr einfällt, der verliert.' },
-  bid: { name: 'Große Klappe', short: 'Überbieten', rule: 'Wie viele schaffst du? Überbietet euch, bis einer „Zeig’s mir!“ sagt. Dann muss der andere liefern.' },
+  bid: { name: 'Große Klappe', short: 'Überbieten', rule: 'Wie viele schaffst du? Überbietet euch, bis einer „Zeig’s mir!“ sagt. Dann muss der andere liefern, mit 15 Sekunden pro Begriff.' },
   buzzer: { name: 'Buzzer-Duell', short: 'Buzzern', rule: 'Buzzern und antworten. Falsche Antwort: Die Frage geht an das andere Pult.' },
   picture: { name: 'Was seh ich da?', short: 'Bild erraten', rule: 'Das Bild wird langsam sichtbar. Erkannt? Buzzern! Wer falsch liegt, ist bei diesem Bild raus.' },
+  who: { name: 'Wer ist das?', short: 'Leute erkennen', rule: 'Ein Foto wird langsam sichtbar. Wer ist drauf? Buzzern und Namen sagen, der Nachname reicht. Wer falsch liegt, ist bei diesem Foto raus.' },
   liar: { name: 'Wer lügt?', short: 'Wahrheit oder Lüge', rule: 'Eine Behauptung, viele Namen. Zehn Mal stimmt oder gelogen. Wer öfter richtig liegt, gewinnt.' },
 };
 export const tape = () => '<div class="tape" id="tape" aria-hidden="true"><i id="tapeFill"><b id="tapeNo"></b></i></div>';

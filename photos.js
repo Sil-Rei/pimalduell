@@ -65,10 +65,30 @@ async function fromArticle(title,allowDiagram){
   if(!name||!allowDiagram&&/\.(?:svg|gif|ogv|webm|tiff?)$/i.test(name))return null;
   return fromFile(name);
 }
+/* Bilder unter Links, die ihr selbst in personen.txt eingetragen habt. Führt der Link auf eine Seite statt auf ein Bild, zählt deren Vorschaubild. */
+const why=new Map(),reason=link=>why.get(link)||'der Link liefert kein Bild',LINK_MAX=8_000_000;
+const HOME=/^(?:localhost|.*\.local|0\.0\.0\.0|127\.|10\.|192\.168\.|169\.254\.|172\.(?:1[6-9]|2\d|3[01])\.|\[)/i;
+const sniff=b=>b[0]===0xff&&b[1]===0xd8?'image/jpeg':b.subarray(1,4).toString('latin1')==='PNG'?'image/png':b.subarray(0,3).toString('latin1')==='GIF'?'image/gif':b.subarray(0,4).toString('latin1')==='RIFF'&&b.subarray(8,12).toString('latin1')==='WEBP'?'image/webp':null;
+const unescapeHtml=s=>s.replace(/&amp;/g,'&').replace(/&#x2F;/gi,'/').replace(/&quot;/g,'"');
+async function limited(res,max){const parts=[];let size=0;for await(const c of res.body){size+=c.length;if(size>max){why.set(res.asked,'das Bild ist größer als 8 MB');return null;}parts.push(c);}return Buffer.concat(parts);}
+async function fromLink(link,depth=0,first=link){
+  const fail=text=>{why.set(first,text);return null;};let url;try{url=new URL(link);}catch{return fail('der Link ist kaputt');}
+  if(!/^https?:$/.test(url.protocol)||HOME.test(url.hostname))return fail('der Link zeigt nicht ins Internet');
+  if(/(?:^|\.)google\.[a-z.]+$/i.test(url.hostname)&&url.searchParams.get('imgurl'))return depth<2?fromLink(url.searchParams.get('imgurl'),depth+1,first):null;
+  let res;try{res=await fetch(url,{headers:{'User-Agent':/(?:^|\.)wiki[mp]edia\.org$/.test(url.hostname)?agent:'Mozilla/5.0 (compatible; '+agent+')',Accept:'image/webp,image/jpeg,image/png,text/html;q=.8,*/*;q=.5'},signal:AbortSignal.timeout(15000)});}catch(e){return fail(e.name==='TimeoutError'?'die Seite antwortet nicht':'die Seite ist nicht erreichbar');}
+  if(!res.ok)return fail(res.status===404?'die Seite gibt es nicht (404)':res.status===403||res.status===401?'die Seite lässt keine Server an das Bild':'die Seite meldet Fehler '+res.status);
+  res.asked=first;const data=await limited(res,LINK_MAX);if(!data)return null;const mime=sniff(data);
+  if(mime)return {src:`data:${mime};base64,${data.toString('base64')}`,author:new URL(first).hostname.replace(/^www\./,''),license:'',fileUrl:first};
+  if(depth||!/html/i.test(res.headers.get('content-type')||''))return fail('unter dem Link liegt kein jpg, png, webp oder gif');
+  const html=data.toString('utf8').slice(0,600_000),tags=html.match(/<meta\b[^>]*>/gi)||[],tag=tags.find(m=>/["'](?:og:image(?::secure_url|:url)?|twitter:image(?::src)?)["']/i.test(m)&&/content\s*=\s*["'][^"']+["']/i.test(m)),found=tag?.match(/content\s*=\s*["']([^"']+)["']/i)?.[1];
+  if(!found)return fail('das ist eine Seite ohne Vorschaubild, nimm den direkten Bildlink');
+  return fromLink(new URL(unescapeHtml(found),res.url||url).href,depth+1,first);
+}
 const MIME={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp'};
 async function local(file){try{const data=await fs.promises.readFile(file);return {src:`data:${MIME[path.extname(file).slice(1).toLowerCase()]};base64,${data.toString('base64')}`,author:'Eigenes Bild',license:'',fileUrl:''};}catch{return null;}}
 async function load(spec){
   if(process.env.PMD_IMAGES==='off')return null;
+  if(spec.link)return fromLink(spec.link);
   if(spec.file){const p=await fromFile(spec.file).catch(()=>null);return p||(spec.title?fromArticle(spec.title,false):null);}
   const alt=better[spec.title];
   if(alt?.file){const p=await fromFile(alt.file).catch(()=>null);if(p)return p;}
@@ -76,7 +96,7 @@ async function load(spec){
   return await fromArticle(alt?.title||spec.title,diagramFine.has(spec.title)).catch(()=>null)||await fromSearch(spec.title);
 }
 const memory=new Map();
-const keyOf=spec=>'v2:'+(spec.file?'file:'+spec.file:'title:'+spec.title);
+const keyOf=spec=>'v2:'+(spec.link?'link:'+spec.link:spec.file?'file:'+spec.file:'title:'+spec.title);
 function get(spec){
   if(!spec)return Promise.resolve(null);
   // Kennzeichen und Flaggen zeichnet der Server selbst.
@@ -102,4 +122,6 @@ function warm(specs){
   const queue=[...specs];
   for(let i=0;i<3;i++)(async()=>{while(queue.length)await get(queue.shift()).catch(()=>null);})();
 }
-module.exports={get,warm,enabled:()=>process.env.PMD_IMAGES!=='off'};
+// Nach dem Prüfen liegt das Bild auf der Platte, im Arbeitsspeicher muss es nicht bleiben.
+const forget=spec=>memory.delete(keyOf(spec));
+module.exports={get,warm,reason,forget,sniff,enabled:()=>process.env.PMD_IMAGES!=='off'};

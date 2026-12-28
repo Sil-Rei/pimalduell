@@ -46,10 +46,13 @@ export function makeTable() {
   };
   return { root, sides, paint };
 }
+/* Hocker: SEAT_TOP ist die Höhe, auf der eine Figur in der Haltung SIT aufsitzt. Das Polster ist vorn abgerundet, dort liegen die Oberschenkel auf. */
+export const SEAT_TOP = .645;
 export function makeStool(color) {
-  const root = new T.Group(), add = adder(root), steel = std('#cfcbe0', .24, .9); add(new T.SphereGeometry(1, 14, 9), std('#3a2391', .6, 0, { flatShading: true }), 0, .75, 0).scale.set(.165, .075, .19); add(new T.TorusGeometry(.15, .014, 8, 24), glow(color, 1.7), 0, .725, 0, Math.PI / 2).scale.set(1, 1.14, 1); add(new T.CylinderGeometry(.12, .1, .05, 14), std('#1d1346', .4, .3), 0, .69, 0);
-  for (const [x, z] of [[-.2, -.22], [.2, -.22], [0, .26]]) { const a = new T.Vector3(x * .3, .69, z * .3), d = new T.Vector3(x, .02, z).sub(a), m = add(new T.CylinderGeometry(.02, .026, d.length(), 9), steel); m.position.copy(a).addScaledVector(d, .5); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()); add(new T.CylinderGeometry(.034, .04, .02, 10), std('#1d1346'), x, .01, z); }
-  add(new T.TorusGeometry(.175, .011, 7, 28), steel, 0, .3, 0, Math.PI / 2).scale.set(1, 1.1, 1); return root;
+  const root = new T.Group(), add = adder(root), steel = std('#cfcbe0', .24, .9), y = SEAT_TOP;
+  add(new T.LatheGeometry([[0, 0], [.1, -.002], [.145, -.014], [.17, -.036], [.176, -.06], [.165, -.076], [0, -.076]].map(p => new T.Vector2(...p)).reverse(), 14), std('#a99fcb', .8, 0, { flatShading: true }), 0, y, -.045).scale.set(1, 1, 1.02); add(new T.TorusGeometry(.168, .012, 8, 28), glow(color, 1.7), 0, y - .084, -.045, Math.PI / 2); add(new T.CylinderGeometry(.13, .06, .06, 14), std('#1d1346', .4, .3), 0, y - .122, -.045);
+  add(new T.CylinderGeometry(.027, .027, y - .16, 12), steel, 0, (y - .16) / 2 + .03, -.045); add(new T.CylinderGeometry(.045, .2, .035, 24), std('#1d1346', .35, .4), 0, .032, -.045); add(new T.TorusGeometry(.198, .01, 7, 30), steel, 0, .018, -.045, Math.PI / 2);
+  add(new T.TorusGeometry(.15, .011, 7, 26), steel, 0, .24, -.045, Math.PI / 2); for (const a of [0, 1, 2]) { const m = add(new T.CylinderGeometry(.008, .008, .15, 6), steel, Math.sin(a * TAU / 3) * .075, .24, Math.cos(a * TAU / 3) * .075 - .045, Math.PI / 2); m.rotation.set(Math.PI / 2, 0, -a * TAU / 3); } return root;
 }
 
 /* ---------- 3D-Logo ---------- */

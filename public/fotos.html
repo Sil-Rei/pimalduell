@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fotos für „Wer ist das?“</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/fotos.css">
+  <script type="module" src="/js/fotos.mjs"></script>
+</head>
+<body class="fotos">
+  <header class="f-top">
+    <h1>Fotos für „Wer ist das?“</h1>
+    <div class="f-tape" id="tape" role="img"><i></i><b></b></div>
+    <p id="count" role="status"></p>
+  </header>
+  <main class="f-main">
+    <section class="f-now" aria-live="polite">
+      <div class="f-who"><p id="hint"></p><h2 id="name">Liste wird geladen</h2><p id="alias"></p></div>
+      <div class="f-row"><button type="button" class="f-go" id="search">Bilder suchen</button><button type="button" class="f-quiet" id="skip">Überspringen</button></div>
+      <ol class="f-how"><li>„Bilder suchen“ öffnet die Suche in einem neuen Tab.</li><li>Bild groß anklicken, dann Rechtsklick: „Bild kopieren“ oder „Bildadresse kopieren“.</li><li>Zurück hierher und Strg+V. Danach kommt der nächste Name.</li></ol>
+      <p id="msg" class="f-msg" role="alert"></p>
+    </section>
+    <section class="f-photo" id="drop">
+      <div class="f-frame" id="frame"><p><b>Strg+V</b>Bild oder Bildadresse einfügen, oder eine Datei hier reinziehen</p></div>
+      <label class="f-quiet f-file">Datei auswählen<input type="file" id="file" accept="image/*"></label>
+    </section>
+    <aside class="f-last" id="last" hidden></aside>
+  </main>
+  <nav class="f-list" aria-label="Alle Leute"><form id="add"><input id="newName" placeholder="Neuer Name; Spitzname" aria-label="Neuer Name, weitere Namen mit Semikolon" maxlength="120" autocomplete="off"><select id="newHint" aria-label="Bereich"></select><button>Dazu</button></form><div id="groups"></div></nav>
+</body>
+</html>

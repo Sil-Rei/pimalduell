@@ -4,7 +4,7 @@
 const crypto=require('node:crypto');
 const {checkBuzzer,findEntry}=require('./desk-questions');
 const pictures=require('./picture-questions');
-const T={read:20_000,answer:10_000,show:4_500,name:16_000,load:15_000,lead:1_800,reveal:26_000,hold:7_000,picture:5_500,claim:4_500,vote:9_000,rush:6_500,truth:3_600,open:20_000,bid:14_000,proof:n=>Math.min(90_000,8_000+4_500*n)};
+const T={read:20_000,answer:10_000,show:4_500,name:16_000,load:15_000,lead:1_800,reveal:26_000,hold:7_000,picture:5_500,claim:4_500,vote:9_000,rush:6_500,truth:3_600,open:20_000,bid:14_000,each:15_000,proof:n=>T.each*n};
 // Wer zuerst drei Fragen hat, gewinnt. Wer nicht mehr einzuholen ist, auch. Steht es nach fünf gleich, kommt ein Stechen mit bis zu zwei Fragen.
 const NEED=3,MAX=5,EXTRA=2,MAX_NAMES=40,SPARE=3,MAX_CARDS=10,EFFECTS=['blur','tiles','zoom','pixel'];
 const mixed=list=>{const a=[...list];for(let i=a.length-1;i>0;i--){const j=crypto.randomInt(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;};
@@ -12,6 +12,8 @@ const mixed=list=>{const a=[...list];for(let i=a.length-1;i>0;i--){const j=crypt
 const buzzerDuel=items=>({id:'buzzer-'+items[0].id,type:'buzzer',category:'Buzzer-Duell',items});
 const nameRound=item=>({id:item.id,type:'name',category:'Nenn mir was',items:[item]});
 const pictureDuel=items=>({id:'picture-'+items[0].id,type:'picture',category:'Was seh ich da?',items,effects:mixed(EFFECTS)});
+const whoDuel=items=>({id:'who-'+items[0].id,type:'who',category:'Wer ist das?',items,effects:mixed(EFFECTS)});
+const isPicture=q=>q?.type==='picture'||q?.type==='who';
 const bidRound=item=>({id:'bid-'+item.id,type:'bid',category:'Große Klappe',items:[item]});
 const liarRound=topic=>({id:topic.id,type:'liar',category:'Wer lügt?',topic,cards:dealCards(topic)});
 /* Zehn Namen, etwa halb wahr, halb gelogen. Leichte kommen zuerst, und nie mehr als dreimal dasselbe hintereinander. */
@@ -25,7 +27,7 @@ function dealCards(topic){
 function begin(q,turn,now){
   const first=turn%2;
   if(q.type==='bid')return {kind:'bid',step:0,turn:first,stage:'bid',high:0,holder:null,passed:0,bids:[],said:[],taken:new Set(),since:now,deadline:now+T.open,reject:null};
-  if(q.type==='picture')return {kind:'picture',step:0,index:0,round:0,stage:'load',since:now,deadline:now+T.load,by:null,wins:[0,0],out:[false,false],shown:0,wrong:null,last:null};
+  if(isPicture(q))return {kind:'picture',step:0,index:0,round:0,stage:'load',since:now,deadline:now+T.load,by:null,wins:[0,0],out:[false,false],shown:0,wrong:null,last:null};
   if(q.type==='liar')return {kind:'liar',step:0,index:0,stage:'claim',since:now,deadline:now+T.claim,picks:[null,null],hits:[0,0],trail:[]};
   if(q.type==='buzzer')return {kind:'buzzer',step:0,index:0,stage:'read',since:now,deadline:now+T.read,by:null,wins:[0,0],last:null};
   return {kind:'name',step:0,turn:first,said:[],taken:new Set(),stage:'play',since:now,deadline:now+T.name,reject:null};
@@ -50,7 +52,7 @@ function nextPicture(d,q,now){
   if(over)return finish(d,a===b?null:a>b?0:1,!d.round?'missing':a+b?'score':'none');
   d.index++;d.shown=0;d.out=[false,false];d.wrong=d.last=null;d.by=null;set(d,'load',T.load,now);
 }
-function settlePicture(d,q,by,text,now){d.last={by,right:by!==null,text,answer:q.items[d.index].answer,point:by};if(by!==null)d.wins[by]++;d.round++;set(d,'show',T.picture,now);}
+function settlePicture(d,q,by,text,now){d.last={by,right:by!==null,text,answer:q.items[d.index].answer,voice:q.items[d.index].voice||null,point:by};if(by!==null)d.wins[by]++;d.round++;set(d,'show',T.picture,now);}
 function answerPicture(d,q,text,now){
   const by=d.by;if(pictures.check(q.items[d.index],text))return settlePicture(d,q,by,text,now);
   d.out[by]=true;d.wrong={by,text};if(d.out.every(Boolean))return settlePicture(d,q,null,text,now);
@@ -94,6 +96,7 @@ function playBid(d,q,who,b,text,now,fail){
     if(d.high===list.entries.length)return showMe(d,null,now);
     d.turn=1-who;return set(d,'bid',T.bid,now);
   }
+  if(b.move==='quit')return finish(d,1-who,'bluff');    // Bei hohen Geboten läuft die Uhr minutenlang, da darf man aufgeben
   if(b.move!=='say')fail('Das geht gerade nicht.');if(!text)fail('Tipp eine Antwort ein.');
   const i=findEntry(list,text);if(i<0||d.taken.has(i)){d.reject={by:who,text,why:i<0?'unknown':'taken'};d.step++;return;}
   d.taken.add(i);d.said.push({by:who,text:list.entries[i].label});d.reject=null;d.step++;
@@ -165,19 +168,20 @@ function play(d,q,who,b,now,fail){
 function view(d,q,me){
   const base={kind:d.kind,step:d.step,stage:d.stage,since:d.since,deadline:d.deadline};
   if(d.kind==='buzzer'){const item=q.items[d.index];return {...base,prompt:item.prompt,voice:item.id,index:d.index,count:MAX,by:d.by,wins:[...d.wins],need:NEED,last:d.stage==='show'?d.last:null};}
-  if(d.kind==='bid'){const l=q.items[0];return {...base,title:l.title,prompt:l.prompt,voice:l.id,turn:d.turn,high:d.high,holder:d.holder,called:d.called??null,bids:d.bids,said:d.said,total:l.entries.length,reject:d.reject};}
+  if(d.kind==='bid'){const l=q.items[0];return {...base,title:l.title,prompt:l.prompt,voice:l.id,turn:d.turn,high:d.high,holder:d.holder,called:d.called??null,bids:d.bids,each:T.each/1000,said:d.said,total:l.entries.length,reject:d.reject};}
   if(d.kind==='liar'){const c=q.cards[d.index],on=d.stage!=='claim';return {...base,hits:[...d.hits],claim:q.topic.claim,voice:q.topic.id,number:d.index+1,count:q.cards.length,name:on?c.name:null,nameVoice:on?c.voice:null,answered:d.picks.map(p=>p!==null),pick:d.picks[me]??null,trail:d.trail};}
-  if(d.kind==='picture'){const p=q.items[d.index],nth=d.stage==='show'?d.round-1:Math.min(d.round,MAX+EXTRA-1);return {...base,photoId:p.id,hint:p.hint,topic:p.kind,effect:q.effects[nth%q.effects.length],seed:parseInt(crypto.createHash('sha256').update(p.id+nth).digest('hex').slice(0,7),16),number:nth+1,count:MAX,shown:d.shown,reveal:T.reveal,by:d.by,out:[...d.out],wins:[...d.wins],need:NEED,wrong:d.wrong,last:d.stage==='show'?d.last:null};}
+  if(d.kind==='picture'){const p=q.items[d.index],nth=d.stage==='show'?d.round-1:Math.min(d.round,MAX+EXTRA-1);return {...base,game:q.type,photoId:p.id,hint:p.hint,topic:p.kind,effect:q.effects[nth%q.effects.length],seed:parseInt(crypto.createHash('sha256').update(p.id+nth).digest('hex').slice(0,7),16),number:nth+1,count:MAX,shown:d.shown,reveal:T.reveal,by:d.by,out:[...d.out],wins:[...d.wins],need:NEED,wrong:d.wrong,last:d.stage==='show'?d.last:null};}
   return {...base,title:q.items[0].title,prompt:q.items[0].prompt,voice:q.items[0].id,turn:d.turn,said:d.said,total:q.items[0].entries.length,reject:d.reject};
 }
 function result(d,q){
   const {winner,reason}=d.done;
   if(d.kind==='buzzer')return {title:'Buzzer-Duell',question:'Buzzer-Duell',detail:'Endstand '+d.wins[0]+' zu '+d.wins[1],tallies:d.wins.map(w=>w+(w===1?' Frage':' Fragen')),reason,winner};
   if(d.kind==='liar')return {title:'Wer lügt?',question:q.topic.claim,detail:'Endstand '+d.hits[0]+' zu '+d.hits[1],trail:d.trail,tallies:d.hits.map(h=>h+' von '+d.trail.length+' richtig'),reason,winner};
+  if(q.type==='who')return {title:'Wer ist das?',question:'Wer ist das?',detail:'Endstand '+d.wins[0]+' zu '+d.wins[1],tallies:d.wins.map(w=>w+(w===1?' Person':' Leute')+' erkannt'),reason,winner};
   if(d.kind==='picture')return {title:'Was seh ich da?',question:'Was seh ich da?',detail:'Endstand '+d.wins[0]+' zu '+d.wins[1],tallies:d.wins.map(w=>w+(w===1?' Bild':' Bilder')+' erkannt'),reason,winner};
   const list=q.items[0];
   if(d.kind==='bid'){const left=list.entries.filter((_,i)=>!d.taken.has(i)).map(e=>e.label);return {title:'Große Klappe',question:list.prompt,detail:d.holder===null?'Niemand hat geboten':`${d.said.length} von ${d.high} geliefert`,bidder:d.holder,high:d.high,missing:left.slice(0,14),more:Math.max(0,left.length-14),tallies:[0,1].map(i=>{const top=d.bids.filter(b=>b.by===i).at(-1);return top?'Gebot '+top.number:'Kein Gebot';}),reason,winner};}
   const rest=list.entries.filter((_,i)=>!d.taken.has(i)).map(e=>e.label);
   return {title:list.title,question:list.prompt,detail:d.said.length+' von '+list.entries.length+' genannt',missing:rest.slice(0,14),more:Math.max(0,rest.length-14),tallies:[0,1].map(i=>d.said.filter(s=>s.by===i).length+' genannt'),reason,winner};
 }
-module.exports={bidRound,redo,pause,buzzerDuel,nameRound,pictureDuel,liarRound,SPARE,ready,nextPicture,begin,tick,play,view,result,T};
+module.exports={bidRound,redo,pause,buzzerDuel,nameRound,pictureDuel,whoDuel,isPicture,liarRound,SPARE,ready,nextPicture,begin,tick,play,view,result,T};

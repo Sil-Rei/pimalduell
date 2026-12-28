@@ -15,3 +15,7 @@ Ein Unterordner wird als Hinweis angezeigt, hier „Gesucht: Politiker“:
 Groß- und Kleinschreibung und kleine Tippfehler sind bei der Antwort egal.
 Bis zur Hälfte der Bilder einer Runde kommt aus diesem Ordner.
 Git ignoriert die Bilder hier, sie landen also nicht im öffentlichen Repo.
+
+Für das Spiel „Wer ist das?“ gibt es den Unterordner „Wer ist das“. Dort trägst du
+in personen.txt Links zu Fotos ein oder legst Bilder direkt hinein. Diese Fotos kommen
+nur in „Wer ist das?“ dran, nicht hier.

@@ -1,6 +1,6 @@
 # Pi mal Duell
 
-Quizshow für zwei im Browser, zum Selbsthosten: 3D-Studio mit Publikum, Moderator Rudi Mentär, zwei Kandidaten am Tisch und dreizehn Spielen. Node.js 22, keine npm-Abhängigkeiten, kein Konto, kein API-Schlüssel.
+Quizshow für zwei im Browser, zum Selbsthosten: 3D-Studio mit Publikum, Moderator Rudi Mentär, zwei Kandidaten am Tisch und vierzehn Spielen. Node.js 22, keine npm-Abhängigkeiten, kein Konto, kein API-Schlüssel.
 
 ## Starten
 
@@ -32,10 +32,13 @@ Danach `http://NAS-IP:18743` auf beiden Geräten öffnen. Nicht öffentlich ins 
 | Augenmaß | 69 Proben ohne Wissen: Uhr blind stoppen, Maß zapfen, Winkel öffnen, Kreise angleichen, Tomaten zählen. |
 | Ordnung muss sein | 33 Themen in 707 Zusammenstellungen, fünf Karten, 35 Sekunden. |
 | Nenn mir was | 87 Themen, abwechselnd nennen. Wem in 16 Sekunden nichts einfällt, der verliert. |
-| Große Klappe | 76 Themen. Überbietet euch, wie viele Begriffe ihr schafft, bis einer „Zeig’s mir!“ sagt. Dann muss der andere liefern. |
+| Große Klappe | 76 Themen. Überbietet euch, wie viele Begriffe ihr schafft, bis einer „Zeig’s mir!“ sagt. Dann muss der andere liefern und hat dafür 15 Sekunden pro gebotenem Begriff, bei 25 also 6:15 Minuten (`T.each` in `desk-games.js`). Aufgeben geht vorher. |
 | Buzzer-Duell | 376 Fragen. Bei falscher Antwort geht die Frage an das andere Pult. |
 | Was seh ich da? | 154 Bilder, die langsam erkennbar werden: unscharf, verdeckt, verpixelt oder ganz nah dran. Wer falsch buzzert, ist bei diesem Bild raus. |
+| Wer ist das? | Wie „Was seh ich da?“, nur mit Leuten: Streamer, Comedy, Politik, Sport, Musik, Film. Die Fotos bringt ihr selbst mit, siehe unten. Ab fünf Fotos ist das Spiel dabei. |
 | Wer lügt? | 84 Behauptungen mit je bis zu zehn Namen. Beide sagen verdeckt Stimmt oder Lügt. Alle Namen werden durchgespielt, wer öfter recht hat, gewinnt. |
+
+**Fotos für „Wer ist das?“:** Am schnellsten geht es über `http://localhost:8080/fotos` (mit eurem Port): Name ansehen, Bildersuche öffnen, Bild oder Bildadresse mit Strg+V einfügen, nächster Name. Die Seite antwortet nur dem PC, auf dem der Server läuft, und nicht über Docker oder einen Proxy. Von Hand geht es auch: In `eigene-bilder/Wer ist das/personen.txt` stehen 195 Namen, hinter jedes `=` kommt ein Link zu einem Foto. Die Datei legt der Server beim ersten Start aus `personen-vorlage.txt` an, Git ignoriert sie. Bilddateien im selben Ordner gehen auch, der Dateiname ist die Lösung. Der Server lädt jeden Link einmal in den Zwischenspeicher und schreibt in die Konsole, welche nicht gehen. Änderungen gelten ohne Neustart. Im Docker-Image landet der Stand vom Bauen.
 
 **Best of 5:** Jedes Spiel läuft, bis jemand drei Fragen gewonnen hat oder nicht mehr einzuholen ist. Dafür gibt es den Punkt. Ein Gleichstand zählt für niemanden. Steht es nach fünf Fragen gleich, folgt ein Stechen mit bis zu zwei Fragen, danach gibt es keinen Punkt. „Nenn mir was“, „Große Klappe“ und „Wer lügt?“ gehen über höchstens drei Runden, zwei gewinnen. Bei „Nenn mir was“ hat jeder einen Notizzettel, der nach jeder Runde leer ist.
 
@@ -51,6 +54,10 @@ Danach `http://NAS-IP:18743` auf beiden Geräten öffnen. Nicht öffentlich ins 
 
 **Kategorien:** Allgemeinwissen, Deutschland, Pop-Kultur, Streaming, Serien, Filme, Gaming und Sport lassen sich in der Lobby an- und abwählen. Hat ein Spiel für die Auswahl zu wenig Fragen, ist es ausgegraut.
 
+**Figuren:** Beide suchen sich in der Lobby eine von zwölf Figuren aus. Jede gibt es pro Duell nur einmal, der Browser merkt sich die letzte Wahl.
+
+**Kurz erklärt:** Fährt man in der Lobby über ein Spiel oder schaltet es an oder aus, läuft ein kurzer Clip mit den beiden gewählten Figuren, dazu die Regel in einem Satz. Auf dem Handy reicht Antippen.
+
 In der Lobby stellt der Host außerdem Spiele, Länge (Best of 3 bis 9) und Wertung ein: immer ein Punkt, oder steigend (das dritte Spiel zählt drei Punkte). Alle Spielstände liegen im Arbeitsspeicher, ein Neustart des Servers beendet laufende Duelle.
 
 ## Aufbau
@@ -62,15 +69,21 @@ In der Lobby stellt der Host außerdem Spiele, Länge (Best of 3 bis 9) und Wert
 | `themes.js` | Die Kategorien und welche ältere Frage wohin gehört |
 | `desk-games.js` | Regeln der fünf Pult-Spiele |
 | `geo-questions.js`, `geo-atlas-questions.js`, `geo-shapes.json` | Kartenziele, Abstände und die Formen von Flüssen, Gebirgen und Ländern |
+| `tiles.js`, `public/js/tiles.mjs`, `tile-*.mjs` | Kartenkacheln holen, Namen entfernen, zeichnen |
 | `sign-questions.js`, `signs.js`, `sign-art.json` | Kennzeichen und Flaggen, gezeichnet auf dem Server |
 | `eye-questions.js`, `public/js/eye.mjs` | Proben für „Augenmaß“ und ihre Bedienung |
 | `liar-questions.js` | Behauptungen, Wahrheiten und Lügen für „Wer lügt?“ |
+| `fotos.js`, `public/fotos.html`, `public/fotos.css`, `public/js/fotos.mjs` | Seite `/fotos` zum Einsammeln der Bilder |
+| `people-questions.js`, `eigene-bilder/Wer ist das/` | Leute für „Wer ist das?“: Liste einlesen, Links prüfen |
 | `picture-questions.js`, `eigene-bilder/` | Motive fürs Bilderrätsel und eigene Bilder: Dateiname ist die Lösung, Anleitung in `eigene-bilder/LIESMICH.txt` |
 | `photos.js` | Fotos von Wikimedia Commons samt Zwischenspeicher |
 | `*questions.js` | Alle Fragen, die neueren in `*-extra-questions.js` nach Kategorie sortiert. Lösungen gehen nie vor der Auflösung an die Browser. |
 | `public/js/studio.mjs` | 3D-Studio: Bühne, Licht, Kamera, Regie |
 | `public/js/set.mjs`, `logo-shape.mjs` | Tisch, LED-Wand mit Punktestand, 3D-Logo, Maßband-Ring |
-| `public/js/people.mjs`, `lowpoly.mjs` | Low-Poly-Figuren (Besetzung ganz unten in `lowpoly.mjs`), Haltungen, Publikum |
+| `public/js/people.mjs`, `lowpoly.mjs` | Low-Poly-Figuren, Haltungen, Publikum. Die zwölf wählbaren Figuren stehen als `PLAYERS` in `lowpoly.mjs`, ihre Namen für die Lobby als `FIGURES` in `ui.mjs` |
+| `public/js/demo.mjs`, `demo-clips.mjs` | Fenster über den Spielkacheln in der Lobby und die vierzehn Clips darin, live gezeichnet statt als Videodatei |
+| `public/js/moves.mjs` | Die 16 Gefühlsausbrüche der Kandidaten und welcher wann passt (`MOODS`). Wer wann dran ist, steht in `main.mjs` bei `emote` |
+| `public/media/figuren.webp` | Porträts für die Lobby. Nach Änderungen an den Figuren neu bauen: Server starten, dann `python3 tools/build-portraits.py http://127.0.0.1:8080 public/media/figuren.webp` (braucht playwright und Chrome) |
 | `public/js/tomatoes.mjs`, `splat.mjs` | Fliegende Tomaten und Kleckse |
 | `public/js/post.mjs` | Lichthof und Spiegelung im Boden |
 | `public/js/main.mjs`, `games.mjs` | Ablauf im Browser und die Spielansichten |
@@ -82,6 +95,12 @@ In der Lobby stellt der Host außerdem Spiele, Länge (Best of 3 bis 9) und Wert
 ```sh
 node test.js && node test-geo.js && node test-sort.js && node test-desk.js && node test-ui.js
 ```
+
+## Karten
+
+Die Übersicht liegt fertig im Projekt. Beim Reinzoomen kommen Kacheln mit Wald, Straßen, Bahn und Häusern dazu, dazu ein Relief aus echten Höhendaten. Der Server holt sie von OpenFreeMap und von den Mapzen-Kacheln auf AWS, übertragen wird nur die Kachelnummer. Bevor eine Kachel an die Browser geht, entfernt `tiles.js` alle Namen, also Orte, Straßen, Flüsse, Gipfel und Läden. Die Lösung steht damit auch nicht in den Rohdaten. Gezeichnet wird in `public/js/tile-paint.mjs`.
+
+Geladene Kacheln bleiben bis zu 90 Tage in `cache/karten`, höchstens rund 600 MB. Ohne Internet oder mit `PMD_MAPS=off` gibt es nur die eingebaute Übersicht.
 
 ## Fotos
 
@@ -106,6 +125,7 @@ Für eigene Fragen die Nummerierung beachten: neue Zeilen immer ans Ende der Lis
 - Stimmen: [Thorsten-Voice](https://github.com/thorstenMueller/Thorsten-Voice) und [Kerstin](https://github.com/rhasspy/dataset-voice-kerstin), beide CC0, gerendert mit Piper-Modellen über [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx)
 - 3D: [three.js](https://threejs.org), MIT. Schriften: Anybody und Schibsted Grotesk, SIL OFL 1.1. Lizenztexte liegen neben den Dateien.
 - Landkarte, Flüsse und Gebirge: [Natural Earth](https://www.naturalearthdata.com), gemeinfrei. Aufbereitet mit `tools/build-shapes.py`.
+- Karte beim Reinzoomen: [OpenFreeMap](https://openfreemap.org), © [OpenMapTiles](https://www.openmaptiles.org/), Daten von [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL). Höhen: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) von Mapzen, [Quellen der Höhendaten](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
 - Flaggen: [flag-icons](https://github.com/lipis/flag-icons), MIT. Schrift auf den Kennzeichen: Barlow Condensed und Noto Sans, SIL OFL 1.1. Die Kennzeichen sind Nachzeichnungen mit ausgedachten Nummern, aufbereitet mit `tools/build-signs.py`.
 - Relief: NASA-Höhendaten, gemeinfrei, über [three-globe](https://github.com/vasturiano/three-globe).
 - Musik und Geräusche sind berechnet, es stecken keine fremden Aufnahmen darin. Moderator, Spieler und Publikum sind erfunden.

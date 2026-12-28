@@ -1,4 +1,5 @@
 /* Das virtuelle Studio: Bühne, Tisch, Tribünen, LED-Wand, Licht und Kamerafahrten. */
+import { MOVES, KNOCKS, flip } from './moves.mjs';
 import * as T from '../vendor/three.min.js';
 import { Crowd, makeFigure, lookFor, HOST, SIT, STAND, rand } from './people.mjs';
 import { makeTable, makeStool, makeLogo, makeWall, makeHalo, canvasOf, textureOf, std, glow, type, RED, BLUE, GOLD, INK, TOP, TAU } from './set.mjs';
@@ -42,19 +43,21 @@ export function createStudio(canvas) {
   const floor = mesh(new T.CircleGeometry(STAGE - .04, 96), std('#ffffff', .5, .05, { map: floorTex, emissiveMap: floorTex, emissive: '#ffffff', emissiveIntensity: .24 }), 0, FLOOR + .001, 0); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
   const hoop = (r, y, thick, color, k) => { const m = mesh(new T.TorusGeometry(r, thick, 8, 120), glow(color, k), 0, y, 0); m.rotation.x = Math.PI / 2; return m; }, rim = shine(hoop(STAGE + .02, FLOOR, .035, GOLD, 1.8)), step = hoop(STAGE + .53, .12, .02, '#7a55ff', 1.6), circle = hoop(2.5, FLOOR + .008, .018, '#8f6bff', 1.7);
   mesh(new T.CircleGeometry(24, 60), std('#0e0728', .6), 0, 0, 0).rotation.x = -Math.PI / 2;
-  // ---------- Tribünen ----------
-  const seats = [], r = rand(21), topMat = std('#170d3a', .9, 0, { side: T.DoubleSide }), GAP = .82, AISLE = .085, edge = [glow(RED, 1.5), glow(BLUE, 1.5)], chairs = []; edge.forEach(m => { m.side = T.DoubleSide; });
+  // ---------- Tribünen ----------  Die Schuhspitzen enden gut 10 cm vor der Leuchtkante, sonst stehen die Leute im Licht.
+  const seats = [], r = rand(21), topMat = std('#170d3a', .9, 0, { side: T.DoubleSide }), GAP = 1.07, AISLE = .085, edge = [glow(RED, 1.5), glow(BLUE, 1.5)], chairs = []; edge.forEach(m => { m.side = T.DoubleSide; });
   for (let row = 0; row < 5; row++) {
     const rad = 6.7 + row * 1.0, y = .12 + row * .5;
     for (const side of [0, 1]) {
       const from = side ? AISLE : Math.PI + GAP, len = Math.PI - GAP - AISLE, front = rad - .5, high = row ? .5 : .3;
-      const wall = mesh(new T.CylinderGeometry(front, front, high + .2, 60, 1, true, from, len), std('#2a1a63', .7, 0, { side: T.DoubleSide }), 0, y + .2 - (high + .2) / 2, 0); wall.material.color.lerp(new T.Color(side ? BLUE : RED), .14);
+      const wall = mesh(new T.CylinderGeometry(front, front, high, 60, 1, true, from, len), std('#2a1a63', .7, 0, { side: T.DoubleSide }), 0, y - high / 2, 0); wall.material.color.lerp(new T.Color(side ? BLUE : RED), .14);
       const top = mesh(new T.RingGeometry(front, rad + .52, 60, 1, side ? -Math.PI / 2 + AISLE : Math.PI / 2 + GAP, len), topMat, 0, y, 0); top.rotation.x = -Math.PI / 2;
-      mesh(new T.CylinderGeometry(front - .005, front - .005, .035, 60, 1, true, from, len), edge[side], 0, y + .2, 0);
-      const count = Math.floor(len * rad / .72); for (let i = 0; i < count; i++) { const a = from + (i + .5 + (r() - .5) * .16) / count * len; chairs.push([Math.sin(a) * (rad + .2), y, Math.cos(a) * (rad + .2), a + Math.PI]); if (r() < .955) seats.push({ x: Math.sin(a) * rad, y, z: Math.cos(a) * rad, ry: a + Math.PI + (r() - .5) * .16, side, row }); }
+      mesh(new T.CylinderGeometry(front - .005, front - .005, .035, 60, 1, true, from, len), edge[side], 0, y - .004, 0);
+      // Stirnseite zur Bühne hin, damit man nicht unter die Stufen schaut
+      { const a = side ? Math.PI - GAP : Math.PI + GAP, cap = mesh(new T.PlaneGeometry(1.02, y), wall.material, Math.sin(a) * (rad + .01), y / 2, Math.cos(a) * (rad + .01)); cap.rotation.y = a + Math.PI / 2; }
+      const count = Math.floor(len * rad / .72); for (let i = 0; i < count; i++) { const a = from + (i + .5 + (r() - .5) * .16) / count * len; chairs.push([Math.sin(a) * (rad + .41), y, Math.cos(a) * (rad + .41), a + Math.PI]); if (r() < .955) seats.push({ x: Math.sin(a) * (rad + .17), y, z: Math.cos(a) * (rad + .17), ry: a + Math.PI + (r() - .5) * .16, side, row }); }
     }
   }
-  { const back = new T.InstancedMesh(new T.BoxGeometry(.5, .56, .07), new T.MeshLambertMaterial({ color: '#33207a' }), chairs.length), pan = new T.InstancedMesh(new T.BoxGeometry(.5, .08, .42), new T.MeshLambertMaterial({ color: '#281764' }), chairs.length), m = new T.Matrix4(), q = new T.Quaternion(); chairs.forEach(([x, y, z, ry], i) => { q.setFromAxisAngle(V(0, 1, 0), ry); back.setMatrixAt(i, m.compose(V(x, y + .62, z), q, V(1, 1, 1))); pan.setMatrixAt(i, m.compose(V(x * .985, y + .36, z * .985), q, V(1, 1, 1))); }); scene.add(back, pan); }
+  { const back = new T.InstancedMesh(new T.BoxGeometry(.5, .56, .07), new T.MeshLambertMaterial({ color: '#33207a' }), chairs.length), pan = new T.InstancedMesh(new T.BoxGeometry(.5, .08, .42), new T.MeshLambertMaterial({ color: '#281764' }), chairs.length), m = new T.Matrix4(), q = new T.Quaternion(); chairs.forEach(([x, y, z, ry], i) => { q.setFromAxisAngle(V(0, 1, 0), ry); back.setMatrixAt(i, m.compose(V(x, y + .68, z), q, V(1, 1, 1))); { const d = 1 - .2 / Math.hypot(x, z); pan.setMatrixAt(i, m.compose(V(x * d, y + .4, z * d), q, V(1, 1, 1))); } }); scene.add(back, pan); }
   const crowd = new Crowd(scene, seats);
   // ---------- LED-Wand, Logo, Lichtsäulen ----------
   const wall = makeWall(); shine(wall.root); scene.add(wall.root); const logo = makeLogo(), LOGO_AT = V(0, 3.56, -6.75); logo.root.scale.setScalar(1); logo.root.position.copy(LOGO_AT); shine(logo.root); scene.add(logo.root);
@@ -78,7 +81,7 @@ export function createStudio(canvas) {
   function setPlayers(list) {
     [0, 1].forEach(i => {
       const d = list[i], had = players[i];
-      if ((d?.name || null) !== (had?.name || null)) { if (had) scene.remove(had.fig.root); players[i] = null; if (d) { const fig = makeFigure(lookFor(i), SIT); fig.root.position.set(PLACE[i].x, FLOOR, 0); fig.root.rotation.y = PLACE[i].ry; shine(fig.root); scene.add(fig.root); players[i] = { name: d.name, fig, act: 'idle', at: 0 }; } }
+      if ((d?.name || null) !== (had?.name || null) || d && had && d.look !== had.look) { if (had) scene.remove(had.fig.root); players[i] = null; if (d) { const fig = makeFigure(lookFor(d.look ?? i, i), SIT); fig.root.position.set(PLACE[i].x, FLOOR, 0); fig.root.rotation.y = PLACE[i].ry; shine(fig.root); scene.add(fig.root); players[i] = { name: d.name, look: d.look, fig, act: 'idle', at: 0 }; } }
       const next = d ? { name: d.name, score: d.score, wins: d.wins || 0, need: d.need || 0, locked: !!d.locked } : null; if (JSON.stringify(next) === JSON.stringify(shown[i])) return; if (next && shown[i] && next.name === shown[i].name && next.score > shown[i].score) { flashAt[i] = now; } shown[i] = next; pults[i].data = next; table.paint(i); wall.setScore(shown);
     });
   }
@@ -116,6 +119,7 @@ export function createStudio(canvas) {
     return b;
   }
   function playerPose(p, i, t) {
+    if (MOVES[p.act]) { const pose = MOVES[p.act].pose(t - p.at); return i ? flip(pose) : pose; }
     const q = t + i * 2.3, side = i ? -1 : 1, since = t - p.at, sway = Math.sin(q * .5) * .1, b = { head: [-.12 + Math.sin(q * .8) * .03, sway + side * .16, 0], chest: [.06, sway * .3, 0] };
     if (p.act === 'think') { b.shR = [-1.17, .73, .08]; b.elR = [-2.28, .33, 0]; b.chest = [.14, 0, 0]; b.spine = [.13, 0, 0]; b.head = [.0 + Math.sin(q * .6) * .05, Math.sin(q * .35) * .22 + side * .2, .1]; }
     if (p.act === 'press') { const up = since < .13; b.shR = up ? [-1.25, .48, .1] : [-.77, .48, .22]; b.elR = up ? [-1.45, 0, 0] : [-1.51, .04, 0]; b.spine = [.2, 0, 0]; b.chest = [.12, 0, 0]; b.head = [-.22, 0, 0]; }
@@ -129,7 +133,7 @@ export function createStudio(canvas) {
   }
   /* Der Sieger steht auf, tanzt vor dem Tisch und stemmt die Trophäe. */
   function victoryPose(t) { const b = Math.sin(t * 6.4), j = Math.abs(b); return { y: undefined, spine: [-.04, b * .12, 0], chest: [-.04, b * .1, b * .05], head: [-.12, b * .14, 0], shR: [-.25, 0, -2.75 + b * .06], elR: [-.1, 0, -.18], shL: [-.5 - j * .5, 0, .5 + j * .9], elL: [-1.5, 0, 0], hipL: [-j * .1, 0, .1], hipR: [-j * .1, 0, -.1], lift: j * .1 }; }
-  const UP = { y: 0, hipL: [0, 0, .1], hipR: [0, 0, -.1] };
+  const UP = { y: 0, hipL: [0, 0, .1], hipR: [0, 0, -.1], knL: [0, 0, 0], knR: [0, 0, 0], anL: [0, 0, 0], anR: [0, 0, 0] };
   const tmpA = V(0, 0, 0), tmpB = V(0, 0, 0), tmpM = new T.Matrix4(), tmpQ = new T.Quaternion(), one = V(1, 1, 1), tint = new T.Color(), lampAll = [RED, BLUE, GOLD, '#ffffff'];
   let last = 0, skip = 0, speaker = null;
   function frame(ms, draw = true) {
@@ -148,7 +152,8 @@ export function createStudio(canvas) {
     camera.fov = Math.min(88, Math.max(fov * narrow, 2 * Math.atan(wide / camera.aspect) * 180 / Math.PI, 2 * Math.atan(need * (narrow > 1.3 ? 1.12 : 1) / Math.max(.1, openNow)) * 180 / Math.PI)); liftNow += (lift - liftNow) * mixIn(dt, 4); camera.setViewOffset(w, h, 0, Math.round(liftNow * h), w, h); camera.lookAt(look); camera.updateProjectionMatrix();
     // Figuren
     host.update(dt, t, hostPose(t), level(), hostAct === 'shrug' && t < hostActUntil ? -.2 : .5);
-    players.forEach((p, i) => { if (!p) return; const joy = ['sad', 'facepalm', 'hit'].includes(p.act) ? -.8 : ['win', 'point'].includes(p.act) ? 1 : .2, up = orbit === 'winner' && (winner === i || winner === null); p.fig.root.position.set(up ? PLACE[i].x * .82 : PLACE[i].x, FLOOR, up ? 1.15 : 0); p.fig.root.rotation.y = up ? 0 : PLACE[i].ry; p.fig.update(dt, t, up ? victoryPose(t + i * .2) : playerPose(p, i, t), 0, joy, up ? UP : SIT); });
+    players.forEach((p, i) => { if (!p) return; const joy = ['sad', 'facepalm', 'hit'].includes(p.act) ? -.8 : ['win', 'point'].includes(p.act) ? 1 : .2, up = orbit === 'winner' && (winner === i || winner === null); p.fig.root.position.set(up ? PLACE[i].x * .82 : PLACE[i].x, FLOOR, up ? 1.15 : 0); p.fig.root.rotation.y = up ? 0 : PLACE[i].ry; const move = !up && MOVES[p.act], pose = up ? victoryPose(t + i * .2) : playerPose(p, i, t); p.fig.update(dt, t, pose, move ? pose.talk : 0, move ? pose.joy : joy, up ? UP : pose.legs || SIT);
+      if (move) { const since = t - p.at; if (p.act === 'kopf' && KNOCKS.kopf.some(k => since > k && since < k + .12)) { pults[i].pressed = 1; pults[i].lit = now + .35; } if (since > move.stay) { p.act = p.then || (['jubel', 'mitte'].includes(move.group) ? 'idle' : 'sad'); p.at = t; } } });
     const pop = i => Math.max(0, 1 - (t - flashAt[i]) / 1.8);
     pults.forEach((p, i) => { p.pressed = Math.max(0, p.pressed - dt * 1.1); const pulse = p.lit > t ? .5 + .5 * Math.sin(t * 16) : 0; p.domeMat.emissiveIntensity = .4 + p.pressed * 2.4 + pulse * 2; p.dome.scale.y = .72 - .35 * clamp(p.pressed * 4 - 3); p.edgeMat.color.set(PLACE[i].color).multiplyScalar(1.6 + pulse * 1.6 + (focusSide === i ? .6 : 0)); rims[i].intensity = 30 + pulse * 70 + (focusSide === i ? 26 : 0) + pop(i) * 50; });
     // Lichtstimmung: bei Spannung bleibt nur der Tisch hell, bei Jubel fährt alles hoch
@@ -177,7 +182,8 @@ export function createStudio(canvas) {
     tour(list, hold = 11) { if (still) return; tour = { list, hold, i: -1, at: now + 7 }; },
     wall(state) { wall.set(state); },
     mood(name, seconds = 4) { crowd.setMood(name, now); moodUntil = seconds ? now + seconds : 0; },
-    act(i, name) { const p = players[i]; if (p && p.act !== name) { p.act = name; p.at = now; } }, actAll(name) { players.forEach((_, i) => api.act(i, name)); },
+    /* then: was nach einem Gefühlsausbruch kommt, sonst beruhigt sich die Figur von selbst. */
+    act(i, name, then = null) { const p = players[i]; if (p && (p.act !== name || MOVES[name])) { p.act = name; p.at = now; p.then = then; } }, doing(i) { return players[i]?.act; }, actAll(name) { players.forEach((_, i) => api.act(i, name)); },
     /* Das Publikum läuft rot an und wirft. targets: Liste der Spieler, die es abbekommen. */
     tomatoes(targets, count = 26, seconds = 3.2) { if (still) return; tomatoes.barrage(targets.filter(i => players[i]), now, count, seconds); }, clean() { tomatoes.clear(); }, get mess() { return tomatoes.stuck; },
     hostAct(name, seconds = 2.4) { hostAct = name; hostActUntil = now + seconds; },

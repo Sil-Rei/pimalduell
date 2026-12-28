@@ -23,5 +23,7 @@ import(root+'/public/js/lines.mjs').then(L=>{
   for(const q of deskQ.names)add('q-'+q.id,q.prompt);
   for(const [g,l] of Object.entries(L.HOST))l.forEach((x,i)=>add(L.hostKey(g,i),x));
   for(const [g,l] of Object.entries(L.CROWD))l.forEach((x,i)=>add(L.crowdKey(g,i),x[1],x[0]));
+  // Die Leute aus der Vorlage für „Wer ist das?“. Neue am Ende anhängen, dann bleiben die alten Pakete unverändert.
+  const people=require(root+'/people-questions');for(const name of people.template())add('a-who-'+people.slug(name),'Zu sehen war: '+name+'.');
   process.stdout.write(JSON.stringify(out,null,0),()=>process.exit());
 });

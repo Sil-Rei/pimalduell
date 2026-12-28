@@ -8,3 +8,6 @@ cache/
 # Eigene Raetselbilder bleiben auf deinem Rechner
 eigene-bilder/*
 !eigene-bilder/LIESMICH.txt
+!eigene-bilder/Wer ist das/
+eigene-bilder/Wer ist das/*
+!eigene-bilder/Wer ist das/personen-vorlage.txt

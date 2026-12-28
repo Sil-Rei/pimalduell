@@ -8,17 +8,19 @@ const timeline = require('./time-questions');
 const desk = require('./desk-games');
 const eye = require('./eye-questions');
 const photos = require('./photos');
+const tiles = require('./tiles');
 const zlib = require('node:zlib');
 const deck = require('./deck');
 const { valid: validThemes } = require('./themes');
 const { bank, eligible, kind, GAMES, shuffled } = deck;
 const bankById = new Map(deck.allQuestions.map(q=>[q.id,q]));
 
+const fotos = require('./fotos');
 const PORT = Number(process.env.PORT || 8080);
 const ROUND_MS = 60_000, SORT_MS = 35_000, REVEAL_MS = 15_000, DESK_REVEAL_MS = 12_000;
 const INTRO_MS = 16_500, ANNOUNCE_LONG_MS = 11_000, ANNOUNCE_SHORT_MS = 4_500;
 const VETO_MS = 20_000;
-const DESK = new Set(['name','bid','buzzer','picture','liar']), PINS = new Set(['map','plate','flag']);
+const DESK = new Set(['name','bid','buzzer','picture','who','liar']), PINS = new Set(['map','plate','flag']);
 const rooms = new Map();
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const token = () => crypto.randomBytes(24).toString('base64url');
@@ -33,7 +35,10 @@ function roomCode() {
   do { code = Array.from({length: 5}, () => alphabet[crypto.randomInt(alphabet.length)]).join(''); } while (rooms.has(code));
   return code;
 }
-function player(name) { return { id: token(), name, score: 0, streak: 0, bestStreak: 0, lastSeen: Date.now() }; }
+const LOOKS = 12;
+// Jede Figur gibt es nur einmal im Raum. Ist der Wunsch weg, gibt es die nächste freie.
+const pickLook = (room, want, own) => { const taken = room.players.filter(p => p !== own).map(p => p.look), first = Number.isInteger(want) && want >= 0 && want < LOOKS ? want : room.players.length % LOOKS; for (let i = 0; i < LOOKS; i++) { const n = (first + i) % LOOKS; if (!taken.includes(n)) return n; } return 0; };
+function player(name, look) { return { id: token(), name, look, score: 0, streak: 0, bestStreak: 0, lastSeen: Date.now() }; }
 const game = room => room.sets?.[room.gameIndex] || null;
 const question = room => game(room)?.questions[room.part] || null;
 const typeOf = q => q.type || 'estimate';
@@ -50,7 +55,7 @@ function start(room) {
   setPhase(room, 'intro', INTRO_MS);
 }
 function warm(questions) {
-  photos.warm(questions.flatMap(q => typeOf(q)==='sort' ? q.items.map(i=>bankById.get(i.photoId)).filter(Boolean) : typeOf(q)==='picture' ? q.items.slice(0,5) : [q]).map(specOf).filter(Boolean));
+  photos.warm(questions.flatMap(q => typeOf(q)==='sort' ? q.items.map(i=>bankById.get(i.photoId)).filter(Boolean) : desk.isPicture(q) ? q.items.slice(0,5) : [q]).map(specOf).filter(Boolean));
 }
 /* Weiter geht es mit der nächsten Frage desselben Spiels, oder mit dem nächsten Spiel. */
 function nextRound(room) {
@@ -203,7 +208,7 @@ function snapshot(room, p) {
   advance(room);
   const idx = room.players.indexOf(p), q = question(room), set = game(room), playing = room.phase === 'guess';
   return { v: room.v || 0, code: room.code, me: idx, host: idx === 0, phase: room.phase, round: room.roundIndex + 1, total: room.total, game: Math.max(0, room.gameIndex) + 1, part: (room.part || 0) + 1, wins: room.phase === 'guess' && set?.single && room.desk ? [...room.desk.wins] : [...(room.wins || [0,0])], need: set?.need || 0, max: set?.max || 0, type: set?.type || null, now: Date.now(), deadline: room.deadline || 0, phaseMs: room.phaseMs || 0,
-    players: room.players.map(other => ({name: other.name, score: other.score, streak: other.streak, bestStreak: other.bestStreak, online: Date.now() - other.lastSeen < 12_000, locked: room.guesses?.has(other.id) || false, ready: room.ready?.has(other.id) || false})),
+    players: room.players.map(other => ({name: other.name, look: other.look, score: other.score, streak: other.streak, bestStreak: other.bestStreak, online: Date.now() - other.lastSeen < 12_000, locked: room.guesses?.has(other.id) || false, ready: room.ready?.has(other.id) || false})),
     games: room.games, scoring: room.scoring, points: pointsOf(room), playoff: Boolean(set?.playoff), matchballs: room.phase === 'announce' ? matchballs(room) : [], early: room.phase === 'finished' && room.gameIndex + 1 < room.total, themes: room.themes, open: room.phase === 'lobby' ? deck.available(room.themes) : undefined,
     announce: room.phase === 'announce' && q ? {type: typeOf(q), first: room.firstTime} : null,
     question: playing && q && !room.desk ? publicQuestion(room, q) : null,
@@ -229,7 +234,7 @@ function auth(code, id) {
   p.lastSeen = Date.now(); room.touched = Date.now(); advance(room);
   return [room,p];
 }
-const routes = new Set(['create','join','state','wait','settings','start','guess','play','veto','next','rematch','leave']);
+const routes = new Set(['create','join','state','wait','settings','look','start','guess','play','veto','next','rematch','leave']);
 const types = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.mp3':'audio/mpeg','.wav':'audio/wav','.woff2':'font/woff2','.json':'application/json; charset=utf-8','.txt':'text/plain; charset=utf-8'};
 const zipped = new Map();
 function serveStatic(req, res, pathname) {
@@ -269,13 +274,15 @@ const server = http.createServer(async (req,res) => {
     const u = new URL(req.url,'http://localhost');
     if (req.method === 'GET' && u.pathname === '/health') return reply(res,200,{ok:true,rooms:rooms.size,questions:deck.counts(),voiceLines:Object.keys(voiceIndex).length});
     if (req.method === 'GET' && /^\/voice\/[\w-]+\.mp3$/.test(u.pathname)) return serveVoice(res,u.pathname.slice(7,-4));
+    const tile = req.method === 'GET' && u.pathname.match(/^\/tiles\/(map|relief)\/(\d{1,2})\/(\d{1,5})\/(\d{1,5})$/);
+    if (tile) return await tiles.serve(res, tile[1], ...tile.slice(2).map(Number));
     if (req.method === 'GET' && /^\/api\/photo\/[\w-]+$/.test(u.pathname)) {
       const id=u.pathname.split('/').at(-1);
       let found=null, hide=false;
       for (const room of rooms.values()) {
         const q=question(room); if(!q||room.phase!=='guess'&&room.phase!=='reveal')continue;
         if(String(q.id)===id){found=q;hide=q.type==='time'&&room.phase==='guess';if(!hide)break;}
-        else if(q.type==='picture'&&room.desk&&q.items[room.desk.index].id===id){found=q.items[room.desk.index];hide=room.phase==='guess'&&room.desk.stage!=='show';if(!hide)break;}
+        else if(desk.isPicture(q)&&room.desk&&q.items[room.desk.index].id===id){found=q.items[room.desk.index];hide=room.phase==='guess'&&room.desk.stage!=='show';if(!hide)break;}
         else if(q.type==='sort'&&q.items.some(i=>String(i.photoId)===id))found=bankById.get(Number(id));
       }
       if(!found)return reply(res,404,{error:'Kein aktuelles Rundenbild.'});
@@ -283,13 +290,14 @@ const server = http.createServer(async (req,res) => {
       // File names and credits often contain the year, so they stay hidden until the reveal.
       return reply(res,200,{photo:photo&&hide?{src:photo.src}:photo});
     }
+    if (u.pathname === '/fotos' || u.pathname.startsWith('/fotos/')) return await fotos.serve(req,res,u.pathname);
     if (req.method === 'GET' && !u.pathname.startsWith('/api/')) { if (serveStatic(req,res,u.pathname)) return; return reply(res,404,{error:'Nicht gefunden.'}); }
     const action = u.pathname.startsWith('/api/') ? u.pathname.slice(5) : '';
     if (!routes.has(action) || req.method !== 'POST') return reply(res,404,{error:'Nicht gefunden.'});
     const b = await body(req);
     if (action === 'create') {
       const name = cleanName(b.name); if (!name) fail('Gib dir einen Namen.'); limitCreation(req);
-      const code = roomCode(), p = player(name);
+      const code = roomCode(), p = player(name, pickLook({players:[]}, b.look));
       const room = {code,players:[p],phase:'lobby',roundIndex:-1,gameIndex:-1,themes:validThemes(b.themes),total:validTotal(b.total),games:validGames(b.games),scoring:b.scoring==='rising'?'rising':'flat',v:1,deadline:0,used:new Set(),touched:Date.now(),ready:new Set()};
       rooms.set(code,room); return reply(res,200,{token:p.id,state:snapshot(room,p)});
     }
@@ -299,7 +307,7 @@ const server = http.createServer(async (req,res) => {
       if (!name) fail('Gib dir einen Namen.');
       if (room.players.length >= 2 || room.phase !== 'lobby') fail('Der Raum ist schon voll.',409);
       if (room.players.some(p => p.name.toLocaleLowerCase('de') === name.toLocaleLowerCase('de'))) fail('Ihr braucht unterschiedliche Namen.');
-      const p = player(name); room.players.push(p); room.touched = Date.now(); bump(room); return reply(res,200,{token:p.id,state:snapshot(room,p)});
+      const p = player(name, pickLook(room, b.look)); room.players.push(p); room.touched = Date.now(); bump(room); return reply(res,200,{token:p.id,state:snapshot(room,p)});
     }
     const [room,p] = auth(b.code,b.token);
     if (action === 'wait' && b.v === room.v) {
@@ -314,6 +322,12 @@ const server = http.createServer(async (req,res) => {
       if(b.themes!==undefined)room.themes=validThemes(b.themes);
       if(b.scoring!==undefined)room.scoring=b.scoring==='rising'?'rising':'flat';
       bump(room);
+    }
+    if (action === 'look') {
+      if (room.phase !== 'lobby') fail('Die Figur wählst du vor der Show.');
+      if (!Number.isInteger(b.look) || b.look < 0 || b.look >= LOOKS) fail('Diese Figur gibt es nicht.');
+      if (room.players.some(o => o !== p && o.look === b.look)) fail('Die Figur sitzt schon am anderen Pult.');
+      p.look = b.look; bump(room);
     }
     if (action === 'start') {
       if (room.phase !== 'lobby' || room.players[0] !== p || room.players.length !== 2) fail('Wartet, bis ihr zu zweit seid.');
@@ -374,5 +388,5 @@ const server = http.createServer(async (req,res) => {
   } catch(e) { if (!e.status) console.error(e); if (!res.headersSent) reply(res,e.status || 500,{error:e.status ? e.message : 'Serverfehler. Versuch es erneut.'}); }
 });
 setInterval(() => { const now = Date.now(); for (const [code,r] of rooms) { if (now-r.touched > 6*3600_000) rooms.delete(code); else advance(r); } for (const [k,v] of createRate) if (now-v.at(-1)>60_000) createRate.delete(k); },150).unref();
-if (require.main === module) server.listen(PORT,'0.0.0.0',()=>console.log(`Pi mal Duell: Port ${PORT} · ${Object.values(deck.counts()).reduce((a,b)=>a+b)} Fragen`));
+if (require.main === module) server.listen(PORT,'0.0.0.0',()=>{console.log(`Pi mal Duell: Port ${PORT} · ${Object.values(deck.counts()).reduce((a,b)=>a+b)} Fragen`);require('./people-questions').init();console.log(`Fotos dafür einsammeln: http://localhost:${PORT}/fotos`);});
 module.exports = {server,rooms,bank,eligible,kind,GAMES};

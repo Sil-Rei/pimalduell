@@ -2,7 +2,7 @@
 /* Der Kartenstapel: Hier liegen alle Fragen nach Spiel und Kategorie sortiert, und hier wird gemischt. */
 const crypto=require('node:crypto');
 const allQuestions=require('./questions'),geo=require('./geo-questions'),sorting=require('./sort-questions'),timeline=require('./time-questions'),prices=require('./price-questions'),pictures=require('./picture-questions');
-const {buzzer,names}=require('./desk-questions'),{topics}=require('./liar-questions'),desk=require('./desk-games'),{plates,flags}=require('./sign-questions'),eye=require('./eye-questions');
+const people=require('./people-questions'),{buzzer,names}=require('./desk-questions'),{topics}=require('./liar-questions'),desk=require('./desk-games'),{plates,flags}=require('./sign-questions'),eye=require('./eye-questions');
 const {THEMES,forEstimate,forPrice,forTime,forPicture}=require('./themes');
 // Rechen-, Umrechnungs- und Dichteaufgaben. Sie bleiben in der Liste, damit die Nummern stimmen, werden aber nie gespielt.
 const derived=new Set([58,69,79,85,86,93,96,99,100,101,102,103,104,106,107,109,111,112,113,114,115,116,118,125,126,128,130,131,132,134,158,168,174,175,194,198,213,216,217,218,222,223,224,225,227,228,229,231,313,322,323,324,325,365,377,385,386,387,389,390,391,392,393,394,395,396,397,398,400,411,414,428,451,535,536,537,538,539,540,541,542,545,546,550,551,557]);
@@ -16,12 +16,13 @@ const kind=q=>q.unit==='km/h'||q.category==='Geschwindigkeit'?'speed':measuremen
    Buzzer und Bilderrätsel zählen ihre Fragen selbst (single), weil dort alles an einem Stück läuft. */
 const BEST={need:3,max:5,extra:2};
 const SHORT={need:2,max:3,extra:1};
-const RULES={estimate:BEST,price:BEST,time:BEST,map:BEST,plate:BEST,flag:BEST,sort:BEST,eye:BEST,liar:SHORT,name:SHORT,bid:SHORT,buzzer:{...BEST,single:true},picture:{...BEST,single:true}};
+const RULES={estimate:BEST,price:BEST,time:BEST,map:BEST,plate:BEST,flag:BEST,sort:BEST,eye:BEST,liar:SHORT,name:SHORT,bid:SHORT,buzzer:{...BEST,single:true},picture:{...BEST,single:true},who:{...BEST,single:true}};
 const GAMES=Object.keys(RULES);
-const drawn=type=>{const r=RULES[type];return r.max+r.extra+(type==='picture'?desk.SPARE:0);};
-const groupOf={estimate:q=>q.category,price:q=>q.unit,time:q=>Math.floor((q.answer-1820)/35),map:q=>q.region,plate:q=>q.topic,flag:q=>q.region,eye:q=>q.kind,sort:q=>q.group,picture:q=>q.kind};
+const drawn=type=>{const r=RULES[type];return r.max+r.extra+(type==='picture'||type==='who'?desk.SPARE:0);};
+const groupOf={estimate:q=>q.category,price:q=>q.unit,time:q=>Math.floor((q.answer-1820)/35),map:q=>q.region,plate:q=>q.topic,flag:q=>q.region,eye:q=>q.kind,sort:q=>q.group,picture:q=>q.kind,who:q=>q.hint};
 const pools={
   estimate:()=>bank,price:()=>PRICES,time:()=>TIMES,map:()=>geo.questions,sort:()=>sorting.questions,plate:()=>plates,flag:()=>flags,eye:()=>eye.questions,name:()=>names,bid:()=>BIDS,buzzer:()=>buzzer,liar:()=>topics,
+  who:()=>people.ready(),
   picture:()=>[...PICTURES,...themed(pictures.own(),forPicture)],
 };
 // Fürs Reizen braucht ein Thema genug Einträge, sonst ist nach zwei Geboten Schluss.
@@ -34,11 +35,12 @@ const inThemes=(type,themes)=>pools[type]().filter(q=>q.themes.some(t=>themes.in
 const counted=new Map();
 function available(themes){
   const key=themes.join();
-  if(!counted.has(key))counted.set(key,Object.fromEntries(GAMES.map(type=>{
+  if(!counted.has(key))counted.set(key,Object.fromEntries(GAMES.filter(type=>type!=='who').map(type=>{
     const list=inThemes(type,themes),enough=list.length>=drawn(type)&&(type!=='sort'||new Set(list.map(q=>q.group)).size>=3);
     return [type,enough?list.length:0];
   })));
-  return counted.get(key);
+  // Eure eigene Fotoliste kann sich jederzeit ändern und wird deshalb immer frisch gezählt.
+  const who=new Set(inThemes('who',themes).map(q=>q.answer)).size;return {...counted.get(key),who:who>=people.MIN?who:0};
 }
 const pick=list=>list[crypto.randomInt(list.length)];
 function shuffled(list){const a=[...list];for(let i=a.length-1;i>0;i--){const j=crypto.randomInt(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;}
@@ -71,15 +73,26 @@ function drawPictures(room){
   const rest=[];while(own.length+rest.length<total){const more=draw(room,'picture',total-own.length-rest.length).filter(q=>q.kind!=='own'&&!rest.includes(q));if(!more.length)break;rest.push(...more);}
   const all=[...own,...rest],first=RULES.picture.max;return [...shuffled(all.slice(0,first)),...all.slice(first)];
 }
+/* Jede Person höchstens einmal pro Spiel, Unverbrauchte zuerst, und die Bereiche (Streamer, Politik …) wechseln sich ab. */
+function drawPeople(room,count){
+  const pool=inThemes('who',room.themes),old=q=>(room.dealt.has(q.id)?2:0)+(room.used.has(q.id)?1:0),names=new Set(),groups={},out=[];
+  let list=shuffled(pool).sort((a,b)=>old(a)-old(b));
+  while(out.length<count){
+    list=list.filter(q=>!names.has(q.answer));if(!list.length)break;const best=old(list[0]),fresh=list.filter(q=>old(q)===best),least=Math.min(...fresh.map(q=>groups[q.hint]||0)),q=fresh.find(x=>(groups[x.hint]||0)===least);
+    out.push(q);names.add(q.answer);groups[q.hint]=(groups[q.hint]||0)+1;room.dealt.add(q.id);
+  }
+  return out;
+}
 function dealGame(room,type){
   if(type==='picture')return [desk.pictureDuel(drawPictures(room))];
+  if(type==='who')return [desk.whoDuel(drawPeople(room,drawn('who')))];
   const items=draw(room,type,drawn(type));
   if(type==='buzzer')return [desk.buzzerDuel(items)];
   return items.map(wrap(type));
 }
 const wrap=type=>({name:desk.nameRound,bid:desk.bidRound,liar:desk.liarRound})[type]||(q=>q);
 /* Ersatz für eine annullierte Frage. Beim Buzzern und beim Bilderrätsel ist es eine einzelne Frage, sonst eine ganze Runde. */
-const spare=(room,type)=>wrap(type)(draw(room,type,1)[0]);
+const spare=(room,type)=>type==='who'?drawPeople(room,1)[0]:wrap(type)(draw(room,type,1)[0]);
 /* Jedes gewählte Spiel kommt gleich oft und nie zweimal hintereinander. */
 function dealMatch(room){
   const open=available(room.themes),games=room.games.filter(g=>open[g]),order=[];if(!games.length)return null;

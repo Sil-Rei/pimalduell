@@ -174,7 +174,7 @@ function own(){
     let list;try{list=fs.readdirSync(dir,{withFileTypes:true});}catch{return;}
     for(const e of list){
       const file=path.join(dir,e.name);
-      if(e.isDirectory()){if(!hint&&!e.name.startsWith('.'))read(file,e.name);continue;}
+      if(e.isDirectory()){if(!hint&&!e.name.startsWith('.')&&e.name!=='Wer ist das')read(file,e.name);continue;}      // „Wer ist das?“ ist ein eigenes Spiel
       if(!e.isFile()||!TYPES.test(e.name)||e.name.startsWith('.'))continue;
       let size=0;try{size=fs.statSync(file).size;}catch{}
       const names=e.name.replace(TYPES,'').split(';').map(s=>s.replace(/_/g,' ').replace(/\s*\(\d+\)$/,'').trim()).filter(Boolean),accept=accepts(names[0]||'',names.slice(1));

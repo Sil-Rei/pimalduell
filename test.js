@@ -1,4 +1,5 @@
 'use strict';
+process.env.PMD_PICTURES_DIR=require('node:path').join(require('node:os').tmpdir(),'pmd-ohne-bilder');        // Eure eigenen Bilder bleiben aus den Tests raus
 const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 process.env.PMD_PHOTO_CACHE_DIR=fs.mkdtempSync(path.join(os.tmpdir(),'pmd-'));
 const {post,get,match,next,toGuess,run,rooms,forward,dealt,current}=require('./test-helpers');
@@ -16,12 +17,23 @@ run('Ablauf, Wertung, Fotos, Raumrechte',async()=>{
   for(const q of [...time.questions,...price.questions]){assert.ok(q.photo.file||q.photo.title);assert.ok(q.note.length>10);}
   for(const q of time.questions)assert.ok(!q.prompt.includes(String(q.answer)),'Jahr steht in der Frage: '+q.prompt);
   const health=await (await get('/health')).json();assert.equal(health.questions.estimate,bank.length);
-  for(const p of ['/','/style.css','/js/main.mjs','/js/studio.mjs','/js/set.mjs','/js/people.mjs','/js/lowpoly.mjs','/js/post.mjs','/js/picture.mjs','/js/tomatoes.mjs','/js/splat.mjs','/audio/splat.mp3','/audio/gavel.mp3','/js/eye.mjs','/media/map-states.json','/js/logo-shape.mjs','/vendor/three.min.js','/fonts/anybody.woff2','/audio/theme.mp3','/media/map-world.json','/media/atlas-a.png']){const r=await get(p);assert.equal(r.status,200,p);await r.arrayBuffer();}
+  for(const p of ['/','/style.css','/js/main.mjs','/js/studio.mjs','/js/set.mjs','/js/people.mjs','/js/lowpoly.mjs','/js/post.mjs','/js/picture.mjs','/js/tomatoes.mjs','/media/figuren.webp','/js/demo.mjs','/fotos.html','/fotos.css','/js/fotos.mjs','/js/moves.mjs','/js/demo-clips.mjs','/js/splat.mjs','/audio/splat.mp3','/audio/gavel.mp3','/js/eye.mjs','/js/tiles.mjs','/js/tile-load.mjs','/js/tile-paint.mjs','/js/tile-worker.mjs','/media/map-states.json','/js/logo-shape.mjs','/vendor/three.min.js','/fonts/anybody.woff2','/audio/theme.mp3','/media/map-world.json','/media/atlas-a.png']){const r=await get(p);assert.equal(r.status,200,p);await r.arrayBuffer();}
   for(const p of ['/server.js','/time-questions.js','/sign-art.json','/geo-shapes.json','/../server.js','/%2e%2e/server.js','/js/../../server.js','/voice/index.json'])assert.equal((await get(p)).status,404,p);
   // Raum und Rechte
   const [cs,c]=await post('create',{name:'Ada',total:5,games:['estimate','quatsch'],themes:['wissen']});assert.equal(cs,200);assert.deepEqual(c.state.games,['estimate']);
   const a={code:c.state.code,token:c.token};assert.equal((await post('start',a))[0],400);
   const [,j]=await post('join',{code:a.code,name:'Bob'}),b={code:a.code,token:j.token};
+  // Zwölf Figuren, jede nur einmal im Raum, gewählt wird in der Lobby
+  {const [,h]=await post('create',{name:'Ada',look:7}),x={code:h.state.code,token:h.token},[,k]=await post('join',{code:x.code,name:'Bob',look:7}),y={code:x.code,token:k.token},looks=async()=>(await post('state',x))[1].players.map(p=>p.look);
+    assert.deepEqual(await looks(),[7,8],'Wunsch vergeben: nächste freie Figur');assert.equal((await post('look',{...y,look:7}))[0],400);for(const bad of [12,-1,1.5,'3',null])assert.equal((await post('look',{...y,look:bad}))[0],400,String(bad));
+    assert.equal((await post('look',{...y,look:2}))[0],200);assert.deepEqual(await looks(),[7,2]);await post('start',x);assert.equal((await post('look',{...y,look:4}))[0],400,'nur in der Lobby');
+    const [,d]=await post('create',{name:'Eva',look:'quatsch'});assert.equal(d.state.players[0].look,0);
+    const {FIGURES}=await import('./public/js/ui.mjs'),{PLAYERS}=await import('./public/js/lowpoly.mjs');assert.equal(FIGURES.length,12);assert.equal(PLAYERS.length,12);
+    // Gefühlsausbrüche: jede Auswahl gibt es wirklich, jede Haltung besteht aus gültigen Zahlen, zweimal spiegeln ändert nichts
+    const {MOVES,MOODS,KNOCKS,flip}=await import('./public/js/moves.mjs');for(const id of [...Object.values(MOODS).flat(),...Object.keys(KNOCKS),'auslachen','schwitzen','warten'])assert.ok(MOVES[id],id);
+    for(const [id,m] of Object.entries(MOVES)){assert.ok(m.name&&m.stay>2&&m.stay<8,id);for(let q=0;q<m.stay;q+=.1){const p=m.pose(q);for(const v of [...Object.values(p),...Object.values(p.legs||{})])for(const n of Array.isArray(v)?v:[v])assert.ok(typeof n==='object'||typeof n==='boolean'||['head','chest','seat'].includes(n)||Number.isFinite(n),id+' '+n);assert.equal(JSON.stringify(flip(flip(p))).replace(/-0(?=[,\]])/g,'0'),JSON.stringify(p).replace(/-0(?=[,\]])/g,'0'),id);}}
+    // Zu jedem Spiel gibt es in der Lobby einen Clip, und keine Beispielfrage nimmt eine echte vorweg
+    const {GAMES}=await import('./public/js/ui.mjs'),{EXAMPLES,length}=await import('./public/js/demo-clips.mjs'),pool=fs.readdirSync(__dirname).filter(f=>/questions\.js$/.test(f)).map(f=>fs.readFileSync(path.join(__dirname,f),'utf8')).join('\n');assert.deepEqual(Object.keys(EXAMPLES).sort(),Object.keys(GAMES).sort());for(const [k,q] of Object.entries(EXAMPLES)){assert.ok(length(k)>3&&length(k)<9,k);if(!['picture','who','liar','plate','flag'].includes(k))assert.ok(!pool.includes(q),q);}for(const w of ['Wanne-Eickel','Wurstsorten','Nudelsorten','Gummibärchen sind'])assert.ok(!pool.includes(w),w);}
   assert.equal((await post('join',{code:a.code,name:'Cem'}))[0],409);assert.equal((await post('state',{code:a.code,token:'x'}))[0],403);assert.equal((await post('settings',{...b,total:9}))[0],400);
   // wait antwortet sofort bei alter Version und sonst erst bei einer Änderung
   const v=(await post('state',a))[1].v,waiting=post('wait',{...a,v});await new Promise(r=>setTimeout(r,60));await post('settings',{...a,scoring:'rising'});const [,woken]=await waiting;assert.equal(woken.scoring,'rising');assert.ok(woken.v>v);
@@ -69,7 +81,7 @@ run('Ablauf, Wertung, Fotos, Raumrechte',async()=>{
   // Mix: alle Spiele gleich oft, nie zweimal hintereinander
   const mix=await match({total:9}),order=mix.room.sets.map(g=>g.type);assert.equal(new Set(order).size,Math.min(9,GAMES.length));assert.ok(order.every((x,i)=>!i||x!==order[i-1]));
   // Kategorien: Es kommen nur gewählte dran, Spiele ohne genug Fragen fallen weg
-  for(const theme of Object.keys(THEMES)){const open=deck.available([theme]);assert.ok(Object.values(open).filter(Boolean).length>=5,theme);const k=await match({total:9,themes:[theme]});assert.deepEqual(k.s.themes,[theme]);for(const g of k.room.sets){assert.ok(open[g.type],theme+' '+g.type);for(const q of g.questions)for(const x of g.type==='buzzer'||g.type==='picture'||g.type==='name'||g.type==='bid'?q.items:[q.topic?.claim?q.topic:q])assert.ok(x.themes.includes(theme),theme+': '+(x.prompt||x.claim));}}
+  for(const theme of Object.keys(THEMES)){const open=deck.available([theme]);assert.ok(Object.values(open).filter(Boolean).length>=5,theme);const k=await match({total:9,themes:[theme]});assert.deepEqual(k.s.themes,[theme]);for(const g of k.room.sets){assert.ok(open[g.type],theme+' '+g.type);for(const q of g.questions)for(const x of g.type==='buzzer'||g.type==='picture'||g.type==='who'||g.type==='name'||g.type==='bid'?q.items:[q.topic?.claim?q.topic:q])assert.ok(x.themes.includes(theme),theme+': '+(x.prompt||x.claim));}}
   const [,l]=await post('create',{name:'Eva',themes:['quatsch'],total:20}),host={code:l.state.code,token:l.token};assert.equal(l.state.themes.length,8);assert.equal(l.state.total,5);assert.equal((await post('settings',{...host,themes:['stream'],games:['time','price']}))[1].open.time,0);await post('join',{code:host.code,name:'Kim'});assert.equal((await post('start',host))[0],400);await post('settings',{...host,games:['time','map']});assert.equal((await post('start',host))[0],200);assert.ok(rooms.get(host.code).sets.every(g=>g.type==='map'));
   // Einspruch: Die Uhr steht, der andere entscheidet. Bei Ja wird alles zurückgenommen und dieselbe Stelle neu gespielt.
   k=await duel({total:3});await k.play(0);y=await k.play(0);{
@@ -86,6 +98,6 @@ run('Ablauf, Wertung, Fotos, Raumrechte',async()=>{
   // Augenmaß: freie Zahl auf der Skala, Lösungen zum Schätzen bleiben geheim
   k=await match({games:['eye'],total:9});const kinds=new Set();for(const g of k.room.sets)for(const q of g.questions)kinds.add(q.kind);assert.equal(kinds.size,7);y=await toGuess(k);{const q=current(k);assert.ok(!('answer'in y.question));assert.equal((await post('guess',{...k.a,round:1,guess:q.max+1}))[0],400);assert.equal((await post('guess',{...k.a,round:1,guess:'5'}))[0],400);await post('guess',{...k.a,round:1,guess:q.answer});y=(await post('guess',{...k.b,round:1,guess:q.answer*.8}))[1];assert.equal(y.result.entries[0].won,true);assert.ok(y.result.setup.kind);}
   assert.equal((await post('leave',mix.b))[0],200);assert.equal((await post('state',mix.a))[0],404);
-  assert.ok(asked.length>0&&asked.every(u=>!/Ada|Bob/.test(u)));
+  assert.ok(asked.length>0&&asked.every(u=>!/(?<![A-Za-z])(?:Ada|Bob)(?![a-z])/.test(decodeURIComponent(u))));
   return Object.entries(deck.counts()).map(([k,n])=>k+' '+n).join(', ');
 });
