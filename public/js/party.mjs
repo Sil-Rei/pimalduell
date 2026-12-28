@@ -167,9 +167,10 @@ export function rhythmGuess(s, act) {
     const from = t < p.count ? p.listen : p.tap, k = (t - from) / p.bars; $('needle').style.left = Math.max(0, Math.min(1, k)) * 100 + '%'; $('needle').style.opacity = k > -.02 && k < 1.02 ? 1 : 0;
     if (t > p.tap + p.bars + 500 && performance.now() > sent) { sent = performance.now() + 1500; act('guess', { guess: taps, round: s.round }); }
   }
+  // Beim Nachklopfen bleibt es still: Der Ton käme aus der Box immer einen Hauch zu spät und brächte einen nur raus.
   function tap() {
-    const t = Math.round(clock() - p.tap); if (paused || t < -600 || t > p.bars + 500 || taps.length >= 60) { if (phase !== 'done') audio.drum('tick', 0, { gain: .12 }); return; }
-    audio.drum(q.sound); taps.push(Math.max(t, taps.at(-1) ?? t)); yarn.insertAdjacentHTML('beforeend', knot(q, Math.max(0, Math.min(p.bars, t)), 'own', COLORS[s.me])); $('count').textContent = taps.length; pulse('hit');
+    const t = Math.round(clock() - p.tap); if (paused || t < -600 || t > p.bars + 500 || taps.length >= 60) return;
+    taps.push(Math.max(t, taps.at(-1) ?? t)); yarn.insertAdjacentHTML('beforeend', knot(q, Math.max(0, Math.min(p.bars, t)), 'own', COLORS[s.me])); $('count').textContent = taps.length; pulse('hit');
   }
   const key = e => { if (e.code !== 'Space' || e.ctrlKey || e.altKey || e.metaKey || /INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return; e.preventDefault(); if (!e.repeat) tap(); }, up = e => { if (e.code === 'Space') e.preventDefault(); };
   pad.onpointerdown = e => { e.preventDefault(); audio.unlock(); tap(); }; pad.oncontextmenu = e => e.preventDefault(); addEventListener('keydown', key); addEventListener('keyup', up);
