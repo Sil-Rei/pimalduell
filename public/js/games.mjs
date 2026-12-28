@@ -73,7 +73,7 @@ export const tips = (s, main, sub) => `<div class="tips">${s.result.entries.map(
 /* Zwischenstand des Spiels, nach der letzten Frage der Spielgewinn. */
 export function standing(s) {
   const r = s.result, t = r.set, [a, b] = t.wins, name = i => esc(s.players[i].name), hi = Math.max(a, b), lo = Math.min(a, b), score = `${hi} zu ${lo}`, p = t.points === 1 ? 'einen Punkt' : t.points + ' Punkte', even = r.entries.every(e => e.tie);
-  if (t.over && t.winners.length) { const w = t.winners[0]; return { side: w, text: t.playoff ? `<b>${name(w)} gewinnt das Stechen</b> und damit das ganze Duell.` : `<b>${name(w)} gewinnt das Spiel ${score}</b> und bekommt ${p}.${t.early ? ' Das ist nicht mehr einzuholen!' : t.next === 'playoff' ? ' Damit steht es insgesamt gleich, also gibt es ein Stechen.' : ''}` }; }
+  if (t.over && t.winners.length) { const w = t.winners[0]; return { side: w, text: t.playoff ? `<b>${name(w)} gewinnt das Stechen</b> und damit das ganze Duell.` : `<b>${name(w)} gewinnt das Spiel ${score}</b> und bekommt ${p}.${t.doubled?.[1 - w] && !t.doubled[w] ? ` Den Extrapunkt hat ${name(1 - w)} spendiert.` : ''}${t.early ? ' Das ist nicht mehr einzuholen!' : t.next === 'playoff' ? ' Damit steht es insgesamt gleich, also gibt es ein Stechen.' : ''}` }; }
   if (t.over) return { text: a ? `<b>Auch nach dem Stechen ${a} zu ${b}.</b> Keiner bekommt den Punkt.` : 'Dieses Spiel bringt niemandem einen Punkt.' };
   if (t.playoff) return { text: '<b>Wieder gleich.</b> Das Stechen geht weiter.' };
   const no = even ? '<b>Gleichstand, das zählt für niemanden.</b> ' : '', last = t.part >= t.max;

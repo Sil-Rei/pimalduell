@@ -24,6 +24,8 @@ const PORT = Number(process.env.PORT || 8080);
 const ROUND_MS = 60_000, SORT_MS = 35_000, REVEAL_MS = 15_000, DESK_REVEAL_MS = 12_000;
 const INTRO_MS = 16_500, ANNOUNCE_LONG_MS = 14_500, ANNOUNCE_SHORT_MS = 6_500;
 const VETO_MS = 20_000;
+// Wer gegen einen Joker kontern will, braucht einen Moment. Das Klopapier hält höchstens so lange.
+const COUNTER_MS = 7_000, PAPER_MS = 9_000, JOKERS = ['double','paper'];
 const DESK = new Set(['name','bid','buzzer','picture','liar','allin','lexikon','ears','curling']), PINS = new Set(['map','plate','flag']);
 const rooms = new Map();
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -32,6 +34,8 @@ const cleanName = v => typeof v === 'string' ? v.trim().replace(/\s+/g, ' ').sli
 // Ein Duell besteht aus mehreren Spielen, jedes Spiel aus bis zu fünf Fragen.
 const validTotal = n => [3, 5, 7, 9].includes(Number(n)) ? Number(n) : 5;
 const validGames = list => { const set = Array.isArray(list) ? GAMES.filter(g => list.includes(g)) : []; return set.length ? set : [...GAMES]; };
+// Beide Joker sind an, solange der Host nichts anderes sagt. Eine leere Liste heißt: ohne Joker.
+const validJokers = list => Array.isArray(list) ? JOKERS.filter(j => list.includes(j)) : [...JOKERS];
 const publicDir = path.join(__dirname, 'public');
 
 function roomCode() {
@@ -49,7 +53,7 @@ function setPhase(room, phase, ms) { room.phase = phase; room.phaseMs = ms; room
 function start(room) {
   const sets = deck.dealMatch(room); if (!sets) fail('Für diese Kategorien gibt es in den gewählten Spielen zu wenig Fragen.');
   room.sets = sets; room.gameIndex = -1; room.part = 0; room.wins = [0,0]; room.over = true; room.active = false; room.after = 'game';
-  room.history = []; room.roundIndex = -1; room.veto = null; room.seen = new Set(); room.desk = null; room.result = null;
+  room.history = []; room.roundIndex = -1; room.veto = null; room.seen = new Set(); room.desk = null; room.result = null; room.spent = [{},{}]; room.doubled = [false,false]; room.paper = [null,null];
   room.players.forEach(p => { p.score = 0; p.streak = 0; p.bestStreak = 0; });
   // Nur die Fotos vorladen, die ziemlich sicher drankommen. Der Rest folgt, wenn es knapp wird.
   room.sets.forEach(g => warm(g.questions.slice(0, g.need)));
@@ -64,14 +68,14 @@ function nextRound(room) {
   if (!room.over) { room.part++; room.roundIndex++; warm(game(room).questions.slice(room.part + 1, room.part + 2)); return openRound(room); }
   if (room.after === 'end') return setPhase(room, 'finished', 0);
   if (room.after === 'playoff') room.sets.push(deck.dealPlayoff(room));
-  room.gameIndex++; room.roundIndex++; room.part = 0; room.wins = [0,0]; room.over = room.active = false;
+  room.gameIndex++; room.roundIndex++; room.part = 0; room.wins = [0,0]; room.over = room.active = false; room.doubled = [false,false]; room.paper = [null,null];
   const { type, playoff } = game(room);
   room.firstTime = !room.seen.has(type) && !playoff; room.seen.add(type);
-  setPhase(room, 'announce', playoff ? 7_000 : (room.firstTime ? ANNOUNCE_LONG_MS : ANNOUNCE_SHORT_MS) + (room.gameIndex ? 0 : 3_000));
+  setPhase(room, 'announce', playoff ? 7_000 : (room.firstTime ? ANNOUNCE_LONG_MS : ANNOUNCE_SHORT_MS + ([0,1].some(i => holds(room, i, 'double')) ? 3_500 : 0)) + (room.gameIndex ? 0 : 3_000));
 }
 function openRound(room) {
   const current = question(room);
-  room.drafts = new Map();
+  room.drafts = new Map(); room.paper = [null,null];
   room.vetoed = new Set(); room.vetoEnd = null; room.undo = { players: room.players.map(({ score, streak, bestStreak }) => ({ score, streak, bestStreak })), wins: [...room.wins], active: room.active };
   room.used.add(current.id);
   if (current.type === 'sort') {
@@ -90,27 +94,54 @@ function endVeto(room, how) {
   const now = Date.now(), { by, since } = room.veto, paused = now - since; room.veto = null; room.vetoEnd = how;
   if (how === 'yes') return annul(room);
   if (how !== 'withdrawn') room.vetoed.add(by);
-  room.deadline += paused; room.opened += paused; if (room.desk && room.phase === 'guess') { desk.pause(room.desk, paused); room.deadline = room.desk.deadline; }
+  room.deadline += paused; room.opened += paused; room.paper.forEach(p => { if (p) { p.since += paused; p.until += paused; } }); if (room.desk && room.phase === 'guess') { desk.pause(room.desk, paused); room.deadline = room.desk.deadline; }
   bump(room);
 }
 function annul(room) {
   const set = game(room), old = room.desk, single = Boolean(set.single && old), item = deck.spare(room, set.type);
   if (room.phase === 'reveal') room.history.pop();
+  // Zählt die Frage nicht, war auch das Klopapier umsonst: Die Rolle kommt zurück.
+  room.paper.forEach((p, i) => { if (p && !single) room.spent[1 - i].paper = 0; }); room.paper = [null,null];
   room.undo.players.forEach((p, i) => Object.assign(room.players[i], p)); room.wins = [...room.undo.wins]; room.active = room.undo.active;
   room.over = false; room.after = null; room.result = null; room.guesses = new Map(); room.sortItems = null; room.roundIndex++; room.redo = true;
   if (!single) { set.questions = [...set.questions]; set.questions[room.part] = item; warm([item]); return openRound(room); }
   room.used.add(item.id); desk.redo(old, question(room), item, Date.now()); room.vetoed = new Set(); room.vetoEnd = null; setPhase(room, 'guess', ROUND_MS); room.deadline = old.deadline;
 }
 const pointsAt = (room, index) => room.scoring === 'rising' && index < room.total ? index + 1 : 1;
-const pointsOf = room => pointsAt(room, Math.max(0, room.gameIndex));
+/* ---------- Joker ---------- */
+// Jeder hat jeden Joker einmal pro Duell. Der Großmaul-Joker macht das Spiel für beide einen Punkt wertvoller,
+// das Klopapier nimmt dem anderen Pult kurz die Sicht.
+const holds = (room, i, kind) => room.jokers.includes(kind) && !room.spent?.[i][kind];
+const mayDouble = (room, i) => room.phase === 'announce' && !game(room).playoff && holds(room, i, 'double');
+// Eingewickelt wird nur, wer gerade etwas tun kann. Sonst wäre der Joker verschenkt.
+const mayPaper = (room, i) => room.phase === 'guess' && !room.veto && holds(room, i, 'paper') && !wrapped(room, 1 - i) && (room.desk ? desk.busy(room.desk, 1 - i) : !room.guesses.has(room.players[1 - i].id));
+const wrapped = (room, i) => { const p = room.paper?.[i]; return room.phase === 'guess' && p && !p.done && (room.veto?.since ?? Date.now()) < p.until ? p : null; };
+// Beim Einprägen ist das Klopapier tabu, sonst wäre die Frage schon verloren.
+const paperFrom = (room, q) => q?.type === 'color' ? room.opened + colors.previewMs : q?.type === 'props' ? room.opened + propGames.previewMs : 0;
+function playJoker(room, i, move) {
+  const now = Date.now();
+  if (move === 'double') {
+    if (!mayDouble(room, i)) fail(holds(room, i, 'double') ? 'Den Großmaul-Joker setzt man bei der Ansage.' : 'Den Großmaul-Joker hast du nicht mehr.', 409);
+    room.spent[i].double = room.gameIndex + 1; room.doubled[i] = true; room.ready = new Set(); room.deadline = Math.max(room.deadline, now + COUNTER_MS);
+  } else if (move === 'paper') {
+    if (!mayPaper(room, i)) fail(holds(room, i, 'paper') ? 'Das andere Pult hat gerade nichts zu tun. Warte auf den richtigen Moment.' : 'Deine Klorolle ist leer.', 409);
+    if (now < paperFrom(room, question(room))) fail('Beim Einprägen wird nicht gewickelt. Gleich!', 409);
+    room.spent[i].paper = room.gameIndex + 1; room.paper[1 - i] = { since: now, until: now + PAPER_MS, done: false };
+  } else if (move === 'wipe') { const p = wrapped(room, i); if (p) p.done = true; }
+  else fail('Diesen Joker gibt es nicht.');
+  bump(room);
+}
+const pointsOf = room => pointsAt(room, Math.max(0, room.gameIndex)) + (room.doubled || []).filter(Boolean).length;
 /* Wie viele Punkte nach dem laufenden Spiel noch zu holen sind. */
 const pointsLeft = room => { let sum = 0; for (let i = room.gameIndex + 1; i < room.total; i++) sum += pointsAt(room, i); return sum; };
+/* Wer zurückliegt und seinen Großmaul-Joker noch hat, kann in einem späteren Spiel einen Punkt mehr holen. */
+const reach = (room, i) => pointsLeft(room) + (room.gameIndex + 1 < room.total && holds(room, i, 'double') ? 1 : 0);
 /* Wer würde mit diesem Spiel uneinholbar davonziehen? */
-const matchballs = room => { const [a, b] = room.players.map(p => p.score), p = pointsOf(room), left = pointsLeft(room); return [a + p - b > left, b + p - a > left].flatMap((yes, i) => yes ? [i] : []); };
+const matchballs = room => { const [a, b] = room.players.map(p => p.score), p = pointsOf(room); return [a + p - b > reach(room, 1), b + p - a > reach(room, 0)].flatMap((yes, i) => yes ? [i] : []); };
 /* Was kommt nach diesem Spiel? Ist die Führung nicht mehr einzuholen, ist Schluss. Steht es am Ende gleich, gibt es ein Stechen. */
 function whatNext(room) {
   const [a, b] = room.players.map(p => p.score);
-  if (Math.abs(a - b) > pointsLeft(room)) return 'end';
+  if (Math.abs(a - b) > reach(room, a < b ? 0 : 1)) return 'end';
   if (room.gameIndex + 1 < room.total) return 'game';
   return room.active && !game(room).playoff ? 'playoff' : 'end';
 }
@@ -127,7 +158,7 @@ function settle(room, entries, tally) {
   const winners = room.over && lead ? [a > b ? 0 : 1] : [], points = pointsOf(room);
   winners.forEach(i => { room.players[i].score += points; });
   room.after = room.over ? whatNext(room) : null;
-  return { type, game: room.gameIndex + 1, part: played, wins: [...wins], need, max, single: Boolean(single), playoff: Boolean(playoff), over: room.over, winners, points, next: room.after || 'question', early: room.after === 'end' && room.gameIndex + 1 < room.total };
+  return { type, game: room.gameIndex + 1, part: played, wins: [...wins], need, max, single: Boolean(single), playoff: Boolean(playoff), over: room.over, winners, points, doubled: [...room.doubled], next: room.after || 'question', early: room.after === 'end' && room.gameIndex + 1 < room.total };
 }
 function revealDesk(room) {
   const q = question(room), r = desk.result(room.desk, q);
@@ -281,6 +312,7 @@ function snapshot(room, p) {
   const idx = room.players.indexOf(p), q = question(room), set = game(room), playing = room.phase === 'guess';
   return { v: room.v || 0, code: room.code, me: idx, host: idx === 0, phase: room.phase, round: room.roundIndex + 1, total: room.total, game: Math.max(0, room.gameIndex) + 1, part: (room.part || 0) + 1, wins: room.phase === 'guess' && set?.single && room.desk ? [...room.desk.wins] : [...(room.wins || [0,0])], need: set?.need || 0, max: set?.max || 0, type: set?.type || null, now: Date.now(), deadline: room.deadline || 0, phaseMs: room.phaseMs || 0,
     players: room.players.map(other => ({name: other.name, score: other.score, streak: other.streak, bestStreak: other.bestStreak, online: Date.now() - other.lastSeen < 12_000, locked: room.guesses?.has(other.id) || false, ready: room.ready?.has(other.id) || false})),
+    jokers: room.jokers, joker: { left: room.players.map((_, i) => ({ double: holds(room, i, 'double'), paper: holds(room, i, 'paper') })), doubled: [...(room.doubled || [false,false])], mayDouble: mayDouble(room, idx), mayPaper: mayPaper(room, idx), from: playing ? paperFrom(room, q) : 0, paper: room.players.map((_, i) => { const p = wrapped(room, i); return p && { since: p.since, until: p.until }; }) },
     games: room.games, scoring: room.scoring, points: pointsOf(room), playoff: Boolean(set?.playoff), matchballs: room.phase === 'announce' ? matchballs(room) : [], early: room.phase === 'finished' && room.gameIndex + 1 < room.total, themes: room.themes, open: room.phase === 'lobby' ? deck.available(room.themes) : undefined,
     announce: room.phase === 'announce' && q ? {type: typeOf(q), first: room.firstTime} : null,
     question: playing && q && !room.desk ? publicQuestion(room, q) : null,
@@ -307,7 +339,7 @@ function auth(code, id) {
   p.lastSeen = Date.now(); room.touched = Date.now(); advance(room);
   return [room,p];
 }
-const routes = new Set(['create','join','state','wait','settings','start','draft','guess','play','veto','next','rematch','leave']);
+const routes = new Set(['create','join','state','wait','settings','start','draft','guess','play','veto','joker','next','rematch','leave']);
 const types = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.mp3':'audio/mpeg','.wav':'audio/wav','.woff2':'font/woff2','.json':'application/json; charset=utf-8','.txt':'text/plain; charset=utf-8'};
 const zipped = new Map();
 function serveStatic(req, res, pathname) {
@@ -372,7 +404,7 @@ const server = http.createServer(async (req,res) => {
     if (action === 'create') {
       const name = cleanName(b.name); if (!name) fail('Gib dir einen Namen.'); limitCreation(req);
       const code = roomCode(), p = player(name);
-      const room = {code,players:[p],phase:'lobby',roundIndex:-1,gameIndex:-1,themes:validThemes(b.themes),total:validTotal(b.total),games:validGames(b.games),scoring:b.scoring==='rising'?'rising':'flat',v:1,deadline:0,used:new Set(),touched:Date.now(),ready:new Set()};
+      const room = {code,players:[p],phase:'lobby',roundIndex:-1,gameIndex:-1,themes:validThemes(b.themes),total:validTotal(b.total),games:validGames(b.games),scoring:b.scoring==='rising'?'rising':'flat',jokers:validJokers(b.jokers),v:1,deadline:0,used:new Set(),touched:Date.now(),ready:new Set()};
       rooms.set(code,room); return reply(res,200,{token:p.id,state:snapshot(room,p)});
     }
     if (action === 'join') {
@@ -395,6 +427,7 @@ const server = http.createServer(async (req,res) => {
       if(b.games!==undefined)room.games=validGames(b.games);
       if(b.themes!==undefined)room.themes=validThemes(b.themes);
       if(b.scoring!==undefined)room.scoring=b.scoring==='rising'?'rising':'flat';
+      if(b.jokers!==undefined)room.jokers=validJokers(b.jokers);
       bump(room);
     }
     if (action === 'start') {
@@ -410,7 +443,11 @@ const server = http.createServer(async (req,res) => {
       else if ((b.move === 'yes' || b.move === 'no') && !mine) endVeto(room, b.move);
       else fail('Darüber entscheidet das andere Pult.');
     }
-    if (room.veto && ['draft','guess','play','next'].includes(action)) fail('Erst muss der Einspruch geklärt werden.',409);
+    if (room.veto && ['draft','guess','play','joker','next'].includes(action)) fail('Erst muss der Einspruch geklärt werden.',409);
+    if (action === 'joker') {
+      if (b.round !== room.roundIndex + 1) fail('Diese Runde ist vorbei.',409);
+      playJoker(room, room.players.indexOf(p), b.move);
+    }
     if (action === 'draft') {
       if (room.phase !== 'guess' || b.round !== room.roundIndex + 1 || room.guesses.has(p.id)) fail('Diese Runde nimmt keine Tipps mehr an.',409);
       const q=question(room);

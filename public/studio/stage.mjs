@@ -9,12 +9,14 @@ import { createGags, STARS, paperRoll } from './gags.mjs';
 import { createPost } from './post.mjs';
 import { EXTRA, RIMS, DRAPE, MORPH, floorMap, createMorph } from './worlds.mjs';
 import { CURTAIN } from './partyworlds.mjs';
+import { createJokers } from './jokers.mjs';
 import { level } from '../js/audio.mjs';
 const calm = matchMedia('(prefers-reduced-motion: reduce)'), PLAYER_Y = .44, body = document.body;
 /* Einstellungen: Standort, Blickpunkt, Öffnungswinkel, benötigte halbe Breite, Anhebung bei wenig Platz, Fahrt */
 const SHOTS = {
   door: [[-1.2, 4.3, 16.6], [1.5, 3.3, 0], 32, 5, 0, .5], lobby: [[0, 4.2, 16.4], [0, 3.35, 0], 31, 6, -.3, .35], wide: [[0, 4.4, 16.8], [0, 3.15, 0], 30, 6.1, -.2, .3], hostWide: [[1.5, 3.1, 11.8], [0, 3.3, -1], 33, 3.8, -.75, .5],
   duel: [[0, 3.2, 13.6], [0, 2.7, .3], 30, 5.7, -.05, .25], high: [[6.2, 9.2, 13.4], [.2, 2.2, -.8], 31, 6, .1, .7], over0: [[-8.6, 3.9, 8.6], [.9, 2.8, -.8], 34, 4.6, 0, .6], over1: [[8.6, 3.9, 8.6], [-.9, 2.8, -.8], 34, 4.6, 0, .6],
+  loud0: [[-2.5, 3.3, 9.6], [-4.1, 3.2, .6], 33, 1.9, .1, .3], loud1: [[2.5, 3.3, 9.6], [4.1, 3.2, .6], 33, 1.9, .1, .3],
   p0: [[-2.7, 2.75, 8.1], [-4.2, 2.25, 1], 27, 1.6, .1, .35], p1: [[2.7, 2.75, 8.1], [4.2, 2.25, 1], 27, 1.6, .1, .35], crowdL: [[.4, 3.1, 3.6], [-7.6, 3.5, -4.8], 36, 3, .4, .8], crowdR: [[-.4, 3.1, 3.6], [7.6, 3.5, -4.8], 36, 3, .4, .8], finale: [[0, 2.9, 12.4], [0, 3.3, 0], 33, 5.7, .3, 1], gag: [[0, 4, 0], [0, 4, -9], 30, 1.5, .1, .3],
 };
 function build() {
@@ -90,10 +92,12 @@ function build() {
     if (!morph.active) { dressing.settle(t); light.uFloorA.value = light.uFloorB.value; light.uWipe.value.set(99, 99, 0); roll.v = 0; post.flash.value = 0; for (const a of [...players, host]) a.panic = 0; }
   }
   function endIntro() { if (!intro) return; intro = null; post.flash.value = 0; plane.boom.visible = false; gags.six(null); confetti.stop(); plane.mesh.visible = plane.shade.visible = false; host.group.visible = true; roll.v = 0; card3(''); players.forEach(p => p.play('idle', t)); fromCam = null; shot = 'none'; go('wide', .1); shotAt = t; }
+  const jokers = createJokers(scene, shadows, players, DESK_X, DESK_Z);
   // ---------- Kommandos ----------
   const cues = {
     raise(o) { if (!o || typeof o !== 'object') return; const c = o.card, old = view.card; if (!c || !old || abs(c.top - old.top) + abs(c.left - old.left) + abs(c.bottom - old.bottom) + abs(c.right - old.right) > 1) view.at = performance.now(); view = { ...o, at: view.at }; },
     setPlayers(list) { roster = list; [0, 1].forEach(i => { const p = list[i]; cast(i, p?.name ?? null); if (p && desks.cards[i].score !== undefined && desks.cards[i].score !== p.score) desks.pop(i, t); desks.cards[i].score = p?.score; desks.cards[i].draw(p); }); },
+    mouths(list) { jokers.mouths(list, t); }, wrap(i, on) { jokers.wrap(i, on, t); }, jokersOff() { jokers.clear(t); },
     lobby() { endIntro(); won = null; focus = null; tense = false; tours = null; trophy.hide(); confetti.stop(); tomatoes.clear(); rescue.hide(); players.forEach(p => p.play('idle', t)); world('mix', false); go('lobby', 1.6); body.classList.remove('prize'); }, wall(o) { wall.set(o, t); },
     cut(name, seconds) { tours = null; if (morph.active && morph.age < morph.length - .5) { after = [name, seconds]; return; } go(name, seconds); }, world(id) { world(id); }, tour(list) { tours = { list, i: 0, next: t + 7, gag: true }; }, gag(name, sec = .1) { gagName = name || null; go('gag', sec); }, streak() { gags.streak(t); }, hostAct(kind, sec) { host.gesture(kind, sec, t); }, act(i, name) { if (name === 'locked' && t - players[i].press < .5) return void setTimeout(() => players[i].play('locked', t), 420); players[i].play(name, t); }, actAll(name) { players.forEach(p => p.play(name, t)); }, press(i) { players[i].press = t; desks.press(i, t); },
     flash(i, sec = 1.2) { flash[i] = t + sec; }, focus(i) { focus = i ?? null; crowd.look(i === null || i === undefined ? 0 : i ? .3 : -.3, i === null || i === undefined ? 0 : 1); }, mood(kind, sec) { crowd.mood(kind, sec, t); tense = kind === 'tense'; if (kind === 'boo') gags.provoke(t); moodUntil = t + (sec || 0); if (kind === 'cheer' && sec > 5) crowd.wave(t + 1.2); },
@@ -144,7 +148,7 @@ function build() {
     const speaking = body.dataset.speaking === 'host'; host.talk = mix(host.talk, speaking ? clamp(level() * 1.25) : 0, 1 - Math.exp(-dt * 26)); const demoTalk = body.classList.contains('demo') && globalThis.StageAudio?.speaking?.(); if (demoTalk) host.talk = .5 + .5 * sin(t * 17);
     const lean = focus === 0 ? -1 : focus === 1 ? 1 : 0; host.gaze[0] = mix(host.gaze[0], lean * .9, 1 - Math.exp(-dt * 5)); host.look[0] = lean * .5; players.forEach((p, i) => { const other = focus !== null && focus !== i ? (i ? -1 : 1) : speaking && sin(t * .7 + i * 2) > .1 ? (i ? -.6 : .6) : 0; p.gaze[0] = mix(p.gaze[0], other * 1.25, 1 - Math.exp(-dt * 4)); p.look[0] = other * .8; });
     if (intro) { const a = t - intro.from; host.group.position.set(a > 3.9 && a < LAND ? plane.hostX(a) : 0, a > 3.9 && a < LAND ? plane.hostY(a) : .37, -.75); if (a > 3.9 && a < LAND) host.act = 'cheer'; else if (host.act === 'cheer') host.act = 'idle'; } else { if (host.act === 'cheer') host.act = 'idle'; host.group.position.set(0, .37, -.75); }
-    for (const a of players) a.update(t, dt, rest); host.update(t, dt, rest); catUpdate(dt); desks.update(t); wall.update(t); if (wall.mode === 'picture' && (ready & 7) === 0) wall.refresh(); air.update(rest ? 0 : t); dressing.update(rest ? 60 : t, dt, light); crowd.update(t, dt, crowdTalks()); confetti.update(t); trophy.update(t); tomatoes.update(t, players); rescue.update(t);
+    for (const a of players) a.update(t, dt, rest); host.update(t, dt, rest); catUpdate(dt); desks.update(t); wall.update(t); if (wall.mode === 'picture' && (ready & 7) === 0) wall.refresh(); air.update(rest ? 0 : t); dressing.update(rest ? 60 : t, dt, light); crowd.update(t, dt, crowdTalks()); confetti.update(t); trophy.update(t); tomatoes.update(t, players); rescue.update(t); jokers.update(t);
     if (intro) playIntro(dt); frameWhenFree(dt); morphStep(dt); if (after && !morph.active) { go(...after); after = null; } applyCamera(); post.focus.set(eye.distanceTo(aim), shot === 'gag' || /^(p\d|crowd)/.test(shot) ? 3.2 : 7.5, morph.active ? .3 : 1); gags.update(t, dt, rest, camera, energy);
     // Flaum, solange die Grafikkarte Luft hat
     { const v = look.fuzz && !near; for (const a of [...players, host]) a.fluffy(v); gagStar?.fluffy(look.fuzz && shot === 'gag'); }
@@ -160,7 +164,7 @@ function build() {
   const setFor = s => s.phase === 'lobby' || s.phase === 'finished' || s.entrance ? 'mix' : SET_OF[s.type || s.question?.type || s.announce?.type || s.desk?.kind || s.result?.type] || 'mix';
   function sync(s) { if (intro && !s.entrance && !body.classList.contains('demo')) endIntro(); people(s); world(setFor(s), s.phase === 'announce' || s.phase === 'guess' || body.classList.contains('demo')); }
   function cut(s) { sync(s); if (body.classList.contains('demo')) { if (s.phase === 'finished') { const [a, b] = s.players; cues.setPlayers(s.players.map(p => ({ ...p, need: 0, wins: 0 }))); cues.winner(a.score === b.score ? null : a.score > b.score ? 0 : 1); } else if (s.round === 1) { cues.setPlayers(s.players.map(p => ({ ...p, score: 0 }))); cues.flyIn(0); } else { endIntro(); go(s.round % 2 ? 'over1' : 'over0', .1); tours = { list: ['wide', 'high', 'hostWide', 'p1'], i: -1, next: t + 1.6 }; } } }
-  function home() { endIntro(); morph.stop(); after = null; won = null; view = { top: 0, bottom: innerHeight, card: null, at: 0 }; cues.setPlayers([]); cues.lobby(); wall.set({ mode: 'logo' }, t); shot = 'none'; go(innerWidth > 820 ? 'door' : 'wide', .1); }
+  function home() { endIntro(); morph.stop(); after = null; won = null; view = { top: 0, bottom: innerHeight, card: null, at: 0 }; jokers.clear(t); cues.setPlayers([]); cues.lobby(); wall.set({ mode: 'logo' }, t); shot = 'none'; go(innerWidth > 820 ? 'door' : 'wide', .1); }
   function react(result, s, bad) { if (bad >= 0) { cues.tomatoes([bad], 26, 3.6); players[bad].play('hit', t); cues.mood('rage', 6); tours = null; go('p' + bad, .4); } }
   requestAnimationFrame(frame); return { cues, cut, sync, home, react, info: () => ({ dpr: quality.used, scale: quality.scale, level: quality.level, ms: quality.slow, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, set: dressing.id, shot }), debug: { go, scene, shadows, quality, resize, light, dressing, crowd, players, host, gags, post, truss, morph, world, get t() { return t; }, set view(v) { view = v; }, renderer } };
 }
