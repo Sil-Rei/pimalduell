@@ -59,13 +59,25 @@ async function fakeLexikon(){
   const m=await match({games:['lexikon']}),item=()=>current(m).items[m.room.desk.index];let s=await toGuess(m);
   const write=(p,text)=>play(p,m.room.roundIndex+1,{move:'write',text,step:m.room.desk.step}),pick=(p,by)=>play(p,m.room.roundIndex+1,{move:'pick',step:m.room.desk.step,number:m.room.desk.options.findIndex(o=>o.by===by)});
   assert.equal(s.desk.word,item().word);assert.ok(!JSON.stringify(s).includes(item().meaning));
-  assert.equal((await write(m.a,'kurz'))[0],400);assert.equal((await write(m.a,item().meaning))[0],400);
+  assert.equal((await write(m.a,'ab'))[0],400);assert.equal((await write(m.a,item().meaning))[0],400);
   await write(m.a,'Zange für besonders störrische Knöpfe');s=await state(m.b);assert.deepEqual(s.desk.done,[true,false]);assert.ok(!JSON.stringify(s).includes('störrische'));
   assert.equal((await write(m.b,'zange für besonders störrische Knöpfe'))[0],400);
   s=(await write(m.b,'Tanzschritt aus dem Oberallgäu von 1911'))[1];assert.equal(s.desk.stage,'vote');assert.equal(s.desk.options.length,5);
   // Wer was geschrieben hat, bleibt bis zur Auflösung geheim. Nur die eigene Lüge ist markiert und gesperrt.
   assert.ok(s.desk.options.every(o=>!('by' in o)));assert.equal(s.desk.options.filter(o=>o.own).length,1);assert.equal((await pick(m.a,0))[0],400);
   await pick(m.a,'truth');s=(await pick(m.b,0))[1];assert.equal(s.desk.stage,'truth');assert.deepEqual(s.desk.gain,[2,0]);assert.deepEqual(s.desk.fooled,[false,true]);assert.equal(s.desk.meaning,item().meaning);
+  // Zeit um, nichts abgegeben: Was im Feld steht, zählt trotzdem. Alte Pakete und fremde Wörter nicht, und drüben sieht es niemand.
+  forward(T.truth+10);s=await state(m.a);const jot=(p,revision,text,word=item().word)=>post('draft',{...p,round:m.room.roundIndex+1,revision,guess:{word,text}});
+  assert.equal(s.desk.draft,'');assert.equal((await jot(m.a,2,'Hut für nervöse Hühner'))[0],200);assert.equal((await jot(m.a,1,'Hut'))[0],200);assert.equal((await jot(m.a,3,'Quatsch','Falsches Wort'))[0],409);
+  await jot(m.b,1,item().meaning);assert.equal((await state(m.a)).desk.draft,'Hut für nervöse Hühner');assert.ok(!JSON.stringify(await state(m.b)).includes('nervöse'));
+  // Eine neue Frage nach dem Einspruch fängt mit leerem Blatt an, die alte Mitschrift kommt nicht mehr durch.
+  const old=item().word;await post('veto',{...m.a,move:'ask',round:m.room.roundIndex+1});assert.equal((await jot(m.a,4,'Zu spät'))[0],409);await post('veto',{...m.b,move:'yes',round:m.room.roundIndex+1});
+  s=await state(m.a);assert.equal(s.desk.stage,'write');assert.notEqual(item().word,old);assert.equal(s.desk.draft,'');assert.equal((await jot(m.a,9,'Alte Lüge',old))[0],409);
+  await jot(m.a,10,'Hut für nervöse Hühner');await jot(m.b,2,item().meaning);forward(T.write+10);s=await state(m.a);
+  assert.equal(s.desk.stage,'vote');assert.equal(s.desk.options.find(o=>o.own).text,'Hut für nervöse Hühner');assert.equal(s.desk.lost,null);
+  s=await state(m.b);assert.ok(!s.desk.options.some(o=>o.own));assert.match(s.desk.lost,/Wahrheit/);assert.equal((await jot(m.b,11,'Nachgereicht'))[0],409);
+  // Niemand wählt: kein Punkt, und das nächste Wort kommt trotzdem.
+  forward(T.vote+10);s=await state(m.a);assert.deepEqual(s.desk.gain,[0,0]);assert.deepEqual(s.desk.wins,[2,0]);
   // Ohne eigene Lügen füllt das Haus auf.
   forward(T.truth+10);await state(m.a);forward(T.write+10);s=await state(m.a);assert.equal(s.desk.stage,'vote');assert.equal(s.desk.options.length,4);
   await pick(m.a,'truth');await pick(m.b,'house');forward(T.truth+10);s=await state(m.a);assert.equal(s.phase,'reveal');assert.equal(s.result.winner,0);assert.deepEqual(s.players.map(p=>p.score),[1,0]);

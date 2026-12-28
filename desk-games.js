@@ -186,6 +186,8 @@ function play(d,q,who,b,now,fail){
   }
   fail('Das geht gerade nicht.');
 }
+/* Zwischenstand beim Tippen. Nur das Fake-Lexikon sammelt welche. */
+const draft=(d,q,who,g,revision)=>!d.done&&Boolean(PARTY[d.kind]?.draft?.(d,q,who,g,revision));
 function view(d,q,me){
   const base={kind:d.kind,step:d.step,stage:d.stage,since:d.since,deadline:d.deadline};
   if(PARTY[d.kind])return {...base,...PARTY[d.kind].view(d,q,me)};
@@ -208,4 +210,4 @@ function result(d,q){
   const rest=list.entries.filter((_,i)=>!d.taken.has(i)).map(e=>e.label);
   return {title:list.title,question:list.prompt,detail:d.said.length+' von '+list.entries.length+' genannt',missing:rest.slice(0,14),more:Math.max(0,rest.length-14),tallies:[0,1].map(i=>d.said.filter(s=>s.by===i).length+' genannt'),reason,winner};
 }
-module.exports={busy,partyDuel,curlingRound,bidRound,redo,pause,buzzerDuel,nameRound,pictureDuel,liarRound,SPARE,ready,nextPicture,begin,tick,play,view,result,T};
+module.exports={busy,partyDuel,curlingRound,bidRound,redo,pause,buzzerDuel,nameRound,pictureDuel,liarRound,SPARE,ready,nextPicture,begin,tick,play,draft,view,result,T};

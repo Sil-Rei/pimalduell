@@ -67,22 +67,49 @@ export function curveOf(s) {
 // ---------- Fake-Lexikon ----------
 let lie = { id: '', text: '' };
 const LIES = ['Ein Beruf? Ein Werkzeug? Ein Schmerz?', 'Je trockener, desto glaubwürdiger.', 'Denk an ein Amt. Dann denk schlimmer.', 'Klingt es nach Oma? Dann schreib was mit Oma.'];
-export function lexikonView(s, act) {
-  const d = s.desk, id = s.round + ':' + d.step, write = d.stage === 'write', truth = d.stage === 'truth'; let low;
+/* Fahrplan der Auflösung in Millisekunden: Wahl, Lügen vom Haus, Lügen der Pulte, Wahrheit, Abrechnung. */
+export function unveil(d) {
+  const at = d.options.map(() => 0); let t = 1900; const open = (who, gap) => { const hit = d.options.flatMap((o, i) => o.by === who ? [i] : []); hit.forEach(i => { at[i] = t; }); if (hit.length) t += gap; };
+  open('house', 900); open(0, 1300); open(1, 1300); const truth = t; open('truth', 0); return { picks: [500, 1000], at, truth, sum: truth + 900 };
+}
+/* Meckert der Server über die Lüge, steht das direkt am Feld. */
+export function complain(text) { const el = $('left'); if (!el || !$('lie')) return false; el.textContent = text; el.className = 'bad'; audio.play('wrong', { gain: .4 }); $('field').focus({ preventScroll: true }); return true; }
+/* Eine Zeile je Pult: Was es geglaubt hat, wen es reingelegt hat und was das bringt. */
+function verdictOf(s, i) {
+  const d = s.desk, by = d.picks[i] === null ? null : d.options[d.picks[i]].by, rival = nameOf(s, 1 - i);
+  const belief = by === 'truth' ? '<b class="yes">Wahrheit erkannt</b>' : by === null ? 'Nichts gewählt' : by === 'house' ? 'Glaubt dem Haus. Autsch.' : `Fällt auf ${rival} rein`;
+  const trick = d.fooled[1 - i] ? `<b class="yes">${rival} reingelegt</b>` : d.options.some(o => o.by === i) ? 'Lüge nicht verkauft' : 'Keine Lüge abgegeben';
+  return `<div class="lex-sum side${i} ${d.gain[i] ? 'up' : ''}"><i class="face"></i><p><strong>${nameOf(s, i)}</strong><span>${belief}</span><span>${trick}</span><small>${d.wins[i]} von ${d.need} Punkten</small></p><em>${d.gain[i] ? '+' + d.gain[i] : '0'}</em></div>`;
+}
+function truthView(s) {
+  const d = s.desk, stamp = o => o.by === 'truth' ? '<b class="lex-tag">Echt!</b>' : o.by === 'house' ? '<b class="lex-tag">Vom Haus gelogen</b>' : `<b class="lex-tag"><i class="face"></i>Gelogen von ${nameOf(s, o.by)}</b>`;
+  return `<div class="lex-cards">${d.options.map((o, i) => { const fans = [0, 1].filter(p => d.picks[p] === i); return `<div class="lex-card ${o.by === 'truth' ? 'real' : o.by === 'house' ? 'filler' : 'side' + o.by + ' lied'}" data-card="${i}">${stamp(o)}<p>${esc(o.text)}</p>${fans.length ? `<div class="lex-fans">${fans.map(p => `<span class="lex-fan side${p}" data-fan="${p}"><i class="face"></i>${nameOf(s, p)} glaubt das</span>`).join('')}</div>` : ''}</div>`; }).join('')}</div>
+    <div class="lex-sums" id="lexSums">${[0, 1].map(i => verdictOf(s, i)).join('')}</div>${d.more ? `<p class="note">${esc(d.more)}</p>` : ''}`;
+}
+function playTruth(s) {
+  const d = s.desk, plan = unveil(d), gone = Math.max(0, s.now - d.since), app = $('app'), on = (el, ms) => { if (!el) return; if (calm() || ms <= gone) el.classList.add('on'); else later(() => el.classList.add('on'), ms - gone); };
+  [0, 1].forEach(p => on(app.querySelector(`[data-fan="${p}"]`), plan.picks[p])); plan.at.forEach((ms, i) => on(app.querySelector(`[data-card="${i}"]`), ms)); on($('lexSums'), plan.sum);
+  // Auf dem Handy liegt die Abrechnung unter dem Rand.
+  later(() => { const el = $('lexSums'); if (el && el.getBoundingClientRect().bottom > innerHeight) el.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'end' }); }, Math.max(0, plan.sum - gone));
+}
+export function lexikonView(s, act, draft) {
+  const d = s.desk, id = s.round + ':' + d.index + ':' + d.word, write = d.stage === 'write', truth = d.stage === 'truth'; let low;
   if (write) {
-    if (lie.id !== id) lie = { id, text: '' };
-    low = d.mine !== null ? `<p class="told">„${esc(d.mine)}“</p>${rival(s)}` : `<form id="lie" autocomplete="off"><label class="lie-field"><span>Was könnte das sein? Erfinde eine Erklärung, die das andere Pult dir glaubt.</span><textarea id="field" maxlength="90" rows="2" placeholder="${LIES[d.index % LIES.length]}">${esc(lie.text)}</textarea><small id="left"></small></label><button class="go">Lüge abgeben</button></form>${rival(s)}`;
-  } else if (!truth) low = `<p class="lex-ask">Eine Erklärung ist echt. Welche?</p>${choices(d.options, o => esc(o.text) + (o.own ? '<small>Deine Lüge</small>' : ''), o => o.own || d.mine !== null)}${rival(s)}`;
+    if (lie.id !== id) lie = { id, text: d.draft || '' };
+    low = d.mine !== null ? `<p class="told"><small>Deine Lüge liegt</small>„${esc(d.mine)}“</p>${rival(s)}` : `<form id="lie" autocomplete="off"><label class="lie-field"><span>Was könnte das sein? Erfinde eine Erklärung, die das andere Pult dir glaubt.</span><textarea id="field" maxlength="90" rows="2" placeholder="${LIES[d.index % LIES.length]}">${esc(lie.text)}</textarea><small id="left"></small></label><button class="go">Fertig gelogen</button></form>${rival(s)}`;
+  } else if (truth) low = truthView(s);
   else {
-    const from = o => o.by === 'truth' ? 'Echt!' : o.by === 'house' ? 'Vom Haus erfunden' : 'Gelogen von ' + s.players[o.by].name;
-    low = `<div class="choices">${d.options.map((o, i) => `<div class="choice ${o.by === 'truth' ? 'right' : [0, 1].includes(o.by) ? 'side' + o.by + ' faked' : 'pale'}" style="--d:${o.by === 'truth' ? 1.1 : .15 + i * .22}s"><kbd>${i + 1}</kbd><span>${esc(o.text)}<small>${esc(from(o))}</small></span>${[0, 1].filter(p => d.picks[p] === i).map(p => badge(s, p)).join('')}</div>`).join('')}</div>
-      <p class="lex-gain">${d.gain.map((g, i) => `<span class="side${i}"><b>+${g}</b> ${nameOf(s, i)}${g ? `: ${[d.found[i] ? 'Wahrheit erkannt' : '', d.fooled[1 - i] ? 'Lüge verkauft' : ''].filter(Boolean).join(' und ')}` : ''}</span>`).join('')}</p>${d.more ? `<p class="note">${esc(d.more)}</p>` : ''}`;
+    const mine = o => o.own ? `<em class="own-lie side${s.me}">Deine Lüge</em>` : '', chosen = i => d.mine === i ? `<em class="own-lie side${s.me}">Deine Wahl</em>` : '';
+    low = `<p class="lex-ask">${d.mine === null ? 'Eine Erklärung ist echt. Welche?' : 'Deine Wahl steht.'}</p>${d.lost ? `<p class="lex-lost">Deine Lüge ist nicht dabei. ${esc(d.lost)}</p>` : ''}${choices(d.options, (o, i) => mine(o) + chosen(i) + esc(o.text), o => o.own || d.mine !== null)}${rival(s)}`;
   }
-  $('app').innerHTML = card('lexikon', `${duelHead(s, `<b class="tally">${d.wins[0]}</b>`, `<b class="tally">${d.wins[1]}</b>`)}<div class="entry"><p>Stichwort ${d.index + 1}${d.index >= d.count ? '' : ` von höchstens ${d.count}`}</p><h1 ${d.word.length > 17 ? 'data-long' : ''}>${esc(d.word)}</h1></div>${low}`, 'at-' + d.stage);
-  if (!write && !truth) { if (d.mine !== null) $('app').querySelector(`[data-pick="${d.mine}"]`)?.classList.add('mine'); else wireChoices(n => move(s, act, 'pick', { number: n })); }
+  $('app').innerHTML = card('lexikon', `${truth ? '' : duelHead(s, `<b class="tally">${d.wins[0]}</b>`, `<b class="tally">${d.wins[1]}</b>`)}<div class="entry"><p>Stichwort ${d.index + 1}${d.index >= d.count ? '' : ` von höchstens ${d.count}`}</p><h1 ${d.word.length > 17 ? 'data-long' : ''}>${esc(d.word)}</h1></div>${low}`, 'at-' + d.stage);
+  if (truth) return playTruth(s);
+  if (!write) { if (d.mine !== null) $('app').querySelector(`[data-pick="${d.mine}"]`)?.classList.add('mine'); else wireChoices(n => move(s, act, 'pick', { number: n })); }
   if (!$('lie')) return;
-  const f = $('field'), count = () => { $('left').textContent = 90 - f.value.length + ' Zeichen übrig'; };
-  f.oninput = () => { lie.text = f.value = f.value.replace(/\n/g, ' '); count(); audio.detent(.9 + Math.random() * .4, 'tock', .16); }; count();
+  // Was im Feld steht, schreibt der Server mit. Ist die Zeit um, gilt es als abgegeben.
+  const f = $('field'), count = () => { $('left').className = ''; $('left').textContent = `Was hier steht, zählt, auch wenn die Zeit abläuft. Noch ${90 - f.value.length} Zeichen.`; };
+  f.oninput = () => { lie.text = f.value = f.value.replace(/\n/g, ' '); count(); draft?.(lie.text, d.word); audio.detent(.9 + Math.random() * .4, 'tock', .16); }; count();
+  if (lie.text !== (d.draft || '')) draft?.(lie.text, d.word);
   f.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('lie').requestSubmit(); } };
   $('lie').onsubmit = e => { e.preventDefault(); if (f.value.trim()) move(s, act, 'write', { text: f.value }); };
   if (matchMedia('(pointer:fine)').matches) { f.focus({ preventScroll: true }); f.setSelectionRange(f.value.length, f.value.length); }

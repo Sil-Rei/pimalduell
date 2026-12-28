@@ -11,8 +11,9 @@ export const syncStudio=s=>live?.syncStudio?.(s);
 import { mountEye, solved } from './eye.mjs';
 import * as audio from './audio.mjs';
 import { splatter } from './splat.mjs';
-import { allinView, lexikonView, earsView, curlingView, rhythmGuess, rhythmReveal, patchDesk, curveOf, drawResult } from './party.mjs';
-export { patchDesk };
+import { allinView, lexikonView, earsView, curlingView, rhythmGuess, rhythmReveal, patchDesk as patchParty, complain, unveil, curveOf, drawResult } from './party.mjs';
+export { complain, unveil };
+export function patchDesk(s) { if (s.desk.kind === 'liar') { const el = $('liarWait'); if (el) el.textContent = liarWait(s); } else patchParty(s); }
 let live = null, timers = [], puzzle = null, puzzleLoop = 0;
 export const sounding = handle => { live = handle; };
 export const later = (fn, ms) => timers.push(setTimeout(fn, ms));
@@ -211,13 +212,15 @@ function pictureView(s, act) {
 const VOTES = [[true, 'Stimmt', 'S'], [false, 'Lügt', 'L']];
 const trailRow = (trail, count, now) => `<ol class="trail" aria-label="Bisherige Namen">${Array.from({ length: count }, (_, i) => { const t = trail[i]; return `<li class="${t ? t.truth ? 'yes' : 'no' : i === now ? 'now' : ''}" ${t ? `title="${esc(t.name)}: ${t.truth ? 'stimmt' : 'gelogen'}"` : ''}>${t ? t.truth ? '✓' : '✗' : i + 1}</li>`; }).join('')}</ol>`;
 let dealt = '';
+const sayVote = p => p === null ? 'nichts gedrückt' : p ? 'Stimmt' : 'Lügt';
+const liarWait = ({ desk: d, me, players }) => { const other = players[1 - me].name; return d.pick === null ? d.answered[1 - me] ? `${other} hat sich schon entschieden.` : 'Entscheidet euch, bevor das Band abgelaufen ist.' : `Du sagst: ${sayVote(d.pick)}. ${other} überlegt noch.`; };
 function liarView(s, act) {
-  const d = s.desk, show = d.stage === 'show', last = show ? d.trail.at(-1) : null, other = s.players[1 - s.me].name, id = [s.round, d.number, d.stage].join(':'), fresh = dealt !== id; dealt = id;
-  const word = p => p === null ? 'nichts gedrückt' : p ? 'Stimmt' : 'Lügt', open = d.stage === 'vote' && d.pick === null; let low;
+  const d = s.desk, show = d.stage === 'show', last = show ? d.trail.at(-1) : null, id = [s.round, d.number, d.stage].join(':'), fresh = dealt !== id; dealt = id;
+  const word = sayVote, open = d.stage === 'vote' && d.pick === null; let low;
   if (d.stage === 'claim') low = '<p class="waiting">Gleich kommt der erste Name.</p>';
   else if (show) low = `<div class="votes">${last.picks.map((p, i) => `<p class="side${i} ${last.right[i] ? 'hit' : ''}"><span>${esc(s.players[i].name)}</span><b>${word(p)}</b><small>${last.right[i] ? 'richtig' : 'falsch'}</small></p>`).join('')}</div>`;
   else low = `<div class="lie-buttons">${VOTES.map(([v, label, key]) => `<button type="button" class="vote ${v ? 'yes' : 'no'} ${d.pick === v ? 'mine' : ''}" data-vote="${v}" ${open ? '' : 'disabled'}><b>${label}</b><small>Taste ${key}</small></button>`).join('')}</div>
-    <p class="waiting">${d.pick === null ? d.answered[1 - s.me] ? `${esc(other)} hat sich schon entschieden.` : 'Entscheidet euch, bevor das Band abgelaufen ist.' : `Du sagst: ${word(d.pick)}. ${esc(other)} überlegt noch.`}</p>`;
+    <p class="waiting" id="liarWait">${esc(liarWait(s))}</p>`;
   $('app').innerHTML = card('liar', `${duelHead(s, `<b class="tally">${d.hits[0]}</b>`, `<b class="tally">${d.hits[1]}</b>`)}${trailRow(d.trail, d.count, d.stage === 'claim' ? -1 : d.number - 1)}<blockquote class="claim">${esc(d.claim)}</blockquote>
     <div class="suspect ${show ? last.truth ? 'yes' : 'no' : ''} ${fresh ? 'fresh' : ''}"><span>${d.name ? esc(d.name) : '?'}</span>${show ? `<em>${last.truth ? 'Stimmt!' : 'Gelogen!'}</em>` : ''}</div>${low}`);
   $('app').querySelectorAll('[data-vote]').forEach(b => b.onclick = () => { $('app').querySelectorAll('[data-vote]').forEach(x => { x.disabled = true; }); b.classList.add('mine'); act('play', { move: 'vote', truth: b.dataset.vote === 'true', number: d.number, round: s.round }); });
@@ -287,7 +290,7 @@ function bidView(s, act) {
   if ($('reply')) { $('field').focus({ preventScroll: true }); $('reply').onsubmit = e => { e.preventDefault(); if ($('field').value.trim()) act('play', { move: 'say', text: $('field').value, round: s.round }); }; }
 }
 let bidSeen = '';
-export function renderDesk(s, act, fresh) { if (s.desk.stage === 'choose') return topicChoiceView(s, act); if (s.desk.kind === 'name') return nameView(s, act, fresh); if (s.desk.kind === 'bid') return bidView(s, act); clear(); return ({ picture: pictureView, liar: liarView, allin: allinView, lexikon: lexikonView, ears: earsView, curling: curlingView }[s.desk.kind] || buzzerView)(s, act); }
+export function renderDesk(s, act, fresh, draft) { if (s.desk.stage === 'choose') return topicChoiceView(s, act); if (s.desk.kind === 'name') return nameView(s, act, fresh); if (s.desk.kind === 'bid') return bidView(s, act); clear(); return ({ picture: pictureView, liar: liarView, allin: allinView, lexikon: lexikonView, ears: earsView, curling: curlingView }[s.desk.kind] || buzzerView)(s, act, draft); }
 function deskReveal(s, act, done) {
   const r = s.result, why = { timeout: r.winner === null ? '' : `${esc(s.players[1 - r.winner].name)} ist nichts mehr eingefallen.`, complete: 'Ihr habt alles gefunden.', score: '', missing: 'Die Bilder waren gerade nicht erreichbar.', none: 'Kein einziges Bild erkannt.', count: '', even: 'Alle zehn Namen durch, und ihr habt gleich oft recht gehabt.', proved: r.bidder == null ? '' : `${esc(s.players[r.bidder].name)} hat wirklich geliefert.`, bluff: r.bidder == null ? '' : `${esc(s.players[r.bidder].name)} hat den Mund zu voll genommen.`, silent: 'Keiner hat sich getraut.',
     broke: r.winner === null ? '' : `${esc(s.players[1 - r.winner].name)} hat alles verzockt.`, allbroke: 'Beide pleite. Die Bank bedankt sich.', chips: 'Die Wolle wird gezählt.', samechips: 'Auf den Knäuel genau gleich viel.', points: '', samepoints: 'Ihr lügt gleich gut.', near: '', empty: 'Alles im Graben gelandet.' }[r.reason] || '', one = !r.set.single, win = r.reason === 'missing' ? 'Dieses Spiel fällt aus' : r.reason === 'none' ? 'Kein Bild für niemanden' : r.winner === null ? 'Unentschieden, zählt für niemanden' : esc(s.players[r.winner].name) + (one ? ' gewinnt die Runde' : ' gewinnt das Spiel');

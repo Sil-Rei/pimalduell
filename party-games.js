@@ -4,7 +4,7 @@
 const {mixed,set,finish}=require('./desk-core');
 const lexikon=require('./lexikon-questions');
 const curl=require('./public/js/curling.mjs');
-const T={stake:18_000,ask:20_000,pay:6_500,write:55_000,vote:32_000,truth:12_000,listen:26_000,guess:9_000,heard:5_500,aim:22_000};
+const T={stake:18_000,ask:20_000,pay:6_500,write:55_000,vote:32_000,truth:15_000,listen:26_000,guess:9_000,heard:5_500,aim:22_000};
 const other=i=>1-i,ahead=([a,b])=>a===b?null:a>b?0:1;
 
 /* ---------- Alles oder nichts ---------- */
@@ -60,7 +60,18 @@ const allin={
 
 /* ---------- Fake-Lexikon ---------- */
 // Jeder erfindet eine Erklärung. Danach stehen die echte, die des anderen und zwei vom Haus zur Wahl.
-const GOAL=3;
+const GOAL=3,SHORTEST=3;
+/* Taugt der Text als Lüge? why steht beim Abgeben da, lost erst bei der Wahl. */
+function judge(raw,d,q,who){
+  const text=lexikon.tidy(raw);
+  if(text.length<SHORTEST)return {why:'Ein bisschen mehr Mühe beim Lügen, bitte.',lost:'Da stand zu wenig.'};
+  if(lexikon.tooTrue(text,q.items[d.index]))return {why:'Zu nah an der Wahrheit! Denk dir was Falsches aus.',lost:'Sie war zu nah an der Wahrheit.'};
+  if(d.texts[other(who)]?.toLowerCase()===text.toLowerCase())return {why:'Genau das hat das andere Pult auch geschrieben. Denk dir was anderes aus.',lost:'Das andere Pult hatte genau dieselbe.'};
+  return {text};
+}
+// Zeit um: Was im Feld steht, gilt als abgegeben.
+function collect(d,q){d.texts.forEach((t,i)=>{if(t!==null||!d.drafts[i]?.text.trim())return;const r=judge(d.drafts[i].text,d,q,i);if(r.text)d.texts[i]=r.text;else d.lost[i]=r.lost;});}
+const blank=d=>{d.texts=[null,null];d.picks=[null,null];d.drafts=[null,null];d.lost=[null,null];d.options=[];};
 function openVote(d,q,now){
   const item=q.items[d.index],real={text:item.meaning,by:'truth'},own=d.texts.flatMap((text,by)=>text?[{text,by}]:[]),fakes=mixed(item.fakes).slice(0,4-own.length).map(text=>({text,by:'house'}));
   d.options=mixed([real,...own,...fakes]);set(d,'vote',T.vote,now);
@@ -71,21 +82,24 @@ function solve(d,now){
   d.gain=gain;d.fooled=picked.map((by,i)=>by===other(i));d.found=picked.map(by=>by==='truth');set(d,'truth',T.truth,now);
 }
 const lexikonGame={
-  begin:(q,turn,now)=>({kind:'lexikon',step:0,index:0,stage:'write',since:now,deadline:now+T.write+3000,texts:[null,null],picks:[null,null],options:[],wins:[0,0]}),
+  begin:(q,turn,now)=>({kind:'lexikon',step:0,index:0,stage:'write',since:now,deadline:now+T.write+3000,texts:[null,null],picks:[null,null],drafts:[null,null],lost:[null,null],options:[],wins:[0,0]}),
   tick(d,q,now){
-    if(d.stage==='write')return openVote(d,q,now);
+    if(d.stage==='write'){collect(d,q);return openVote(d,q,now);}
     if(d.stage==='vote')return solve(d,now);
     const lead=ahead(d.wins),top=Math.max(...d.wins);
     if(top>=GOAL&&lead!==null||d.index+1>=q.items.length)return finish(d,lead,lead===null?'samepoints':'points');
-    d.index++;d.texts=[null,null];d.picks=[null,null];d.options=[];set(d,'write',T.write,now);
+    d.index++;blank(d);set(d,'write',T.write,now);
+  },
+  // Mitschrift beim Tippen. Sieht nur, wer schreibt.
+  draft(d,q,who,g,revision){
+    if(d.stage!=='write'||d.texts[who]!==null||g?.word!==q.items[d.index].word||typeof g.text!=='string')return false;
+    if(revision>(d.drafts[who]?.revision??0))d.drafts[who]={text:g.text.slice(0,120),revision};return true;
   },
   play(d,q,who,b,now,fail){
     if(b.step!==d.step)fail('Zu spät, es geht schon weiter.',409);
     if(b.move==='write'&&d.stage==='write'){
       if(d.texts[who]!==null)fail('Deine Erklärung liegt schon.',409);
-      const text=lexikon.tidy(b.text);if(text.length<8)fail('Ein bisschen mehr Mühe beim Lügen, bitte.');
-      if(lexikon.tooTrue(text,q.items[d.index]))fail('Zu nah an der Wahrheit! Denk dir was Falsches aus.');
-      if(d.texts[other(who)]?.toLowerCase()===text.toLowerCase())fail('Genau das hat das andere Pult auch geschrieben. Denk dir was anderes aus.');
+      const {text,why}=judge(b.text,d,q,who);if(why)fail(why);
       d.texts[who]=text;if(d.texts.every(Boolean))openVote(d,q,now);return;
     }
     if(b.move==='pick'&&d.stage==='vote'){
@@ -98,12 +112,13 @@ const lexikonGame={
   view(d,q,me){
     const item=q.items[d.index],show=d.stage==='truth';
     return {index:d.index,count:q.items.length,need:GOAL,word:item.word,voice:item.id,wins:[...d.wins],mine:d.stage==='write'?d.texts[me]:d.picks[me],done:(d.stage==='write'?d.texts:d.picks).map(x=>x!==null),
+      draft:d.stage==='write'?d.drafts[me]?.text||'':null,lost:d.stage==='vote'?d.lost[me]:null,
       options:d.stage==='write'?null:d.options.map(o=>show?{...o}:{text:o.text,own:o.by===me}),picks:show?d.picks:null,gain:show?d.gain:null,fooled:show?d.fooled:null,found:show?d.found:null,meaning:show?item.meaning:null,more:show?item.more||'':null};
   },
   result(d){return {title:'Fake-Lexikon',question:'Fake-Lexikon',detail:`Endstand ${d.wins[0]} zu ${d.wins[1]}`,tallies:d.wins.map(w=>w+(w===1?' Punkt':' Punkte'))};},
   redo(d,q,item,now){
     if(d.stage==='truth')d.gain.forEach((g,i)=>{d.wins[i]-=g;});
-    q.items[d.index]=item;d.done=null;d.texts=[null,null];d.picks=[null,null];d.options=[];set(d,'write',T.write,now);
+    q.items[d.index]=item;d.done=null;blank(d);set(d,'write',T.write,now);
   },
 };
 

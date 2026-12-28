@@ -67,7 +67,8 @@ function discardDraft(){
   draftJob=null;
 }
 function draftInPlay(job){
-  return job && job.session===session && state?.phase==='guess' && state.round===job.round && state.myGuess===null;
+  return job && job.session===session && state?.phase==='guess' && state.round===job.round && state.myGuess===null
+    && (job.word===undefined || state.desk?.stage==='write' && state.desk.word===job.word && state.desk.mine===null);
 }
 function scheduleDraft(retry=0){
   clearTimeout(draftTimer);
@@ -94,16 +95,27 @@ async function sendDraft(){
     if(!error.status||error.status>=500)scheduleDraft(300);
   }
 }
-function saveDraft(guess){
+// word: Im Fake-Lexikon gehört die Mitschrift zu genau einem Stichwort.
+function saveDraft(guess,word){
   if(!session||state?.phase!=='guess'||state.myGuess!==null||state.veto)return;
   draftRevision=Math.max(Date.now(),draftRevision+1,(state.myDraft?.revision??0)+1);
-  draftJob={session,round:state.round,revision:draftRevision,guess};
+  draftJob={session,round:state.round,revision:draftRevision,word,guess:word===undefined?guess:{word,text:guess}};
   scheduleDraft();
 }
+let queued = null, flying = '';
 async function act(action, data = {}) {
-  if (pending) return; pending = true; if (action !== 'settings') audio.play('click', { gain: .5 });
-  try { const s = await api(action, data); if (action === 'leave') return reset(); commit(s); } catch (e) { if (e.status === 409) { api('state').then(commit).catch(() => {}); return; } toast(e.message); if (e.status === 404 || e.status === 403) reset(); } finally { pending = false; }
+  const sent = JSON.stringify(data), asked = view;
+  // Ist noch etwas unterwegs, wartet ein anderer Zug kurz, statt verloren zu gehen. Ein Doppelklick zählt einmal.
+  if (pending) { if (action === 'play' && sent !== flying) queued = data; return; }
+  pending = true; flying = sent; if (action !== 'settings') audio.play('click', { gain: .5 });
+  try { const s = await api(action, data); if (action === 'leave') return reset(); commit(s); } catch (e) {
+    if (e.status === 409) { api('state').then(commit).catch(() => {}).then(() => loosen(asked)); return; }
+    if (!(action === 'play' && e.status === 400 && games.complain(e.message))) toast(e.message);
+    if (e.status === 404 || e.status === 403) reset(); else loosen(asked);
+  } finally { pending = false; const next = queued; queued = null; if (next && session) act('play', next); }
 }
+/* Der Zug kam nicht an und die Karte ist noch dieselbe: Knöpfe wieder freigeben, sonst sitzt man fest. */
+function loosen(asked) { if (view === asked && state?.phase === 'guess' && !state.veto && state.desk && state.desk.stage !== 'write' && ['liar', 'lexikon', 'allin', 'ears'].includes(state.desk.kind)) games.renderDesk(state, act, false, saveDraft); }
 async function enter(action, data) {
   if (pending) return; pending = true; audio.unlock();
   try { const r = await api(action, data, false); session = { code: r.state.code, token: r.token }; store.set(sessionStorage, 'pmd-session', JSON.stringify(session)); store.set(localStorage, 'pmd-name', data.name); history.replaceState(null, '', location.pathname + '?room=' + session.code); state = null; view = ''; commit(r.state); listen(); } catch (e) { toast(e.message); } finally { pending = false; }
@@ -119,13 +131,16 @@ async function listen() {
 function reset() { discardDraft(); pollId++; vetoSeen = ''; $('veto').hidden = true; $('vetoOpen').hidden = true; $('paper').hidden = true; jokers.unwrapScreen(); wrapped.fill(false); show().jokersOff(); session = null; state = null; view = ''; seen = {}; store.set(sessionStorage, 'pmd-session', null); games.clear(); audio.hush(); audio.stopTheme(); audio.music('lobby'); $('bug').hidden = true; $('leave').hidden = true; document.body.dataset.phase = 'landing'; history.replaceState(null, '', location.pathname); show().setPlayers([]); show().lobby(); show().wall({ mode: 'logo' }); landing(); raise(); }
 const PINS = ['map', 'plate', 'flag'];
 const VISUAL_GAMES = ['rhythm','checkout','props','color','dictation','arcade'];
-const keyOf = s => s.phase === 'lobby' ? ['lobby', s.players.length, s.total, s.scoring, s.jokers.join(), s.games.join(), s.themes.join()].join(':') : s.phase === 'guess' ? s.desk ? ['desk', s.round, s.desk.stage === 'choose' ? 'choose:' + s.desk.step + ':' + Boolean(s.veto) : s.desk.kind === 'name' ? 'n' : s.desk.step + (s.desk.answered || []).join() + (s.desk.mine != null ? 'm' : '') + (s.veto && s.desk.stage === 'read' ? 'v' : '')].join(':') : ['guess', s.round, s.myGuess !== null].join(':') : [s.phase, s.round].join(':');
+const keyOf = s => s.phase === 'lobby' ? ['lobby', s.players.length, s.total, s.scoring, s.jokers.join(), s.games.join(), s.themes.join()].join(':') : s.phase === 'guess' ? s.desk ? ['desk', s.round, s.desk.stage === 'choose' ? 'choose:' + s.desk.step + ':' + Boolean(s.veto) : s.desk.kind === 'name' ? 'n' : s.desk.step + (s.desk.kind === 'liar' && s.desk.pick !== null ? 'p' : '') + (s.desk.mine != null ? 'm' : '') + (s.veto && s.desk.stage === 'read' ? 'v' : '')].join(':') : ['guess', s.round, s.myGuess !== null].join(':') : [s.phase, s.round].join(':');
 function commit(s) {
   if (!s || !session || s.code !== session.code || state && s.v < state.v) return; const before = state; offset = s.now - Date.now(); s.offset = offset; state = s; $('leave').hidden = false;
   if(draftJob&&!draftInPlay(draftJob))discardDraft();
   if(draftJob&&before?.veto&&!s.veto)scheduleDraft();
   const key = keyOf(s), fresh = key !== view; if (fresh) { view = key; document.body.dataset.phase = s.phase; document.body.dataset.side = s.me; bug(s); render(s, before); } else if (s.desk?.kind === 'name' && s.desk.stage === 'play') games.renderDesk(s, act, false);
-  else if (s.desk && !fresh) games.patchDesk(s);
+  else if (s.desk && !fresh) {
+    // Drückt das andere Pult, bleibt die Karte stehen. Ein Neubau würde den eigenen Klick verschlucken.
+    games.patchDesk(s); if (s.desk.kind === 'liar' && before?.desk) directDesk(s, before);
+  }
   games.syncStudio(s);
   const frame = stageState(s);
   if (fresh && (before?.phase !== s.phase || before.round !== s.round || s.phase === 'lobby' || before.myGuess !== s.myGuess)) globalThis.director?.cut(frame);
@@ -172,7 +187,7 @@ function papers(s, before) {
 $('paper').onclick = () => { if (state && !$('paper').disabled) act('joker', { move: 'paper', round: state.round }); };
 /* Während der Auflösung zeigt die Tafel noch den alten Stand. */
 const holdScore = (s, i) => s.players[i].score - (s.phase === 'reveal' && !seen['done' + s.round] && s.result.set.winners.includes(i) ? s.result.set.points : 0);
-const holdWins = (s, i) => s.wins[i] - (s.phase === 'reveal' && !seen['done' + s.round] && !s.result.set.single && s.result.entries[i].won ? 1 : 0);
+const holdWins = (s, i) => s.wins[i] - (s.phase === 'reveal' && !seen['done' + s.round] && !s.result.set.single && s.result.entries[i].won ? 1 : 0) - (s.desk?.stage === 'truth' && !seen['lex' + s.round + ':' + s.desk.step] ? s.desk.gain[i] : 0);
 // Nummer der laufenden Frage. Buzzer und Bilderrätsel zählen selbst.
 const partOf = s => s.desk?.index !== undefined ? s.desk.index + 1 : s.desk?.kind === 'picture' ? s.desk.number : s.result?.set.single ? null : s.part;
 // ---------- Anzeige oben ----------
@@ -192,7 +207,7 @@ function render(s, before) {
   if (s.phase === 'lobby') return lobby(s);
   if (s.phase === 'intro') { app.innerHTML = `<div class="skip-row"><button class="go plain" id="next">Intro überspringen</button></div>`; $('next').onclick = () => act('next', { phase: 'intro', round: s.round }); return; }
   if (s.phase === 'announce') { const g = GAMES[s.announce.type], ball = ballText(s); app.innerHTML = `<section class="card announce">${tape()}${icon(s.playoff ? 'estimate' : s.announce.type)}<p class="round-no">${s.playoff ? 'Es steht unentschieden' : `Spiel ${s.game}, Best of ${s.total}`}</p><h1>${s.playoff ? 'Stechen!' : esc(g.name)}</h1><p id="ball" class="matchball${s.matchballs.length === 1 ? ' side' + s.matchballs[0] : ''}" ${ball ? '' : 'hidden'}>${esc(ball)}</p><p class="rule">${s.playoff ? 'Eine Schätzfrage. Wer näher dran ist, gewinnt das ganze Duell.' : esc(g.rule)}</p><p class="best" ${s.playoff ? 'hidden' : ''}>${s.type === 'allin' ? 'Der größere Haufen gewinnt und' : `Wer zuerst <b>${inWords(s.need)} ${{ checkout:'Körbe', props:'Aufbauten', color:'Farben', arcade:'Läufe', rhythm:'Rhythmen', curling:'Bahnen', ears:'Klänge', lexikon:'Lügenpunkte', dictation:'Sätze', picture: 'Bilder', name: 'Themen', bid: 'Themen', liar: 'Runden', eye: 'Proben' }[s.type] || 'Fragen'}</b> gewinnt,`} bekommt <b id="worth">${jokers.pointWords(s.points)}</b>.</p><div class="jokers" id="jokers"></div><button class="go" id="next">Bereit</button></section>`; $('next').onclick = () => act('next', { phase: 'announce', round: s.round }); if (PINS.includes(s.announce.type)) ['europe', 'world'].forEach(r => preload(r).catch(() => {})); return; }
-  if (s.phase === 'guess') return s.desk ? games.renderDesk(s, act, !before?.desk || before.round !== s.round || before.desk.stage === 'choose') : games.renderGuess(s, act, saveDraft);
+  if (s.phase === 'guess') return s.desk ? games.renderDesk(s, act, !before?.desk || before.round !== s.round || before.desk.stage === 'choose', saveDraft) : games.renderGuess(s, act, saveDraft);
   if (s.phase === 'reveal') return games.renderReveal(s, act, () => { if (state?.phase === 'reveal' && state.round === s.round && !seen['done' + s.round]) { seen['done' + s.round] = true; finish(state); show().setPlayers(state.players.map((p, i) => ({ ...p, locked: false, wins: state.wins[i], need: state.need }))); bugPatch(state); } });
   finale(s);
 }
@@ -274,7 +289,24 @@ const PARTY = {
   lexikon(s, d, b, st) {
     if (d.stage === 'write' && (!b || b.stage !== 'write')) { st.focus(null); st.actAll('think'); st.cut('hostWide', 1); st.hostAct('read', 3); st.wall({ mode: 'title', top: 'Was ist das?', title: d.word }); audio.music('think'); audio.play('flip', { gain: .7 }); audio.say([!b && reading(s), { key: 'q-' + d.voice, text: lexAsk(d.word) }, host('lex-write')], { cut: true }); return; }
     if (d.stage === 'vote' && b?.stage !== 'vote') { st.cut('wide', 1); audio.music('tense'); audio.play('hit', { gain: .4 }); audio.say(host('lex-vote'), { cut: true }); return; }
-    if (d.stage === 'truth' && b?.stage !== 'truth') { audio.music(null); audio.play('drumroll', { gain: .4 }); st.mood('tense', 1.4); shout(s, 1150, () => { const [f, g] = d.fooled, [x, y] = d.found; audio.play(x || y ? 'right' : 'aww', { gain: .8 }); st.wall({ mode: 'title', top: d.word, title: d.meaning, size: 120 }); d.fooled.forEach((bad, i) => { st.act(i, bad ? 'facepalm' : d.found[i] ? 'win' : 'sad'); }); const trick = f && !g ? 1 : g && !f ? 0 : null; if (trick !== null) { st.focus(trick); st.flash(trick, 2); st.cut('p' + (1 - trick), .7); } st.mood(f || g ? 'laugh' : 'clap', 3); audio.play(f || g ? 'laugh' : 'applause', { gain: .7 }); audio.say([host(f && g ? 'lex-fooled-both' : trick !== null ? 'lex-fooled-' + trick : x && y ? 'lex-found' : 'lex-house'), { key: 'a-' + d.voice, text: d.word + ': ' + d.meaning + '.' }], { cut: true }); if (f || g) heckle('disaster', { patience: 7000 }); }); }
+    if (d.stage === 'truth' && b?.stage !== 'truth') {
+      // Erst die Wahl, dann fliegt eine Lüge nach der anderen auf, zuletzt die Wahrheit. Den Takt gibt die Karte vor.
+      const plan = games.unveil(d), [f, g] = d.fooled, [x, y] = d.found, name = i => s.players[i].name, by = p => p === null ? null : d.options[p].by;
+      audio.music(null); audio.play('drumroll', { gain: .4 }); st.focus(null); st.cut('duel', .8); st.mood('tense', plan.truth / 1000); st.wall({ mode: 'title', top: d.word, title: 'Wer hat gelogen?', titleColor: '#ffffff' });
+      plan.picks.forEach((ms, i) => { if (d.picks[i] !== null) shout(s, ms, () => { audio.play('lock', { gain: .7, rate: i ? 1.06 : 1 }); st.press(i); st.flash(i, 1); }); });
+      d.options.forEach((o, i) => {
+        if (o.by === 'truth') return;
+        if (o.by === 'house') { if (d.options.findIndex(q => q.by === 'house') === i) shout(s, plan.at[i], () => { audio.play('flip', { gain: .7 }); d.picks.forEach((p, w) => { if (by(p) === 'house') st.act(w, 'facepalm'); }); }); return; }
+        const liar = o.by, hit = d.fooled[1 - liar];
+        shout(s, plan.at[i], () => { st.wall({ mode: 'title', top: 'Gelogen von', title: name(liar), color: liar, titleColor: '#ffffff', size: 300 }); st.flash(liar, 2); st.act(liar, hit ? 'win' : 'sad'); audio.play(hit ? 'point' : 'wrong', { gain: .6 }); if (hit) { st.focus(1 - liar); st.cut('p' + (1 - liar), .5); st.act(1 - liar, 'facepalm'); st.mood('laugh', 2.6); audio.play('laugh', { gain: .7 }); } });
+      });
+      shout(s, plan.truth, () => {
+        audio.play(x || y ? 'right' : 'aww', { gain: .8 }); st.cut('duel', .7); st.wall({ mode: 'title', top: d.word, title: d.meaning, size: 120 }); d.found.forEach((ok, i) => { if (ok) st.act(i, 'win'); });
+        const trick = f && !g ? 1 : g && !f ? 0 : null; if (trick !== null) { st.focus(trick); st.flash(trick, 2); } st.mood(f || g ? 'laugh' : 'clap', 3); audio.play(f || g ? 'laugh' : 'applause', { gain: .6 });
+        audio.say([host(f && g ? 'lex-fooled-both' : trick !== null ? 'lex-fooled-' + trick : x && y ? 'lex-found' : 'lex-house'), { key: 'a-' + d.voice, text: d.word + ': ' + d.meaning + '.' }], { cut: true }); if (f || g) heckle('disaster', { patience: 7000 });
+      });
+      shout(s, plan.sum, () => { seen['lex' + s.round + ':' + d.step] = true; bugPatch(state); if (d.gain.some(Boolean)) audio.play('register', { gain: .5 }); });
+    }
   },
   ears(s, d, b, st) {
     if (d.stage === 'listen' && b?.stage !== 'listen') { st.focus(null); st.actAll('think'); st.cut('wide', 1); st.wall({ mode: 'title', top: 'Ohren auf!', title: { noise: 'Was ist das?', reverse: 'Rückwärts', crowd: 'Wer sagt was?' }[d.sort] }); audio.music(null); audio.say([!b && reading(s), host('ears-' + d.sort)], { cut: true }); return; }

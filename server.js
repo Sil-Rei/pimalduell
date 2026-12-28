@@ -451,8 +451,12 @@ const server = http.createServer(async (req,res) => {
     if (action === 'draft') {
       if (room.phase !== 'guess' || b.round !== room.roundIndex + 1 || room.guesses.has(p.id)) fail('Diese Runde nimmt keine Tipps mehr an.',409);
       const q=question(room);
-      if(room.desk || q.type==='arcade' || (q.type==='eye' && q.kind==='clock')) fail('In diesem Modus gibt es keinen Zwischenstand.');
+      if(q.type==='arcade' || (q.type==='eye' && q.kind==='clock')) fail('In diesem Modus gibt es keinen Zwischenstand.');
       if(!Number.isSafeInteger(b.revision) || b.revision<1)fail('Ungültiger Zwischenstand.');
+      if(room.desk){
+        if(!desk.draft(room.desk,q,room.players.indexOf(p),b.guess,b.revision))fail('Hier wird gerade nichts mitgeschrieben.',409);
+        room.active=true; return reply(res,200,{ok:true});
+      }
       if(b.revision>(room.drafts.get(p.id)?.revision ?? 0)){
         const guess=b.guess===null?null:validateGuess(room,q,b.guess);
         room.drafts.set(p.id,{guess,revision:b.revision});
