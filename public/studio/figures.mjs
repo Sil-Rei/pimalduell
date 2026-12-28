@@ -140,7 +140,14 @@ export class Actor {
     if (act === 'shrug') { const k = smooth(0, .25, b) * (1 - smooth(.7, 1, b / 3)); arm(-1, -.7, .5 * k + .1, -1.5 * k - .3, .7 * k); arm(1, -.7, .5 * k + .1, -1.5 * k - .3, .7 * k); set(B.armL, Y, .1 * k); set(B.armR, Y, .1 * k); add(B.head, RZ, .2 * k); mood = FACES.worry; set(B.browL, Y, .05); set(B.browR, Y, .05); }
     if (act === 'point0' || act === 'point1') { const q = act === 'point0' ? -1 : 1; arm(q, -1.42 + sin(b * 6) * .05, .95, -.1); arm(-q, -1.1, -.12, -1.6); add(B.body, RY, q * .3); add(B.head, RY, q * .42); add(B.body, RZ, -q * .07); mood = FACES.happy; }
     if (act === 'six') { const w = sin(t * 7.4); for (const q of [-1, 1]) arm(q, -1.15 - .4 * q * w, .42, -.6); add(B.root, Y, abs(w) * .1); add(B.body, RZ, w * .12); add(B.head, RZ, -w * .2); mood = FACES.joy; }
-    // Joachim Jürgen am Klorollen-Rad: hochgreifen, mit Schwung runterreißen, mitfiebern
+    // Eisverkäufer: der Spieß schwingt von links nach rechts, die andere Hand bimmelt, dazwischen wird angetäuscht
+    // Ruft durchs Megafon und winkt dabei
+    if (act === 'ruf') { arm(1, -1.5, -.34, -1.5 + sin(b * 9) * .05); arm(-1, -2.45 + sin(b * 7) * .28, .32, -.5 - beat(7) * .4); add(B.head, RX, -.08); add(B.body, RX, .1 + sin(b * 6) * .03); add(B.root, Y, beat(6) * .05); mood = FACES.joy; }
+    if (act === 'dondurma') {
+      const c = b % 4.2, w = sin(b * 2.6), jab = smooth(2.5, 2.75, c) * (1 - smooth(3.0, 3.25, c)); set(B.prop, SX, 1);
+      arm(1, -2.35 + cos(b * 5.2) * .22 + jab * .95, -.42 + w * .72 * (1 - jab), -.28 - jab * .1); arm(-1, -1.15 + sin(b * 17) * .12, .42, -1.1 + sin(b * 17 + 1) * .34); add(B.body, RZ, -w * .13); add(B.body, RY, -w * .2); add(B.head, RZ, w * .16); add(B.head, RY, w * .34); add(B.root, Y, abs(sin(b * 5.2)) * .09); add(B.body, RX, jab * .2); mood = jab > .3 ? FACES.joy : FACES.happy; set(B.browL, Y, .05 * jab); set(B.browR, Y, .05); fast = 18;
+    }
+    // Joachim Jürgen am Glücksrad: hochgreifen, mit Schwung runterreißen, mitfiebern
     if (act === 'spin') {
       const up = smooth(.1, .42, b) * (1 - smooth(.62, .76, b)), down = smooth(.62, .76, b) * (1 - smooth(1.15, 1.5, b)), wait = smooth(1.2, 1.55, b), j = beat(7) * wait; set(B.prop, SX, 0); set(B.prop, SY, 0); set(B.prop, SZ, 0);
       arm(1, -.35 - 2.3 * up - .35 * down - 1.75 * wait + sin(b * 14) * .12 * wait, .2 + .75 * up + .55 * down - .1 * wait, -.4 + .25 * up - 1.25 * wait); arm(-1, -.35 - .5 * up + .5 * down - 1.75 * wait - sin(b * 14) * .12 * wait, .2 + .3 * down - .1 * wait, -.4 - 1.25 * wait);

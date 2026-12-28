@@ -219,14 +219,20 @@ export const HOST = {
   ...both('customs-caught', ['[shouting] Erwischt! {A} hat den Riecher!', '[excited] Handschellen, bitte! Punkte für {A}!', '[laughs] {B}, das erklärst du bitte deiner Mutter!', '[mischievously] Tja, {B}. Das wird teuer.']),
   ...both('customs-innocent', ['[laughs] Völlig harmlos! {A} kassiert Schmerzensgeld!', '[deadpan] Den schönen Koffer zerrissen. Für nichts. Punkte für {A}!', '[mischievously] {B} wühlt in fremder Unterwäsche. Und {A} bekommt zwei Punkte.']),
   ...both('customs-through', ['[shouting] Durchgeschmuggelt! {A}, du Schlitzohr!', '[laughs] Direkt vor deiner Nase, {B}! Direkt vor deiner Nase!', '[mischievously] {A} lügt, ohne rot zu werden. Respekt!', '[excited] Und weg ist {A}! Mitsamt der Ware!']),
-  // Klorollen-Rad
+  // Glücksrad
   ...both('pick', ['[excited] {A} sucht das nächste Spiel aus!', '[mischievously] {A} hat die Wahl. {B} hat die Qual.', '[cheerfully] Drei Karten, eine Entscheidung. {A}, bitte!', '[deadpan] {A} darf wählen. Das geht bestimmt schief.', '[dramatically] Was spielen wir jetzt, {A}?']),
   'pick-late': ['[sighs] Zu langsam! Dann wähle halt ich.', '[deadpan] Eingeschlafen? Gut, ich nehme das hier.', '[mischievously] Wer nicht will, der hat schon. Ich entscheide!'],
   ...both('pause', ['[laughs] Pinkelpause für Pult {A}! {B}, nicht schummeln.', '[deadpan] {A} muss mal. Bitte im Sitzen.', '[excited] Auszeit! {A} rennt, als gäbe es da was umsonst.', '[mischievously] {A} muss kurz weg. Angst oder Blase? Wir werden es nie erfahren.', '[sighs] Pause. {A} hat die Blase eines Hamsters.']),
   'pause-long': ['[mischievously] Das dauert. Das ist kein kleines Geschäft mehr.', '[deadpan] Soll ich jemanden mit Klopapier reinschicken?', '[sighs] Ich habe studiert. Und jetzt moderiere ich eine Klotür.', '[chuckles] Lasst euch Zeit. Ich werde nach Stunden bezahlt.'],
   'pause-end': ['[excited] Alle wieder da! Weiter geht es!', '[deadpan] Erleichtert? Gut. Dann weiter.', '[mischievously] Hände gewaschen? Egal, weiter!', '[cheerfully] Da seid ihr ja! Zurück an die Pulte!'],
-  'wheel-spin': ['[excited] Und jetzt das Klorollen-Rad!', '[mischievously] Dreh, dreh, dreh! Vielleicht gibt es Nachschub!', '[cheerfully] Wer gewinnt, darf am Rad drehen!', '[dramatically] Dreilagig oder leer ausgehen?'],
+  'wheel-spin': ['[excited] Und jetzt das Glücksrad!', '[mischievously] Dreh, dreh, dreh! Vielleicht gibt es Nachschub!', '[cheerfully] Wer gewinnt, darf am Rad drehen!', '[dramatically] Hauptgewinn oder Griff ins Klo?'],
   ...both('wheel-hit', ['[excited] Eine Rolle extra für {A}!', '[laughs] {A} hat wieder was zum Wickeln! Vorsicht, {B}!', '[shouting] Nachschub für {A}!']),
+  ...both('wheel-ice', ['[excited] {A} gewinnt eine Törken Tücke! Dondurma!', '[laughs] Ein Eis für {A}! Lass es bloß nicht tropfen!']),
+  // Jede Niete am Rad hat ihren eigenen Auftritt (studio/blanks.mjs). Ab und zu kommt stattdessen wheel-miss.
+  'wheel-haufen': ['[laughs] Ein Haufen! Schirme auf, es kommt braun von oben!', '[deadpan] Scheiße. Also wörtlich.'],
+  'wheel-kaktus': ['[laughs] Kaktus! Bitte nicht hinsetzen!', '[wincing] Autsch! Das piekst schon beim Zugucken!'],
+  'wheel-fisch': ['[laughs] Klatsch! Frischer Fisch, frisch ins Gesicht!', '[deadpan] Ein Fisch. Der guckt genauso dumm wie du.'],
+  'wheel-furz': ['[laughs] Ein Furzkissen! Und weg ist es!', '[deadpan] Das war das Kissen. Ganz sicher.'],
   'wheel-miss': ['[chuckles] Niete!', '[deadpan] Nix. Dann halt mit der Hand.', '[mischievously] Leer. Wie das Regal damals.', '[sighs] Schade. Kein Blatt, nirgends.'],
   // Klorollen-Curling
   'rules-curling': [
@@ -287,6 +293,10 @@ export const HOST = {
   ...both('bigmouth-lose', ['[laughs] {A} setzt den Joker, und {B} kassiert ihn! Herrlich!', '[mischievously] Danke für den Extrapunkt, {A}! Mit besten Grüßen von {B}.', '[sarcastic] Große Klappe, Pult {A}. Und jetzt? Ganz still.', '[deadpan] {A} hat sich gerade selbst ein Bein gestellt. Mit Anlauf.']),
   ...both('joker-paper', ['[excited] {A} wickelt Pult {B} ein! Dreilagig!', '[laughs] Klopapier für {B}! Das war längst fällig!', '[mischievously] {A} hat die Rolle gezückt! {B} sieht nur noch Weiß!', '[shouting] Vorsicht, {B}! Zu spät. Eingewickelt wie ein Döner!']),
   ...both('joker-free', ['[cheerfully] {B} ist wieder frei! Und riecht nach Kamille.', '[chuckles] {B} hat sich rausgewickelt. Bitte nicht runterspülen!']),
+  // Törken Tücke: Joachim Jürgen verkauft Eis und zieht die Tüte immer wieder weg. ice-pull ist echtes Türkisch.
+  ...both('joker-ice', ['[excited] Törken Tücke gegen Pult {B}! Buyurun, dondurma geldi!', '[mischievously] {A} zückt die Törken Tücke! {B}, hol dir dein Eis. Wenn du kannst!', '[laughs] Dondurma, dondurma! Pult {B} bekommt ein Eis. Also fast.']),
+  'ice-pull': ['[laughs] Hop! Yok, yok, yok!', '[teasing] Al, al, al! Alamadın!', '[laughs] Elin boş kaldı, kardeşim!', '[mischievously] Bir daha, bir daha! Haydi şampiyon!', '[excited] Dondurma burada! Yok, orada!', '[teasing] Acele etme! Ama eriyor!'],
+  'ice-done': ['[cheerfully] Aferin sana! Afiyet olsun!', '[laughs] Tamam, tamam! Al dondurmanı, hak ettin!', '[deadpan] Eis gegessen, Frage vergessen. Weiter im Text!'],
   'liar-even': ['[surprised] Zehn Namen, und ihr habt gleich oft recht. Unentschieden, zählt für niemanden!', '[deadpan] Gleich viele Treffer. Ihr seid gleich leichtgläubig. Unentschieden!'],
   final_round: ['[dramatically] Das letzte Spiel! Jetzt zählt es.', '[excited] Letzte Runde! Danach macht die Bar zu!', '[dramatically] Ein Spiel noch. Dann wird geweint.', '[mischievously] Das letzte Spiel! Letzte Chance, nicht doof auszusehen.'],
   ...both('matchball', ['[excited] Matchball für Pult {A}! Gewinnt {A} dieses Spiel, ist die Show gelaufen.', '[dramatically] Aufgepasst: {A} kann jetzt alles klarmachen!', '[excited] Matchball {A}! {B}, das wäre jetzt der Moment für Talent.', '[mischievously] {A} hat eine Hand am Pokal. {B}, hau drauf!']),
@@ -342,6 +352,8 @@ export const HOST = {
    kaan (Kiez), ultra (Fankurve), berlin (Göre), klara (Beschwerde), inge (Tante), wien (Dandy),
    rufus (Theke), grischa (trocken), fiona (frech), opa, prof (zerstreut), vincent (Charmeur). */
 export const CROWD = {
+  // Törken Tücke: Der Muezzin auf dem Minarett kommentiert das Eis. Bewusst kein Gebetsruf.
+  muezzin: [['muezzin', '[shouting from far away] Alooo! Çocuğa dondurmasını ver artık!'], ['muezzin', '[shouting] Dikkat, dikkat! Dondurma eriyooor!'], ['muezzin', '[shouting] Joachim Jürgen! Bana da bir külah! Fıstıklı olsun!'], ['muezzin', '[exhausted] Yüz doksan dokuz basamak çıktım! [shouting] Asansör yok mu, kardeşim?'], ['muezzin', '[laughs] Buradan her şeyi görüyorum! [shouting] Kopya çekme!']],
   disaster: [
     ['kaan', '[outraged] Digga, was war das denn?!'], ['ultra', '[shouting] Auswechseln! Auswechseln!'], ['berlin', '[outraged] Ey, wat war dit denn? Dit hätte ja meine Taube besser jewusst! [snorts] Und die is tot!'],
     ['klara', '[angry] Ich möchte sofort den Geschäftsführer sprechen!'], ['inge', '[warmly] Ach Schätzchen, das war ja ganz großer Mist.'], ['wien', '[arrogant] Na servus. [scoffs] So was hätt man bei uns nicht einmal dem Personal durchgehen lassen.'],

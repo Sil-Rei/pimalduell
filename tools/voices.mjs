@@ -18,6 +18,7 @@ export const VOICES = {
   klara: ['Beschwerde', 'vPFocGjG5CEBbSByU2UY'], inge: ['Tante', 'SAOUP5N5SWWofScPAMW1'], wien: ['Wiener Dandy', 'EHTxz8eIknhFQeMgNsM6'],
   rufus: ['Theke', '6H3bSMYtaOIq4PGDaXum'], grischa: ['trocken', 'LHRqPC87uHa77HDPRfkd'], fiona: ['frech', 'YSsw6Xh8H4vnTOiBI2n5'],
   opa: ['Opa', 'U2swAVvmpE98PJAkPUMP'], prof: ['zerstreut', 'BjsDKUXtLmAu98RSzqH0'], vincent: ['Charmeur', '1FLOQ8zPnEEsXsdrq4Hc'],
+  muezzin: ['Seyfullah Kartal', 'mF7tIc9VLrznhGooGjaT'],
   // Geräusche für Ohren auf: 5 Sekunden, Prompt-Einfluss 0,5
   sound: ['Geräusch', 'eleven_text_to_sound_v3'],
 };

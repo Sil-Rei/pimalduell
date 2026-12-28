@@ -27,9 +27,10 @@ const VETO_MS = 20_000, RESUME_MS = 4_000;
 // Vor jedem Spiel wählt abwechselnd ein Pult aus drei Vorschlägen. Danach bleibt die gewählte Karte kurz stehen, damit beide sie sehen.
 const PICK_MS = 16_000, PICKED_MS = 1_300, OFFERS = 3;
 // Wer gegen einen Joker kontern will, braucht einen Moment.
-const COUNTER_MS = 7_000, AWAY_MS = 60_000, JOKERS = ['double','paper'];
+const COUNTER_MS = 7_000, AWAY_MS = 60_000, JOKERS = ['double','paper','ice'];
 // Das Klorollen-Rad nach jedem gewonnenen Spiel: drei von zehn Feldern bringen eine Rolle. Solange es dreht, geht es nicht weiter.
-const WHEEL = { slots: 10, hits: [1,5,8] }, WHEEL_MS = 10_500;
+// Was auf dem Rad klebt: zweimal Klopapier, zweimal Törken Tücke und vier Nieten, jede mit eigenem Auftritt.
+const WHEEL = ['haufen','paper','kaktus','ice','fisch','paper','furz','ice'], WHEEL_MS = 12_500, ICE_MS = 12_000;
 const DESK = new Set(['name','bid','buzzer','picture','liar','allin','lexikon','ears','curling','tug','customs']), PINS = new Set(['map','plate','flag']);
 const rooms = new Map();
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -60,7 +61,7 @@ function start(room) {
   const sets = deck.dealMatch(room); if (!sets) fail('Für diese Kategorien gibt es in den gewählten Spielen zu wenig Fragen.');
   room.duel = (room.duel || 0) + 1; room.starter = room.starter === undefined ? crypto.randomInt(2) : 1 - room.starter; room.offer = null; room.refused = [];
   room.sets = sets; room.gameIndex = -1; room.part = 0; room.wins = [0,0]; room.over = true; room.after = 'game';
-  room.history = []; room.roundIndex = -1; room.veto = null; room.seen = new Set(); room.desk = null; room.result = null; room.spent = [{},{}]; room.rolls = [1,1]; room.hold = 0; room.doubled = [false,false]; room.paper = [null,null]; room.pause = null; room.wish = null; room.breaks = [0,0];
+  room.history = []; room.roundIndex = -1; room.veto = null; room.seen = new Set(); room.desk = null; room.result = null; room.spent = [{},{}]; room.rolls = [1,1]; room.cones = [1,1]; room.hold = 0; room.doubled = [false,false]; room.paper = [null,null]; room.ice = [null,null]; room.pause = null; room.wish = null; room.breaks = [0,0];
   room.players.forEach(p => { p.score = 0; p.streak = 0; p.bestStreak = 0; });
   // Nur die Fotos vorladen, die ziemlich sicher drankommen. Der Rest folgt, wenn es knapp wird.
   room.sets.forEach(g => warm(g.questions.slice(0, g.need)));
@@ -82,7 +83,7 @@ function nextRound(room) {
   if (!room.over) { room.part++; room.roundIndex++; stock(room); warm(game(room).questions.slice(room.part + 1, room.part + 2)); return openRound(room); }
   if (room.after === 'end') return setPhase(room, 'finished', 0);
   if (room.after === 'playoff') room.sets.push(deck.dealPlayoff(room));
-  room.gameIndex++; room.roundIndex++; room.part = 0; room.wins = [0,0]; room.over = false; room.doubled = [false,false]; room.paper = [null,null];
+  room.gameIndex++; room.roundIndex++; room.part = 0; room.wins = [0,0]; room.over = false; room.doubled = [false,false]; room.paper = [null,null]; room.ice = [null,null];
   return game(room) ? announce(room) : openPick(room);
 }
 /* ---------- Spielauswahl ---------- */
@@ -103,7 +104,7 @@ function announce(room) {
 }
 function openRound(room) {
   const current = question(room);
-  room.drafts = new Map(); room.paper = [null,null];
+  room.drafts = new Map(); room.paper = [null,null]; room.ice = [null,null];
   room.vetoed = new Set(); room.vetoEnd = null; room.undo = { players: room.players.map(({ score, streak, bestStreak }) => ({ score, streak, bestStreak })), wins: [...room.wins] };
   room.used.add(current.id);
   if (current.type === 'sort') {
@@ -127,6 +128,7 @@ function endVeto(room, how) {
 }
 /* Die Uhr stand so lange still: Alles, was an ihr hängt, rückt nach hinten. */
 function shift(room, ms) {
+  for (const p of room.ice || []) if (p) p.until += ms;
   if (room.deadline) room.deadline += ms; room.opened += ms; if (room.hold) room.hold += ms;
   if (room.desk && room.phase === 'guess') { desk.pause(room.desk, ms); room.deadline = room.desk.deadline; }
 }
@@ -149,9 +151,10 @@ function playPause(room, i, move) {
 }
 function annul(room) {
   const set = game(room), old = room.desk, single = Boolean(set.single && old), item = deck.spare(room, set.type);
-  if (room.phase === 'reveal') { room.history.pop(); const wheel = room.result?.set.wheel; if (wheel?.hit) room.rolls[wheel.by]--; room.hold = 0; }
-  // Zählt die Frage nicht, war auch das Klopapier umsonst: Die Rolle kommt zurück.
+  if (room.phase === 'reveal') { room.history.pop(); const wheel = room.result?.set.wheel; if (wheel?.hit) stockOf(room, wheel.prize)[wheel.by]--; room.hold = 0; }
+  // Zählt die Frage nicht, waren auch Klopapier und Eis umsonst: Beides kommt zurück.
   room.paper.forEach((p, i) => { if (p && !single) room.rolls[1 - i]++; }); room.paper = [null,null];
+  room.ice.forEach((p, i) => { if (p && !single) room.cones[1 - i]++; }); room.ice = [null,null];
   room.undo.players.forEach((p, i) => Object.assign(room.players[i], p)); room.wins = [...room.undo.wins];
   room.over = false; room.after = null; room.result = null; room.guesses = new Map(); room.sortItems = null; room.roundIndex++; room.redo = true;
   if (!single) { set.questions = [...set.questions]; set.questions[room.part] = item; warm([item]); return openRound(room); }
@@ -160,13 +163,17 @@ function annul(room) {
 const pointsAt = (room, index) => room.scoring === 'rising' && index < room.total ? index + 1 : 1;
 /* ---------- Joker ---------- */
 // Jeder hat jeden Joker einmal pro Duell. Der Großmaul-Joker macht das Spiel für beide einen Punkt wertvoller,
-// das Klopapier nimmt dem anderen Pult die Sicht, bis es genug weggewischt hat oder die Frage vorbei ist. Rollen kann man am Rad nachgewinnen.
-const holds = (room, i, kind) => room.jokers.includes(kind) && (kind === 'paper' ? (room.rolls?.[i] ?? 1) > 0 : !room.spent?.[i][kind]);
+// das Klopapier nimmt dem anderen Pult die Sicht, bis es genug weggewischt hat oder die Frage vorbei ist.
+// Bei der Törken Tücke steht dort kurz alles auf Türkisch, und Joachim Jürgen zieht das Eis weg. Klopapier und Eis kann man am Rad nachgewinnen.
+const stockOf = (room, kind) => kind === 'ice' ? room.cones : room.rolls;
+const holds = (room, i, kind) => room.jokers.includes(kind) && (kind !== 'double' ? (stockOf(room, kind)?.[i] ?? 1) > 0 : !room.spent?.[i][kind]);
 const mayDouble = (room, i) => room.phase === 'announce' && !game(room).playoff && holds(room, i, 'double');
-// Eingewickelt wird nur, wer gerade etwas tun kann. Sonst wäre der Joker verschenkt.
-const mayPaper = (room, i) => room.phase === 'guess' && !frozen(room) && holds(room, i, 'paper') && !wrapped(room, 1 - i) && (room.desk ? desk.busy(room.desk, 1 - i) : !room.guesses.has(room.players[1 - i].id));
+// Gestört wird nur, wer gerade etwas tun kann, und nie doppelt. Sonst wäre der Joker verschenkt.
+const mayAnnoy = (room, i, kind) => room.phase === 'guess' && !frozen(room) && holds(room, i, kind) && !wrapped(room, 1 - i) && !iced(room, 1 - i) && (room.desk ? desk.busy(room.desk, 1 - i) : !room.guesses.has(room.players[1 - i].id));
 const wrapped = (room, i) => { const p = room.paper?.[i]; return room.phase === 'guess' && Boolean(p) && !p.done; };
-// Beim Einprägen ist das Klopapier tabu, sonst wäre die Frage schon verloren.
+// Das Eis ist nach ein paar Sekunden von selbst geschmolzen. Steht die Uhr, schmilzt nichts.
+const iced = (room, i) => { const p = room.ice?.[i]; return room.phase === 'guess' && Boolean(p) && !p.done && (frozen(room) ? frozen(room).since : Date.now()) < p.until; };
+// Beim Einprägen sind Klopapier und Eis tabu, sonst wäre die Frage schon verloren.
 const paperFrom = (room, q) => q?.type === 'color' ? room.opened + colors.previewMs : q?.type === 'props' ? room.opened + propGames.previewMs : 0;
 function playJoker(room, i, move) {
   const now = Date.now();
@@ -174,10 +181,15 @@ function playJoker(room, i, move) {
     if (!mayDouble(room, i)) fail(holds(room, i, 'double') ? 'Den Großmaul-Joker setzt man bei der Ansage.' : 'Den Großmaul-Joker hast du nicht mehr.', 409);
     room.spent[i].double = room.gameIndex + 1; room.doubled[i] = true; room.ready = new Set(); room.deadline = Math.max(room.deadline, now + COUNTER_MS);
   } else if (move === 'paper') {
-    if (!mayPaper(room, i)) fail(holds(room, i, 'paper') ? 'Das andere Pult hat gerade nichts zu tun. Warte auf den richtigen Moment.' : 'Deine Klorolle ist leer.', 409);
+    if (!mayAnnoy(room, i, 'paper')) fail(holds(room, i, 'paper') ? 'Das andere Pult hat gerade nichts zu tun. Warte auf den richtigen Moment.' : 'Deine Klorolle ist leer.', 409);
     if (now < paperFrom(room, question(room))) fail('Beim Einprägen wird nicht gewickelt. Gleich!', 409);
     room.rolls[i]--; room.paper[1 - i] = { done: false };
+  } else if (move === 'ice') {
+    if (!mayAnnoy(room, i, 'ice')) fail(holds(room, i, 'ice') ? 'Das andere Pult hat gerade nichts zu tun. Warte auf den richtigen Moment.' : 'Dein Eis ist alle.', 409);
+    if (now < paperFrom(room, question(room))) fail('Beim Einprägen gibt es kein Eis. Gleich!', 409);
+    room.cones[i]--; room.ice[1 - i] = { done: false, until: now + ICE_MS };
   } else if (move === 'wipe') { if (wrapped(room, i)) room.paper[i].done = true; }
+  else if (move === 'grab') { if (iced(room, i)) room.ice[i].done = true; }
   else fail('Diesen Joker gibt es nicht.');
   bump(room);
 }
@@ -195,13 +207,14 @@ function whatNext(room) {
   if (room.gameIndex + 1 < room.total) return 'game';
   return 'playoff';
 }
-/* Wer ein Spiel gewinnt, dreht am Klorollen-Rad. Nach dem letzten Spiel und ohne Klopapier-Joker bleibt es im Keller. */
+/* Wer ein Spiel gewinnt, dreht am Glücksrad. Nach dem letzten Spiel und ohne Klopapier und Eis bleibt es im Keller.
+   Ist nur einer der beiden Joker im Spiel, klebt er auf allen vier Gewinnfeldern. */
 function spin(room, winners) {
-  room.hold = 0; if (!winners.length || room.after === 'end' || !room.jokers.includes('paper')) return null;
-  const by = winners[0], slot = crypto.randomInt(WHEEL.slots), hit = WHEEL.hits.includes(slot); if (hit) room.rolls[by]++; room.hold = Date.now() + WHEEL_MS;
-  return { by, slot, hit, slots: WHEEL.slots, hits: WHEEL.hits, rolls: room.rolls[by] };
+  const prizes = room.jokers.filter(j => j !== 'double'); room.hold = 0; if (!winners.length || room.after === 'end' || !prizes.length) return null;
+  const fields = WHEEL.map(f => JOKERS.includes(f) && !prizes.includes(f) ? prizes[0] : f), by = winners[0], slot = crypto.randomInt(fields.length), prize = fields[slot], hit = prizes.includes(prize); if (hit) stockOf(room, prize)[by]++; room.hold = Date.now() + WHEEL_MS;
+  return { by, slot, fields, prize, hit, stock: hit ? stockOf(room, prize)[by] : 0 };
 }
-const wheelMs = room => room.hold ? 7_000 : 0;
+const wheelMs = room => room.hold ? 8_500 : 0;
 /* Verbucht eine Frage. Gleichstand zählt für niemanden. Erst wer genug Fragen gewonnen hat,
    gewinnt das Spiel und bekommt dafür den Punkt. Bis dahin geht es immer weiter. */
 function settle(room, entries, tally) {
@@ -379,7 +392,7 @@ function snapshot(room, p) {
   const idx = room.players.indexOf(p), q = room.phase === 'pick' ? null : question(room), set = room.phase === 'pick' ? null : game(room), playing = room.phase === 'guess';
   return { v: room.v || 0, code: room.code, me: idx, host: idx === 0, phase: room.phase, round: room.roundIndex + 1, total: room.total, game: Math.max(0, room.gameIndex) + 1, part: (room.part || 0) + 1, wins: room.phase === 'guess' && set?.single && room.desk ? [...room.desk.wins] : [...(room.wins || [0,0])], need: set?.need || 0, type: set?.type || null, now: Date.now(), deadline: room.deadline || 0, phaseMs: room.phaseMs || 0,
     players: room.players.map(other => ({name: other.name, score: other.score, streak: other.streak, bestStreak: other.bestStreak, online: Date.now() - other.lastSeen < 12_000, locked: room.guesses?.has(other.id) || false, ready: room.ready?.has(other.id) || false, emote: other.emote || null, look: other.look})), duel: room.duel || 0,
-    jokers: room.jokers, joker: { left: room.players.map((_, i) => ({ double: holds(room, i, 'double'), paper: holds(room, i, 'paper') })), rolls: room.players.map((_, i) => room.jokers.includes('paper') ? room.rolls?.[i] ?? 1 : 0), doubled: [...(room.doubled || [false,false])], mayDouble: mayDouble(room, idx), mayPaper: mayPaper(room, idx), from: playing ? paperFrom(room, q) : 0, paper: room.players.map((_, i) => wrapped(room, i)) },
+    jokers: room.jokers, joker: { left: room.players.map((_, i) => ({ double: holds(room, i, 'double'), paper: holds(room, i, 'paper'), ice: holds(room, i, 'ice') })), cones: room.players.map((_, i) => room.jokers.includes('ice') ? room.cones?.[i] ?? 1 : 0), rolls: room.players.map((_, i) => room.jokers.includes('paper') ? room.rolls?.[i] ?? 1 : 0), doubled: [...(room.doubled || [false,false])], mayDouble: mayDouble(room, idx), mayPaper: mayAnnoy(room, idx, 'paper'), mayIce: mayAnnoy(room, idx, 'ice'), ice: room.players.map((_, i) => iced(room, i) ? room.ice[i].until : 0), from: playing ? paperFrom(room, q) : 0, paper: room.players.map((_, i) => wrapped(room, i)) },
     games: room.games, scoring: room.scoring, points: pointsOf(room), playoff: Boolean(set?.playoff), matchballs: room.phase === 'announce' ? matchballs(room) : [], early: room.phase === 'finished' && room.gameIndex + 1 < room.total, themes: room.themes, open: room.phase === 'lobby' ? deck.available(room.themes) : undefined,
     announce: room.phase === 'announce' && q ? {type: typeOf(q), first: room.firstTime, by: set.by ?? null} : null,
     pick: room.pick, offer: room.phase === 'pick' ? {by: room.offer.by, games: room.offer.options.map(o => o.type), chosen: room.offer.chosen, late: room.offer.late} : null,
@@ -522,7 +535,7 @@ const server = http.createServer(async (req,res) => {
     }
     if (action === 'pause') playPause(room, room.players.indexOf(p), b.move);
     // Wer sich gerade freigewischt hat, bleibt frei, auch wenn im selben Moment ein Einspruch kommt.
-    if (frozen(room) && !(action === 'joker' && b.move === 'wipe') && ['draft','guess','play','joker','pick','next'].includes(action)) fail(room.pause ? 'Gerade ist Pause.' : 'Erst muss der Einspruch geklärt werden.',409);
+    if (frozen(room) && !(action === 'joker' && ['wipe','grab'].includes(b.move)) && ['draft','guess','play','joker','pick','next'].includes(action)) fail(room.pause ? 'Gerade ist Pause.' : 'Erst muss der Einspruch geklärt werden.',409);
     if (action === 'joker') {
       if (b.round !== room.roundIndex + 1) fail('Diese Runde ist vorbei.',409);
       playJoker(room, room.players.indexOf(p), b.move);

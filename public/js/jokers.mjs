@@ -1,10 +1,11 @@
-/* Die beiden Joker: Großmaul (Spiel zählt einen Punkt mehr) und Klopapier (Bildschirm des anderen Pults einwickeln). */
+/* Die drei Joker: Großmaul (Spiel zählt einen Punkt mehr), Klopapier (Bildschirm des anderen Pults einwickeln) und Törken Tücke (icecream.mjs). */
 import { $, esc, inWords } from './ui.mjs';
 import { icon } from './icons.mjs';
 import * as audio from './audio.mjs';
 export const JOKERS = {
   double: { name: 'Großmaul', short: 'Ein Spiel zählt einen Punkt mehr, egal wer gewinnt' },
   paper: { name: 'Klopapier', short: 'Bildschirm vom anderen Pult einwickeln. Nachschub gibt es am Rad' },
+  ice: { name: 'Törken Tücke', short: 'Das andere Pult liest kurz nur Türkisch und muss sein Eis fangen. Nachschub gibt es am Rad' },
 };
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches, rnd = (a, b) => a + Math.random() * (b - a), TAU = Math.PI * 2;
 
@@ -33,8 +34,9 @@ export function patchAnnounce(s, act) {
 
 // ---------- Knopf in der Kopfzeile ----------
 export function patchButton(s, now) {
-  const b = $('paper'); if (!b) return; const show = s.phase === 'guess' && s.joker.left[s.me].paper; b.hidden = !show; if (show) b.disabled = !s.joker.mayPaper || now < s.joker.from;
-  const rolls = s.joker.rolls[s.me]; b.dataset.rolls = rolls > 1 ? rolls : '';
+  // Hat jemand gerade Papier oder Eis vor der Nase, ist der andere Joker so lange gesperrt. Das Eis kann zwischen zwei Meldungen vom Server schmelzen.
+  const melted = s.joker.ice[1 - s.me] && now >= s.joker.ice[1 - s.me];
+  for (const [id, may, stock] of [['paper', s.joker.mayPaper, s.joker.rolls[s.me]], ['ice', s.joker.mayIce, s.joker.cones[s.me]]]) { const b = $(id), show = s.phase === 'guess' && s.joker.left[s.me][id]; b.hidden = !show; if (show) b.disabled = !(may || melted) || now < s.joker.from; b.dataset.stock = stock > 1 ? stock : ''; }
 }
 
 // ---------- Klopapier auf dem Bildschirm ----------
