@@ -9,5 +9,4 @@ cache/
 eigene-bilder/*
 !eigene-bilder/LIESMICH.txt
 !eigene-bilder/Wer ist das/
-eigene-bilder/Wer ist das/*
-!eigene-bilder/Wer ist das/personen-vorlage.txt
+eigene-bilder/Wer ist das/.entfernt/

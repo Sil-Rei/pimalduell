@@ -1,0 +1,227 @@
+# Wer ist das?  Die Liste der Leute.
+#
+# So geht es: Hinter das = kommt der Link zu einem Foto. Speichern, fertig.
+#   Knossi; Jens Knossalla = https://beispiel.de/foto.jpg
+#
+# - Zeilen ohne Link werden übersprungen. Ab 5 Leuten mit Foto taucht das Spiel auf.
+# - Am besten ist ein direkter Bildlink: Rechtsklick auf das Bild, „Bildadresse kopieren“.
+#   Der Link zu einer Seite klappt oft auch, dann nimmt der Server deren Vorschaubild.
+# - Mehrere Fotos pro Person: Links mit Leerzeichen trennen, es kommt eins davon dran.
+# - Der erste Name wird angezeigt, die anderen zählen auch als richtig. Der Nachname allein reicht immer.
+# - Die Überschrift in [Klammern] ist der Hinweis im Spiel.
+# - Neue Leute und neue Überschriften einfach dazuschreiben, Zeilen löschen geht auch.
+# - Bilddateien gehen genauso: in diesen Ordner legen, der Dateiname ist die Lösung,
+#   zum Beispiel  Knossi; Jens Knossalla.jpg
+
+[Streamer]
+MontanaBlack; Monte; Montana Black; Marcel Eris = https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/MontanaBlack_MarcelEris_Portrait_April_2024.png/250px-MontanaBlack_MarcelEris_Portrait_April_2024.png?utm_source=de.wikipedia.org&utm_campaign=parser&utm_content=thumbnail
+Knossi; Jens Knossalla =
+Trymacs; Maximilian Stemmler =
+Papaplatte; Kevin Teller =
+EliasN97; Elias; Elias Nerlich =
+Gronkh; Erik Range =
+HandOfBlood; Hänno; Hand of Blood; HoB; Maximilian Knabe =
+UnsympathischTV; Unsympathisch; Sascha Hellinger =
+Rewinside; RewinsideTV; Rewi; Sebastian Meyer =
+PietSmiet; Peter Smits; Piet =
+Sidney Friede; Sidney Eweka =
+Fritz Meinecke =
+IShowSpeed; Speed; Darren Watkins =
+Kai Cenat =
+xQc; Félix Lengyel =
+Ninja; Tyler Blevins =
+
+[YouTube und Social Media]
+Rezo =
+LeFloid; Florian Mundt =
+Julien Bam =
+Unge; Simon Unge; Simon Wiefels =
+Paluten; Patrick Mayer =
+Dner; Felix von der Laden =
+Dagi Bee; Dagmar Kazakov =
+Bibi; BibisBeautyPalace; Bianca Claßen; Bianca Heinicke =
+Pamela Reif =
+Mai Thi Nguyen-Kim; maiLab =
+PewDiePie; Felix Kjellberg =
+MrBeast; Mr Beast; Jimmy Donaldson =
+KSI; Olajide Olatunji =
+Logan Paul =
+
+[Comedy]
+Felix Lobrecht =
+Tommi Schmitt =
+Till Reiners =
+Moritz Neumeier =
+Hazel Brugger =
+Carolin Kebekus =
+Bülent Ceylan =
+Kaya Yanar =
+Mario Barth =
+Michael Mittermeier =
+Chris Tall =
+Özcan Cosar =
+Atze Schröder =
+Otto Waalkes; Otto =
+Dieter Nuhr =
+Torsten Sträter =
+Olaf Schubert =
+Enissa Amani =
+Teddy Teclebrhan; Teddy =
+Paul Panzer; Dieter Tappert =
+Kurt Krömer; Alexander Bojcan =
+Sascha Grammel =
+Ralf Schmitz =
+Martin Rütter =
+Cindy aus Marzahn; Cindy; Ilka Bessin =
+Helge Schneider =
+Hape Kerkeling; Horst Schlämmer =
+Loriot; Vicco von Bülow =
+Kevin Hart =
+Dave Chappelle =
+Ricky Gervais =
+Trevor Noah =
+Rowan Atkinson; Mr. Bean =
+
+[Fernsehen]
+Stefan Raab =
+Günther Jauch =
+Thomas Gottschalk =
+Joko Winterscheidt; Joko =
+Klaas Heufer-Umlauf; Klaas =
+Jan Böhmermann =
+Barbara Schöneberger =
+Dieter Bohlen =
+Heidi Klum =
+Elton; Alexander Duszat =
+Palina Rojinski =
+Oliver Welke =
+Oliver Pocher =
+Markus Lanz =
+Sonja Zietlow =
+Daniel Hartwich =
+Eckart von Hirschhausen =
+
+[Politik]
+Angela Merkel =
+Olaf Scholz =
+Friedrich Merz =
+Robert Habeck =
+Annalena Baerbock =
+Christian Lindner =
+Markus Söder =
+Karl Lauterbach =
+Sahra Wagenknecht =
+Alice Weidel =
+Gregor Gysi =
+Heidi Reichinnek =
+Boris Pistorius =
+Lars Klingbeil =
+Philipp Amthor =
+Jens Spahn =
+Frank-Walter Steinmeier =
+Ursula von der Leyen =
+Gerhard Schröder =
+Helmut Kohl =
+Helmut Schmidt =
+Willy Brandt =
+Donald Trump =
+Joe Biden =
+Barack Obama =
+Kamala Harris =
+Emmanuel Macron =
+Giorgia Meloni =
+Boris Johnson =
+Wladimir Putin; Vladimir Putin =
+Wolodymyr Selenskyj; Selenski; Zelensky =
+Xi Jinping; Xi =
+Recep Tayyip Erdoğan; Erdogan =
+
+[Sport]
+Manuel Neuer =
+Thomas Müller =
+Toni Kroos =
+Bastian Schweinsteiger; Schweini =
+Lukas Podolski; Poldi =
+Jamal Musiala =
+Florian Wirtz =
+Joshua Kimmich =
+Jürgen Klopp; Kloppo =
+Joachim Löw; Jogi Löw; Jogi =
+Julian Nagelsmann =
+Uli Hoeneß =
+Cristiano Ronaldo; CR7 =
+Lionel Messi =
+Kylian Mbappé =
+Zlatan Ibrahimović; Zlatan =
+David Beckham =
+Michael Schumacher; Schumi =
+Sebastian Vettel =
+Max Verstappen =
+Lewis Hamilton =
+Dirk Nowitzki =
+LeBron James; LeBron =
+Boris Becker =
+Steffi Graf =
+Alexander Zverev; Sascha Zverev =
+
+[Musik]
+Capital Bra =
+Apache 207; Apache =
+Shirin David =
+Sido =
+Bushido =
+Haftbefehl; Hafti =
+Peter Fox =
+Helene Fischer =
+Herbert Grönemeyer =
+Udo Lindenberg =
+Nena =
+Mark Forster =
+Taylor Swift =
+Ed Sheeran =
+Rihanna =
+Beyoncé =
+Eminem; Slim Shady; Marshall Mathers =
+Snoop Dogg; Snoop =
+Drake =
+Billie Eilish =
+Elton John =
+Freddie Mercury =
+Michael Jackson; Jacko =
+
+[Film]
+Elyas M'Barek =
+Til Schweiger =
+Christoph Waltz =
+Matthias Schweighöfer =
+Michael Herbig; Bully; Bully Herbig =
+Bud Spencer; Carlo Pedersoli =
+Terence Hill; Mario Girotti =
+Arnold Schwarzenegger; Arnie =
+Leonardo DiCaprio; Leo DiCaprio =
+Brad Pitt =
+Johnny Depp =
+Will Smith =
+Keanu Reeves =
+Morgan Freeman =
+Dwayne Johnson; The Rock =
+Ryan Reynolds =
+Jason Statham =
+Tom Cruise =
+Scarlett Johansson =
+Margot Robbie =
+Emma Watson =
+Daniel Radcliffe =
+Bryan Cranston =
+
+[Weltberühmt]
+Elon Musk =
+Mark Zuckerberg =
+Steve Jobs =
+Bill Gates =
+Jeff Bezos =
+Queen Elizabeth II; Queen; Queen Elizabeth; Königin Elisabeth =
+König Charles; King Charles; Prinz Charles; Charles =
+Dalai Lama =
+Greta Thunberg; Greta =
+Albert Einstein =
