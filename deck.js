@@ -102,4 +102,4 @@ function dealMatch(room){
 }
 /* Stechen um den Gesamtsieg: eine Schätzfrage, wer näher dran ist, gewinnt. Vier weitere liegen bereit, falls beide gleich tippen. */
 const dealPlayoff=room=>({type:'estimate',need:1,max:1,playoff:true,questions:draw(room,'estimate',5)});
-module.exports={spare,dealPlayoff,bank,eligible,kind,GAMES,RULES,THEMES,available,dealMatch,shuffled,allQuestions,counts:()=>Object.fromEntries(GAMES.map(g=>[g,pools[g]().length]))};
+module.exports={catalogue:type=>pools[type](),spare,dealPlayoff,bank,eligible,kind,GAMES,RULES,THEMES,available,dealMatch,shuffled,allQuestions,counts:()=>Object.fromEntries(GAMES.map(g=>[g,pools[g]().length]))};

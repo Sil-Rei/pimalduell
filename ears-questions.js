@@ -230,5 +230,24 @@ function crowd(CROWD){
   }
   return out;
 }
-const questions=[...noises,...reversed,...crowd(require('./public/js/lines.mjs').CROWD)];
+const {CROWD}=require('./public/js/lines.mjs');
+function reverseCrowd() {
+  const spoken = Object.entries(CROWD).flatMap(([group,lines])=>lines.map(([who,text],i)=>({
+    who,key:'c-'+group+'-'+i,text:text.replace(/\[[^\]]*\]\s*/g,'').trim(),
+  }))).filter(line=>line.text.length>=19&&line.text.length<=54);
+  const known = new Set(reversed.map(q=>q.answer.toLocaleLowerCase('de')));
+  const bySpeaker = Map.groupBy(spoken,line=>line.who);
+  const out=[];
+  for(const [who,lines] of bySpeaker) {
+    for(const line of lines.filter(l=>!known.has(l.text.toLocaleLowerCase('de'))).slice(0,8)) {
+      const wrong=[...new Set(lines.map(l=>l.text).filter(text=>text!==line.text))]
+        .sort((a,b)=>Math.abs(a.length-line.text.length)-Math.abs(b.length-line.text.length)).slice(0,3);
+      if(wrong.length!==3||known.has(line.text.toLocaleLowerCase('de'))) continue;
+      known.add(line.text.toLocaleLowerCase('de'));
+      out.push({...base,id:'rueck-'+line.key,sort:'reverse',prompt:'Rückwärts abgespielt. Was wird hier gesagt?',answer:line.text,wrong,keys:[line.key],who});
+    }
+  }
+  return out;
+}
+const questions=[...noises,...reversed,...crowd(CROWD),...reverseCrowd()];
 module.exports={questions,noises,reversed,WHO};

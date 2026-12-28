@@ -62,6 +62,18 @@ const contrasts = [
   ['filme','Scorseses Kino-Spielfilme bis 2023','Ridley Scotts Kino-Spielfilme bis 2015',
     'Martin Scorsese hat bei mir allein Regie geführt.',
     'Ridley Scott hat bei mir allein Regie geführt.'],
+  ['serien','Figuren aus Malcolm mittendrin','Figuren aus Gilmore Girls',
+    'Ich bin eine Figur aus Malcolm mittendrin.',
+    'Ich bin eine Figur aus Gilmore Girls.'],
+  ['serien','Figuren aus Bob’s Burgers','Figuren aus How I Met Your Mother',
+    'Ich bin eine Figur aus Bob’s Burgers.',
+    'Ich bin eine Figur aus How I Met Your Mother.'],
+  ['gaming','Sinnoh-Pokémon im Nationaldex 387 bis 416','Hoenn-Pokémon im Nationaldex 252 bis 281',
+    'Meine Nummer im Nationalen Pokédex liegt zwischen dreihundertsiebenundachtzig und vierhundertsechzehn.',
+    'Meine Nummer im Nationalen Pokédex liegt zwischen zweihundertzweiundfünfzig und zweihunderteinundachtzig.'],
+  ['pop','Studioalben von Metallica bis 2024','Studioalben von U2',
+    'Ich bin ein Studioalbum von Metallica.',
+    'Ich bin ein reguläres Studioalbum von U zwei.'],
 ];
 
 // Use eight entries spread over each source list. This leaves enough variety

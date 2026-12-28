@@ -73,4 +73,23 @@ for(const line of raw.split('\n')){
   const [title,bpm,sound,pattern]=line.split('|');
   questions.push({type:'rhythm',id:'takt-'+questions.length,title,prompt:title,bpm:Number(bpm),sound,pattern,level,themes,answer:(pattern.match(/x/g)||[]).length,unit:'Schläge',category:'Taktgefühl'});
 }
+// Original two-bar exercises. The first bar establishes the pulse, the second varies it.
+const exercises=[
+  [1,92,'wood','Holzwerkstatt',['x...x...x...x...','x...x.x.x...x...','x.x.x...x...x...'],['x...x...x.x.x...','x.x.x...x...x.x.','x.....x.x...x...','x...x.x.x.....x.']],
+  [1,102,'knock','Treppenhaus',['x.....x.x...x...','x...x...x.x.x...','x...x.x.x...x.x.'],['x...x...x...x...','x.x.x...x.....x.','x...x.x.x.x.x...','x.x...x.x...x...']],
+  [2,104,'clap','Klatschprobe',['x..x..x.x..x..x.','x.x...xxx...x.x.','xx..x...x..x.x..'],['x...xx..x..x..x.','x.xx..x.x...x.x.','x..x.x..xx..x...','xx..x..xx...x.x.']],
+  [2,112,'pan','Topfdeckel',['x...xx.x.x..x...','x.x.x..x..x.x...','x..xx...x.x..x..'],['x.x..x..x..xx...','xx..x.x...x..x..','x...x..xx..x.x..','x..x..xx.x...x..']],
+  [3,110,'stomp','Absatz auf Dielen',['xx.x..x.xx.x...x','x..xx.x...xx.x.x','x.x..xxx..x.xx..'],['x.x.xxx..x..xx.x','xx..x...xxx.x..x','x...xxx.x..xxx..','x..xxx..x.x.xx.x']],
+  [3,118,'drum','Studioprobe',['x.xx.x.x..xx.xx.','x.x.xx.xxxx...x.','xx.x.x..x.x..xxx'],['xx.x..xx.x...xxx','x.xx..x...xxx.xx','x...xxx.x.x.x.xx','x.x.xxxx..x..x.x']],
+];
+const existing=new Set(questions.map(q=>q.pattern));
+for(const [level,bpm,sound,label,starts,ends] of exercises){
+  for(const [i,start] of starts.entries()) for(const [j,end] of ends.entries()){
+    const pattern=start+end;
+    if(existing.has(pattern))continue;
+    existing.add(pattern);
+    const title=label+' · '+(i*ends.length+j+1);
+    questions.push({type:'rhythm',id:'takt-'+questions.length,title,prompt:title,bpm,sound,pattern,level,themes,answer:pattern.split('x').length-1,unit:'Schläge',category:'Taktgefühl'});
+  }
+}
 module.exports={questions};

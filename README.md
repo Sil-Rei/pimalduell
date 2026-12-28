@@ -1,6 +1,6 @@
 # Pi mal Duell
 
-Browserbasierte 1v1-Gameshow zum Selfhosting: 23 Spiele mit 11.416 spielbaren Fragen und Aufgaben. Keine npm-Abhängigkeiten. Die Spielmechanik läuft vollständig lokal.
+Browserbasierte 1v1-Gameshow zum Selfhosting: 23 Spiele mit 14.100 spielbaren Fragen und Aufgaben. Keine npm-Abhängigkeiten. Die Spielmechanik läuft vollständig lokal.
 
 ## Studio ansehen
 
@@ -35,6 +35,7 @@ node test-geo.js
 node test-sort.js
 node test-desk.js
 node test-party.js
+node test-joker.js
 node server.js
 ```
 
@@ -57,16 +58,16 @@ Lokal läuft der Server auf Port 8080, im Compose-Setup auf 18743. Änderbar üb
 | Flagge zeigen | 195 Flaggen dem richtigen Land zuordnen. |
 | Augenmaß | 134 Proben ohne Wissen: Uhr blind stoppen, Maß zapfen, Winkel öffnen, Kreise angleichen, Tomaten zählen. |
 | Ordnung muss sein | 63 Themen in 1.403 Zusammenstellungen, fünf Karten, 35 Sekunden. |
-| Nenn mir was | 204 Einzellisten und 3.058 spielbare Themenrunden. Bei zwei Themen wählt der Startspieler eines für beide aus. Wem in 16 Sekunden nichts einfällt, der verliert. |
-| Große Klappe | 2.200 Themenrunden. Bei zwei Themen wählt, wer das Bieten eröffnet. Jedes Thema hat mindestens 14 Einträge. Überbietet euch, wie viele Begriffe ihr schafft, bis einer „Zeig’s mir!“ sagt. Dann muss der andere liefern. |
-| Buzzer-Duell | 662 Fragen. Bei falscher Antwort geht die Frage an das andere Pult. |
+| Nenn mir was | 235 Einzellisten und 3.978 spielbare Themenrunden. Bei zwei Themen wählt der Startspieler eines für beide aus. Wem in 16 Sekunden nichts einfällt, der verliert. |
+| Große Klappe | 2.831 Themenrunden. Bei zwei Themen wählt, wer das Bieten eröffnet. Jedes Thema hat mindestens 14 Einträge. Überbietet euch, wie viele Begriffe ihr schafft, bis einer „Zeig’s mir!“ sagt. Dann muss der andere liefern. |
+| Buzzer-Duell | 710 Fragen. Bei falscher Antwort geht die Frage an das andere Pult. |
 | Was seh ich da? | 166 Bilder, die langsam erkennbar werden: unscharf, verdeckt, verpixelt oder ganz nah dran. Wer falsch buzzert, ist bei diesem Bild raus. |
-| Wer lügt? | 137 Behauptungen mit je bis zu zehn Namen. Beide sagen verdeckt Stimmt oder Lügt. Alle Namen werden durchgespielt, wer öfter recht hat, gewinnt. |
-| Alles oder nichts | 240 Fragen aus 48 Themen. Beide starten mit 100 Wollknäueln und sehen erst nur das Thema. Dann wird verdeckt gesetzt, der Mindesteinsatz steigt von 5 auf 40. Fiese Fragen zahlen doppelt. Wer pleite ist, bekommt einmal 25 Knäuel vom Pfandleiher. Nach sechs Fragen gewinnt der größere Haufen. |
-| Fake-Lexikon | 119 Wörter, die es wirklich gibt. Beide erfinden eine Erklärung, dazu kommen die echte und zwei vom Haus. Die Wahrheit finden bringt einen Punkt, das andere Pult reinlegen auch. Bei drei Punkten ist Schluss, sofern einer vorn liegt, spätestens nach fünf Wörtern. |
-| Ohren auf! | 252 Klänge: 149 Geräusche, 55 rückwärts gesprochene Sätze und 48-mal drei Atzen auf einmal. Buzzern, dann eine von vier Antworten wählen. Bei falscher Antwort darf das andere Pult. |
-| Taktgefühl | 62 Rhythmen in steigender Schwierigkeit. Einmal hören, dann mit Leertaste oder Finger nachklopfen. Es zählt die mittlere Abweichung in Millisekunden. Ein gleichmäßiger Versatz durch träge Funkkopfhörer wird herausgerechnet. |
-| Klorollen-Curling | 42 Bahnen mit Kleister, Seife, Gebläse und Hindernissen. Jeder schiebt abwechselnd drei Rollen, gegnerische dürfen weg. Wer am nächsten an der Schüsselmitte liegt, gewinnt die Bahn. |
+| Wer lügt? | 145 Behauptungen mit je bis zu zehn Namen. Beide sagen verdeckt Stimmt oder Lügt. Alle Namen werden durchgespielt, wer öfter recht hat, gewinnt. |
+| Alles oder nichts | 1.083 Fragen aus 86 Themen. Beide starten mit 100 Wollknäueln und sehen erst nur das Thema. Dann wird verdeckt gesetzt, der Mindesteinsatz steigt von 5 auf 40. Fiese Fragen zahlen doppelt. Wer pleite ist, bekommt einmal 25 Knäuel vom Pfandleiher. Nach sechs Fragen gewinnt der größere Haufen. |
+| Fake-Lexikon | 149 Wörter, die es wirklich gibt. Beide erfinden eine Erklärung, dazu kommen die echte und zwei vom Haus. Die Wahrheit finden bringt einen Punkt, das andere Pult reinlegen auch. Bei drei Punkten ist Schluss, sofern einer vorn liegt, spätestens nach fünf Wörtern. |
+| Ohren auf! | 348 Klänge: 149 Geräusche, 151 rückwärts gesprochene Sätze und 48-mal drei Atzen auf einmal. Buzzern, dann eine von vier Antworten wählen. Bei falscher Antwort darf das andere Pult. |
+| Taktgefühl | 134 Rhythmen in steigender Schwierigkeit. Einmal hören, dann mit Leertaste oder Finger nachklopfen. Es zählt die mittlere Abweichung in Millisekunden. Ein gleichmäßiger Versatz durch träge Funkkopfhörer wird herausgerechnet. |
+| Klorollen-Curling | 78 Bahnen mit Kleister, Seife, Gebläse und Hindernissen. Jeder schiebt abwechselnd drei Rollen, gegnerische dürfen weg. Wer am nächsten an der Schüsselmitte liegt, gewinnt die Bahn. |
 
 **Best of 5:** Jedes Spiel läuft, bis jemand drei Fragen gewonnen hat oder nicht mehr einzuholen ist. Dafür gibt es den Punkt. Ein Gleichstand zählt für niemanden. Steht es nach fünf Fragen gleich, folgt ein Stechen mit bis zu zwei Fragen, danach gibt es keinen Punkt. „Nenn mir was“, „Große Klappe“ und „Wer lügt?“ gehen über höchstens drei Runden, zwei gewinnen, ebenso die Bahnen beim Curling. „Alles oder nichts“ und „Fake-Lexikon“ sind je ein einziges Spiel am Stück. Bei „Nenn mir was“ hat jeder einen Notizzettel, der nach jeder Runde leer ist.
 
@@ -75,6 +76,8 @@ Bei Spielen mit einem einstellbaren Tipp zählt bei Zeitablauf die letzte gespei
 **Gleich gute Antworten** ergeben ein Unentschieden ohne Punkt. Das gilt auch, wenn auf der Karte beide dieselbe Zielfläche oder denselben Fluss treffen.
 
 **Einspruch:** Stimmt an einer Frage oder Wertung etwas nicht, drückt einer auf „Einspruch“. Die Uhr steht, der andere hat 20 Sekunden. Stimmt er zu, wird die Runde annulliert, Punkte werden zurückgenommen und es kommt eine neue Frage. Lehnt er ab oder antwortet nicht, zählt alles wie gehabt. Jeder kann pro Runde einmal abgelehnt werden, danach ist Schluss.
+
+**Joker:** Jeder hat beide einmal pro Duell, in der Lobby lassen sie sich einzeln abschalten. Den *Großmaul-Joker* setzt man bei der Ansage, bevor die erste Frage kommt: Das Spiel zählt einen Punkt mehr, egal wer gewinnt. Das andere Pult hat dann mindestens sieben Sekunden zum Kontern, nur im Stechen gibt es ihn nicht. Der *Klopapier-Joker* wickelt mitten in der Frage den Bildschirm des anderen Pults ein. Freiwischen oder in die Tasten hauen hilft, nach neun Sekunden fällt das Papier von allein.
 
 **Das ganze Duell** geht als Best of 3, 5, 7 oder 9 und endet, sobald die Führung nicht mehr einzuholen ist. Steht es am Ende gleich, entscheidet eine Schätzfrage im Stechen.
 
@@ -85,6 +88,18 @@ Bei Spielen mit einem einstellbaren Tipp zählt bei Zeitablauf die letzte gespei
 **Kategorien:** Allgemeinwissen, Deutschland, Pop-Kultur, Streaming, Serien, Filme, Gaming und Sport lassen sich in der Lobby an- und abwählen. Hat ein Spiel für die Auswahl zu wenig Fragen, ist es ausgegraut.
 
 In der Lobby stellt der Host außerdem Spiele, Länge (Best of 3 bis 9) und Wertung ein: immer ein Punkt, oder steigend (das dritte Spiel zählt drei Punkte). Alle Spielstände liegen im Arbeitsspeicher, ein Neustart des Servers beendet laufende Duelle.
+
+## Fragenkatalog prüfen
+
+Das Skript durchsucht den tatsächlich geladenen Katalog. Es zeigt IDs, damit sich Treffer gezielt im Quellcode finden lassen. Beispiele in PowerShell:
+
+```powershell
+node tools/questions.mjs --mode name --search "Endivie" --limit 8
+node tools/questions.mjs --snapshot "$env:TEMP/pimalduell-fragen.json"
+node tools/questions.mjs --baseline "$env:TEMP/pimalduell-fragen.json" --near --check
+```
+
+Den Snapshot vor dem Import anlegen. Der Vergleich markiert dann nur Konflikte, an denen ein neuer oder geänderter Eintrag beteiligt ist. `--check` liefert bei doppelten IDs oder exakten Duplikaten einen Fehlercode. `--near` zeigt ähnliche Formulierungen und Listenüberschneidungen zur manuellen Prüfung. `--cross` vergleicht Textfragen auch zwischen Modi. `--json` eignet sich für weitere Importwerkzeuge. Generierte Themenpaare stehen in der Rundenzahl und werden über ihre Einzellisten geprüft.
 
 ## Fotos
 
@@ -100,6 +115,7 @@ Referenzen für neue Aufzählthemen:
 - [Internationales Buchstabieralphabet](https://nato.int/en/about-us/nato-history/history-by-theme/symbols-of-nato/nato-phonetic-alphabet), [OBS-Ausgabeformate](https://obsproject.com/kb/audio-video-formats-guide) und [Stream-Deck-Geräte](https://www.elgato.com/us/en/explorer/products/stream-deck/stream-deck-device-comparison/)
 - [Mario-Kart-Strecken bei Nintendo](https://www.nintendo.com/ph/switch/aabp/course/index.html), [Pokédex](https://www.pokemon.com/de/pokedex) und [Studio-Ghibli-Filmografie](https://www.ghibli.jp/works/)
 - [Formel-1-Rennkalender 2024](https://www.formula1.com/en/racing/2024), [Olympische Sommerspiele](https://stillmed.olympics.com/media/Documents/Olympic-Games/Factsheets/The-Games-of-the-Olympiad.pdf) und [Olympische Winterspiele](https://stillmed.olympics.com/media/Documents/Olympic-Games/Factsheets/The-Olympic-Winter-Games.pdf)
+- Neue Wissens- und Sportthemen stützen sich unter anderem auf diese Kataloge. [IUPAC-Periodensystem](https://iupac.org/what-we-do/periodic-table-of-elements/), [USGS-Atlas der Mondnamen](https://planetarynames.wr.usgs.gov/Page/Moon1to1MAtlas), [Indische Verfassung, achter Anhang](https://www.indiacode.nic.in/bitstream/123456789/16124/1/the_constitution_of_india.pdf#page=222), [Offizieller Pokédex](https://www.pokemon.com/de/pokedex/chelast), [FIFA-Spielplan der Frauen-WM 2023](https://www.fifa.com/en/articles/fifa-womens-world-cup-australia-and-new-zealand-2023-match-schedule-football-soccer).
 
 Weitere Referenzen für Buzzer, Schätzfragen, Sortieren und Aufzählspiele:
 
