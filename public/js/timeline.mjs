@@ -2,7 +2,7 @@
 export function mountTimeline(canvas, { range, value = null, locked = false, color = '#d95c3c', onChange = () => {}, onTick = () => {} } = {}) {
   const g = canvas.getContext('2d'), [a, b] = range; let w = 0, h = 0, dpr = 1, year = value, hover = null, lens = 0, alive = true, dirty = true, dragging = false, flags = [], answer = null, answerAt = 0, lastTick = null;
   const pad = 34, tapeY = () => h - 74, linear = y => pad + (y - a) / (b - a) * (w - pad * 2), yearAt = x => Math.round(Math.min(b, Math.max(a, a + (x - pad) / (w - pad * 2) * (b - a))));
-  function size() { const r = canvas.getBoundingClientRect(); if (!r.width) return; dpr = Math.min(2, devicePixelRatio || 1); w = r.width; h = r.height; canvas.width = w * dpr; canvas.height = h * dpr; dirty = true; }
+  function size() { if (!canvas.clientWidth) return; dpr = Math.min(2, devicePixelRatio || 1); w = canvas.clientWidth; h = canvas.clientHeight; canvas.width = w * dpr; canvas.height = h * dpr; dirty = true; }
   const watch = new ResizeObserver(size); watch.observe(canvas);
   const focus = () => answer !== null ? null : hover ?? (year !== null ? linear(year) : null);
   // Lupe: rund um den Zeiger liegen die Jahre weiter auseinander.
@@ -31,7 +31,7 @@ export function mountTimeline(canvas, { range, value = null, locked = false, col
     } else flags.filter(f => f.year !== null).forEach((f, i) => flag(linear(f.year), String(f.year), f.color, '#ffffff', i));
   }
   function set(y, silent) { y = Math.min(b, Math.max(a, y)); if (y === year) return; year = y; dirty = true; canvas.setAttribute('aria-valuenow', y); onChange(y); if (!silent) onTick(y); }
-  const at = e => { const r = canvas.getBoundingClientRect(); return Math.min(w - pad, Math.max(pad, e.clientX - r.left)); };
+  const at = e => { const r = canvas.getBoundingClientRect(); return Math.min(w - pad, Math.max(pad, (e.clientX - r.left) / r.width * w)); };
   if (!locked) {
     canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture?.(e.pointerId); dragging = true; hover = at(e); set(yearAt(hover)); dirty = true; });
     canvas.addEventListener('pointermove', e => { hover = at(e); const y = yearAt(hover); if (dragging) set(y); else if (y !== lastTick) onTick(y, true); lastTick = y; dirty = true; });

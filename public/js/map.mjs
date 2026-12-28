@@ -53,7 +53,8 @@ export function mountMap(canvas, { region = 'world', marker = null, locked = fal
   const screen = p => { const [x, y] = project(p.lon, p.lat); return [(x - view.x) * view.s + w / 2, (y - view.y) * view.s + h / 2]; };
   const minScale = () => Math.max(home.s * .92, Math.min(w / (lx1 - lx0), h / (ly1 - ly0)));
   function clampView() { view.s = Math.min(home.s * 16, Math.max(minScale(), view.s)); const hw = w / 2 / view.s, hh = h / 2 / view.s, c = (v, a, b, half) => b - a <= half * 2 ? (a + b) / 2 : Math.min(b - half, Math.max(a + half, v)); view.x = c(view.x, lx0, lx1, hw); view.y = c(view.y, ly0, ly1, hh); }
-  function size() { const r = canvas.getBoundingClientRect(); if (!r.width) return; dpr = Math.min(2, devicePixelRatio || 1); w = r.width; h = r.height; canvas.width = w * dpr; canvas.height = h * dpr; const was = home; home = fit(x0, y0, x1, y1); if (!was) view = { ...home }; clampView(); dirty = true; }
+  // Ohne getBoundingClientRect: Beim Hereinfliegen ist die Karte noch verkleinert, danach säße der Zeiger daneben.
+  function size() { if (!canvas.clientWidth) return; dpr = Math.min(2, devicePixelRatio || 1); w = canvas.clientWidth; h = canvas.clientHeight; canvas.width = w * dpr; canvas.height = h * dpr; const was = home; home = fit(x0, y0, x1, y1); if (!was) view = { ...home }; clampView(); dirty = true; }
   const watch = new ResizeObserver(size); watch.observe(canvas);
   const visible = f => { const hw = w / 2 / view.s, hh = h / 2 / view.s; return f.box[2] > view.x - hw && f.box[0] < view.x + hw && f.box[3] > view.y - hh && f.box[1] < view.y + hh; };
   function drawPin(p, fill, { label = '', at = 0, big = false, star = false } = {}) {
@@ -109,7 +110,7 @@ export function mountMap(canvas, { region = 'world', marker = null, locked = fal
   }
   const place = (x, y) => { const p = unproject((x - w / 2) / view.s + view.x, (y - h / 2) / view.s + view.y), [a, b, c, d] = spec.limit; if (p.lon < a || p.lon > b || p.lat < c || p.lat > d) return; pin = { lat: Number(p.lat.toFixed(4)), lon: Number(p.lon.toFixed(4)) }; dropAt = performance.now(); dirty = true; onPick(pin); };
   function zoom(f, x = w / 2, y = h / 2) { fly = null; const bx = (x - w / 2) / view.s + view.x, by = (y - h / 2) / view.s + view.y; view.s *= f; view.s = Math.min(home.s * 16, Math.max(minScale(), view.s)); view.x = bx - (x - w / 2) / view.s; view.y = by - (y - h / 2) / view.s; clampView(); dirty = true; }
-  const points = new Map(); let moved = 0, pinch = 0; const at = e => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const points = new Map(); let moved = 0, pinch = 0; const at = e => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * w, (e.clientY - r.top) / r.height * h]; };
   const on = (name, fn, o) => canvas.addEventListener(name, fn, o);
   on('pointerdown', e => { canvas.setPointerCapture?.(e.pointerId); points.set(e.pointerId, at(e)); moved = points.size > 1 ? 99 : 0; pinch = 0; });
   on('pointermove', e => { const p = at(e), was = points.get(e.pointerId); hover = e.pointerType === 'mouse' ? p : null; if (!was) { dirty = true; return; } const dx = p[0] - was[0], dy = p[1] - was[1]; points.set(e.pointerId, p); if (points.size === 2) { const [a, b] = [...points.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoom(d / pinch, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); pinch = d; return; } moved += Math.abs(dx) + Math.abs(dy); if (moved > 6) { fly = null; view.x -= dx / view.s; view.y -= dy / view.s; clampView(); dirty = true; canvas.classList.add('dragging'); } });
