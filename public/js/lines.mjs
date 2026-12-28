@@ -189,6 +189,40 @@ export const HOST = {
   'ears-noise': ['Was ist das?', '[curious] Was hören wir denn hier?', '[mischievously] Und das Geräusch dazu, bitte!', '[confused] Moment. Was war das?'],
   'ears-reverse': ['Jetzt rückwärts!', '[confused] Da hat einer rückwärts getrunken.', '[mischievously] Klingt wie Schwedisch, ist aber Deutsch.', '[deadpan] Rückwärts. Wie meine Karriere.'],
   'ears-crowd': ['Drei Leute, ein Durcheinander!', '[sighs] Können die nicht nacheinander reden?', '[mischievously] Wie bei uns an Weihnachten. Hört genau hin!', '[excited] Atzen-Alarm!'],
+  // Tauziehen
+  'rules-tug': [
+    '[excited] Tauziehen! Jede richtige Antwort zieht das Seil zu euch, bei einer falschen rutscht ihr aus. Wer zuerst in der Matschgrube landet, hat verloren!',
+    '[cheerfully] Ein Seil, zwei Dickköpfe und eine Grube voller Matsch. Schnell antworten, kräftig ziehen! Drei Richtige am Stück ziehen doppelt.',
+    '[mischievously] Kindergeburtstag für Erwachsene! Antwortet, so schnell ihr könnt, jeder in seinem Tempo. Und zögert ihr zu lange, wächst die Grube.',
+  ],
+  'title-tug': ['[excited] Tauziehen!', '[shouting] Hau ruck!', '[mischievously] Heute geht einer baden!', '[deadpan] Die gute Hose hätte ich heute nicht angezogen.', '[cheerfully] Ein Seil, eine Grube, kein Mitleid!'],
+  'tug-ready': ['[excited] Hände ans Seil!', '[cheerfully] In die Hände spucken! In die eigenen, bitte.', '[dramatically] Füße in den Boden, Hirn an!'],
+  'tug-go': ['[shouting] Und zieht!', '[shouting] Hau ruck!', '[excited] Los! Los! Los!'],
+  'tug-grow': ['[surprised] Achtung, die Grube wächst!', '[mischievously] Ich habe da mal ein bisschen Wasser nachgekippt.', '[excited] Der Matsch kommt näher!'],
+  'tug-last': ['[dramatically] Jetzt reicht ein einziger Zug!', '[shouting] Der nächste Zug entscheidet!'],
+  ...both('tug-heave', ['[shouting] Hauruck von {A}!', '[excited] {A} zieht doppelt!', '[laughs] {A} zieht wie ein Ochse! Und das ist ein Kompliment!']),
+  ...both('tug-close', ['[excited] {A} rutscht! Die Zehen sind schon braun!', '[mischievously] {A}, ich lass dir schon mal eine Wanne ein.', '[dramatically] Pult {A} steht am Abgrund!']),
+  ...both('tug-mud', ['[laughs] Platsch! {A} liegt drin! Und {B} hat das Seil!', '[shouting] {A} geht baden!', '[deadpan] {A} zahlt andere Leute für so eine Schlammpackung.', '[excited] Ab in die Grube, {A}! {B} bleibt sauber!']),
+  // Zoll!
+  'rules-customs': [
+    '[mischievously] Zoll! Einer packt heimlich den Koffer, der andere darf fragen, schnüffeln lassen und aufreißen. Durchgeschmuggelt bringt Punkte, erwischt bringt dem Zoll Punkte. Lügen ist Pflicht!',
+    '[excited] Willkommen an der Grenze! Je dreister die Ware, desto mehr Punkte. Aber Vorsicht: Wer einen harmlosen Koffer aufreißt, zahlt zwei Punkte Schmerzensgeld.',
+    '[deadpan] Haben Sie etwas zu verzollen? Nein? Das sagen sie alle. Fragen, Uwe holen, dann entscheiden. Uwe ist ein Dackel. Uwe irrt sich manchmal.',
+  ],
+  'title-customs': ['[mischievously] Zoll! Einmal alles aufmachen, bitte!', '[excited] Koffer aufs Band!', '[deadpan] Nichts zu verzollen. Schon klar.', '[conspiratorially] Psst. Wer schmuggelt hier was?', '[cheerfully] Gute Reise! Vielleicht.'],
+  ...both('customs-pack', ['[conspiratorially] {A} packt. {B} guckt mal kurz weg.', '[mischievously] Was nehmen wir denn heute mit, {A}?', '[cheerfully] Koffer auf für Pult {A}!', '[deadpan] {A} packt. Bitte an die Zahnbürste denken.']),
+  ...both('customs-check', ['[mischievously] {A} übernimmt die Kontrolle. Handschuhe an!', '[dramatically] Halt! Zollkontrolle! {A}, dein Auftritt!', '[deadpan] {A}, frag den mal was Unangenehmes.', '[conspiratorially] Schau dir die Schweißperlen an, {A}.']),
+  'customs-bark': ['[surprised] Uwe bellt!', '[excited] Oho! Der Dackel hat was!', '[deadpan] Uwe bellt. Oder Uwe hat Hunger.'],
+  'customs-yawn': ['[chuckles] Uwe gähnt.', '[deadpan] Uwe ist seit vier Uhr im Dienst.', '[mischievously] Der Hund sagt: sauber. Der Hund frisst aber auch Socken.'],
+  'customs-slept': ['[laughs] Der Zoll ist eingeschlafen! Einfach durchspaziert!', '[deadpan] Mittagspause. Der Koffer ist weg.'],
+  'customs-clean': ['[cheerfully] Alles sauber! Gute Reise!', '[deadpan] Ein ehrlicher Mensch. In meiner Show. Ekelhaft.', '[chuckles] Durchgewinkt, und das zu Recht!'],
+  ...both('customs-caught', ['[shouting] Erwischt! {A} hat den Riecher!', '[excited] Handschellen, bitte! Punkte für {A}!', '[laughs] {B}, das erklärst du bitte deiner Mutter!', '[mischievously] Tja, {B}. Das wird teuer.']),
+  ...both('customs-innocent', ['[laughs] Völlig harmlos! {A} kassiert Schmerzensgeld!', '[deadpan] Den schönen Koffer zerrissen. Für nichts. Punkte für {A}!', '[mischievously] {B} wühlt in fremder Unterwäsche. Und {A} bekommt zwei Punkte.']),
+  ...both('customs-through', ['[shouting] Durchgeschmuggelt! {A}, du Schlitzohr!', '[laughs] Direkt vor deiner Nase, {B}! Direkt vor deiner Nase!', '[mischievously] {A} lügt, ohne rot zu werden. Respekt!', '[excited] Und weg ist {A}! Mitsamt der Ware!']),
+  // Klorollen-Rad
+  'wheel-spin': ['[excited] Und jetzt das Klorollen-Rad!', '[mischievously] Dreh, dreh, dreh! Vielleicht gibt es Nachschub!', '[cheerfully] Wer gewinnt, darf am Rad drehen!', '[dramatically] Dreilagig oder leer ausgehen?'],
+  ...both('wheel-hit', ['[excited] Eine Rolle extra für {A}!', '[laughs] {A} hat wieder was zum Wickeln! Vorsicht, {B}!', '[shouting] Nachschub für {A}!']),
+  'wheel-miss': ['[chuckles] Niete!', '[deadpan] Nix. Dann halt mit der Hand.', '[mischievously] Leer. Wie das Regal damals.', '[sighs] Schade. Kein Blatt, nirgends.'],
   // Klorollen-Curling
   'rules-curling': [
     '[excited] Klorollen-Curling! Jeder hat drei Rollen, geschoben wird abwechselnd. Wessen Rolle am Ende am nächsten an der Mitte liegt, der gewinnt. Wegkicken ist ausdrücklich erwünscht!',
@@ -316,6 +350,12 @@ export const CROWD = {
     ['klara', '[outraged] Das war die schlechteste Antwort seit Beginn der Wetteraufzeichnungen!'], ['inge', '[sweetly] Bei mir im Heim sind sie alle dement, aber das hätten die gewusst.'], ['berlin', '[outraged] Wer hat den Vogel denn hier rinjelassen?'],
     ['rufus', '[drunk] Ich bestell mal noch eins. Das kann man ja nüchtern nicht ertragen.'], ['grischa', '[deadpan] Nicht weinen. Doch. Weinen.'],
     ['opa', '[laughs] Haha! Ich hab mein Gebiss verschluckt vor Lachen!'], ['prof', '[thoughtful] Das ist nicht mal falsch. Das ist etwas völlig Neues.'], ['vincent', '[sighs] Und ich wollte dir gerade meine Nummer geben.'], ['wien', '[scoffs] Bildung kann man sich halt nicht ausleihen.'], ['kaan', '[outraged] Bruder, sogar mein Navi hat gerade geweint!'], ['ultra', '[singing] Oh, wie ist das schlecht! Oh, wie ist das schlecht!'], ['klara', '[angry] Ich schreibe eine Bewertung! Einen Stern! Einen halben!'], ['inge', '[laughs] Ach du dickes Ei! Ist dir nicht gut, Kindchen?'], ['fiona', '[shocked] Das war so schlecht, das hat mir den Akku leer gezogen.'], ['berlin', '[laughs] Ick lach mir schlapp! Noch mal! Noch mal!'], ['grischa', '[deadpan] In der Schule. Warst du da? Einmal?'], ['rufus', '[laughs] Darauf trink ich! Auf dich trink ich! Auf alles trink ich!'],
+  ],
+  mud: [
+    ['ultra', '[shouting] Platsch! Platsch! Platsch!'], ['berlin', '[laughs] Kiek ma, ne Moorleiche!'], ['klara', '[outraged] Das hat mir auf den Mantel gespritzt!'], ['inge', '[mischievously] Schätzchen, dafür zahl ich im Kurbad achtzig Euro!'], ['kaan', '[laughs] Bruder, die Sneaker! Die Sneaker!'], ['opa', '[laughs] Endlich mal ein Sport, den ich verstehe!'],
+  ],
+  border: [
+    ['kaan', '[laughs] Digga, mein Cousin hat das auch so gemacht!'], ['grischa', '[deadpan] Amateur. Ich hatte mal ein ganzes Auto dabei.'], ['klara', '[outraged] Und bei mir haben sie die Nagelschere eingezogen!'], ['opa', '[laughs] Neunzehnhundertsechzig! Zwölf Pfund Kaffee! In der Hose!'], ['wien', '[arrogant] Schmuggeln ist auch nur Reisen mit Stil.'], ['fiona', '[laughs] Der Dackel hat es die ganze Zeit gewusst!'],
   ],
   tomato: [
     ['ultra', '[shouting] Tomaten! Wer hat noch Tomaten?!'], ['klara', '[angry] Die waren eigentlich für den Salat!'], ['rufus', '[drunk] Ey, ich hab nur noch mein Bier! [hiccups] Das werf ich nicht!'],

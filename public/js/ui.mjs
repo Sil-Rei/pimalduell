@@ -31,6 +31,8 @@ export const GAMES = {
   ears: { name: 'Ohren auf!', short: 'Hören und erkennen', rule: 'Geräusche, rückwärts gesprochene Sätze und Atzen, die durcheinander reden. Erkannt? Buzzern und eine von vier Antworten wählen. Falsch heißt: Das andere Pult darf.' },
   rhythm: { name: 'Taktgefühl', short: 'Nachklopfen', rule: 'Hör dir den Rhythmus an und klopf ihn nach dem Einzählen nach. Leertaste oder tippen. Wer sauberer klopft, gewinnt. Es wird immer fieser.' },
   curling: { name: 'Klorollen-Curling', short: 'Schieben', rule: 'Jeder schiebt abwechselnd drei Klorollen Richtung Schüssel. Gegnerische Rollen wegkicken ist ausdrücklich erwünscht. Wer am Ende am nächsten liegt, gewinnt.' },
+  tug: { name: 'Tauziehen', short: 'Schnelle Fragen', rule: 'Schnelle Fragen, zwei Antworten, jeder in seinem Tempo. Richtig zieht das Seil zu dir, falsch lässt dich ausrutschen. Drei richtige am Stück ziehen doppelt. Wer in die Matschgrube fällt, verliert.' },
+  customs: { name: 'Zoll!', short: 'Schmuggeln und bluffen', rule: 'Einer packt heimlich einen Koffer, der andere kontrolliert. Durchgewinkte Schmuggelware bringt ein bis drei Punkte, erwischte bekommt der Zoll. Reißt er einen harmlosen Koffer auf, gibt es zwei Punkte Schmerzensgeld.' },
   liar: { name: 'Wer lügt?', short: 'Wahrheit oder Lüge', rule: 'Eine Behauptung, viele Namen. Zehn Mal stimmt oder gelogen. Wer öfter richtig liegt, gewinnt.' },
 };
 export const tape = () => '<div class="tape" id="tape" aria-hidden="true"><i id="tapeFill"></i><b id="tapeNo"></b></div>';

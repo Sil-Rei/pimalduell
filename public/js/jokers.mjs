@@ -4,7 +4,7 @@ import { icon } from './icons.mjs';
 import * as audio from './audio.mjs';
 export const JOKERS = {
   double: { name: 'Großmaul', short: 'Ein Spiel zählt einen Punkt mehr, egal wer gewinnt' },
-  paper: { name: 'Klopapier', short: 'Bildschirm vom anderen Pult einwickeln' },
+  paper: { name: 'Klopapier', short: 'Bildschirm vom anderen Pult einwickeln. Nachschub gibt es am Rad' },
 };
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches, rnd = (a, b) => a + Math.random() * (b - a), TAU = Math.PI * 2;
 
@@ -34,6 +34,7 @@ export function patchAnnounce(s, act) {
 // ---------- Knopf in der Kopfzeile ----------
 export function patchButton(s, now) {
   const b = $('paper'); if (!b) return; const show = s.phase === 'guess' && s.joker.left[s.me].paper; b.hidden = !show; if (show) b.disabled = !s.joker.mayPaper || now < s.joker.from;
+  const rolls = s.joker.rolls[s.me]; b.dataset.rolls = rolls > 1 ? rolls : '';
 }
 
 // ---------- Klopapier auf dem Bildschirm ----------

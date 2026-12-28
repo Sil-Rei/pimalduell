@@ -95,7 +95,7 @@ export const JOACHIM = { side: null, skin: 0xf2bd95, hair: 0x4a2b20, style: 'kur
   } };
 
 // ---------- Schauspiel ----------
-const J = 9, X = 0, Y = 1, Z = 2, RX = 3, RY = 4, RZ = 5, SX = 6, SY = 7;
+const J = 9, X = 0, Y = 1, Z = 2, RX = 3, RY = 4, RZ = 5, SX = 6, SY = 7, SZ = 8;
 const FACES = { neutral: [1, 0, 0, 0], happy: [1, 0, .25, .02], joy: [0, 0, 1, .05], sad: [0, 1, 0, -.05], worry: [0, 1, 0, -.02], shock: [0, 0, 1.1, .07], smug: [1, 0, 0, -.03], pain: [0, 0, .7, -.05] };   // Lächeln, Mundwinkel unten, offen, Brauen
 const CALM = ['idle', 'think', 'locked', 'read', 'point0', 'point1'];   // stören einen laufenden Emote nicht
 export class Actor {
@@ -128,6 +128,12 @@ export class Actor {
     if (act === 'shrug') { const k = smooth(0, .25, b) * (1 - smooth(.7, 1, b / 3)); arm(-1, -.7, .5 * k + .1, -1.5 * k - .3, .7 * k); arm(1, -.7, .5 * k + .1, -1.5 * k - .3, .7 * k); set(B.armL, Y, .1 * k); set(B.armR, Y, .1 * k); add(B.head, RZ, .2 * k); mood = FACES.worry; set(B.browL, Y, .05); set(B.browR, Y, .05); }
     if (act === 'point0' || act === 'point1') { const q = act === 'point0' ? -1 : 1; arm(q, -1.42 + sin(b * 6) * .05, .95, -.1); arm(-q, -1.1, -.12, -1.6); add(B.body, RY, q * .3); add(B.head, RY, q * .42); add(B.body, RZ, -q * .07); mood = FACES.happy; }
     if (act === 'six') { const w = sin(t * 7.4); for (const q of [-1, 1]) arm(q, -1.15 - .4 * q * w, .42, -.6); add(B.root, Y, abs(w) * .1); add(B.body, RZ, w * .12); add(B.head, RZ, -w * .2); mood = FACES.joy; }
+    // Joachim Jürgen am Klorollen-Rad: hochgreifen, mit Schwung runterreißen, mitfiebern
+    if (act === 'spin') {
+      const up = smooth(.1, .42, b) * (1 - smooth(.62, .76, b)), down = smooth(.62, .76, b) * (1 - smooth(1.15, 1.5, b)), wait = smooth(1.2, 1.55, b), j = beat(7) * wait; set(B.prop, SX, 0); set(B.prop, SY, 0); set(B.prop, SZ, 0);
+      arm(1, -.35 - 2.3 * up - .35 * down - 1.75 * wait + sin(b * 14) * .12 * wait, .2 + .75 * up + .55 * down - .1 * wait, -.4 + .25 * up - 1.25 * wait); arm(-1, -.35 - .5 * up + .5 * down - 1.75 * wait - sin(b * 14) * .12 * wait, .2 + .3 * down - .1 * wait, -.4 - 1.25 * wait);
+      add(B.body, RY, .3 * up + .12 * down + .16 * wait); add(B.body, RZ, .1 * up - .2 * down); add(B.body, RX, -.08 * up + .24 * down); add(B.root, Y, .14 * up + j * .09); add(B.head, RY, .75 - .35 * down); add(B.head, RX, -.12 * up); mood = b < .62 ? FACES.shock : FACES.joy; fast = 24;
+    }
     if (show) { mood = show.pose(t - show.from, { set, add, arm }); fast = 22; } else if (this.idle && !(this.busy && t < this.busy.until)) this.idle(t, set, add, arm, B, b); if (this.mood && !show) mood = this.mood;
     // Es kommt etwas Großes auf die Bühne zu: Arme hoch, Kopf wackeln, schreien
     if (this.panic > .05) { const k = min(1, this.panic * 1.4), w = sin(t * 23 + s * 5); for (const q of [-1, 1]) arm(q, mix(at, -2.65 + sin(t * 17 + q + s) * .28, k), .3 * k, -.3 - sin(t * 21 + q) * .3 * k); add(B.head, RY, w * .22 * k); add(B.head, RX, -.12 * k); add(B.root, Y, abs(sin(t * 13 + s)) * .14 * k); add(B.body, RZ, w * .05 * k); mood = [1 - k, 0, 1.25 * k, .08 * k]; talk = 0; }

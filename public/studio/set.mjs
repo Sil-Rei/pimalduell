@@ -155,7 +155,7 @@ export const SETS = {
     const heart = Array.from({ length: 30 }, (_, i) => { const a = i / 30 * TAU; return [.5 * 1.1 * sin(a) ** 3 * 1.25, .5 * (1.05 * cos(a) - .42 * cos(2 * a) - .17 * cos(3 * a) - .08 * cos(4 * a))]; }); [-8.9, -8.0].forEach((x, i) => add(x, .7 + i * .3, -.8, () => k.cut(heart, .2, { color: RED, mat: FELT }), bob(.1, 3))); [8.0, 8.9].forEach((x, i) => add(x, .8 + i * .3, -.8, () => { k.cyl(.42, .42, .14, { color: GOLD, mat: FELT, rot: [PI / 2, 0, 0], seg: 22 }); k.cut(star(.24, .5), .05, { color: CREAM, mat: FELT, at: [0, 0, .09] }); }, spin(2.2)));
   } },
 };
-export const SET_OF = { map: 'map', plate: 'map', flag: 'map', time: 'time', price: 'price', checkout: 'price', estimate: 'measure', eye: 'measure', sort: 'sort', picture: 'photo', name: 'words', bid: 'words', dictation: 'words', liar: 'liar', buzzer: 'buzz', color: 'color', props: 'color', arcade: 'arcade', allin: 'casino', lexikon: 'library', ears: 'ears', rhythm: 'music', curling: 'bath' };
+export const SET_OF = { map: 'map', plate: 'map', flag: 'map', time: 'time', price: 'price', checkout: 'price', estimate: 'measure', eye: 'measure', sort: 'sort', picture: 'photo', name: 'words', bid: 'words', dictation: 'words', liar: 'liar', buzzer: 'buzz', color: 'color', props: 'color', arcade: 'arcade', allin: 'casino', lexikon: 'library', ears: 'ears', rhythm: 'music', curling: 'bath', tug: 'mud', customs: 'customs' };
 /* Tauscht die Spielwelten aus. Jedes Stück klappt genau dann hoch, wenn die Verwandlung bei ihm ankommt. */
 export function createDressing(scene, shadows, extra = {}) {
   const made = {}, back = new T.Vector3(), goal = new T.Vector3(); let current = null, old = null, wave = null;

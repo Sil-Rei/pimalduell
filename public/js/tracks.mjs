@@ -25,10 +25,12 @@ export const TRACKS = {
   ears: { at: 6.5061, beats: 64, bpm: 110, gain: 0.31 },
   music: { at: 20.6833, beats: 56, bpm: 100, gain: 0.18 },
   bath: { at: 1.6471, beats: 88, bpm: 106, gain: 0.2 },
+  mud: { at: 16.3534, beats: 80, bpm: 132, gain: 0.19 },
+  customs: { at: 3.8742, beats: 96, bpm: 108, gain: 0.24 },
 };
 export const lengthOf = t => t.beats * 60 / t.bpm;
 // Diese Stimmungen wechseln durch, damit nicht jeder Abend gleich klingt.
 export const MOODS = { lobby: ['lobby', 'lobby-2', 'lobby-3'], tense: ['tense', 'tense-2', 'tense-3'], party: ['party'] };
 // Jede Studiowelt hat ihr eigenes Stück. Die Zuordnung entspricht SET_OF in public/studio/set.mjs.
-const HOMES = { map: ['map', 'plate', 'flag'], time: ['time'], price: ['price', 'checkout'], measure: ['estimate', 'eye'], sort: ['sort'], photo: ['picture'], words: ['name', 'bid', 'dictation'], liar: ['liar'], buzz: ['buzzer'], color: ['color', 'props'], arcade: ['arcade'], casino: ['allin'], library: ['lexikon'], ears: ['ears'], music: ['rhythm'], bath: ['curling'] };
+const HOMES = { map: ['map', 'plate', 'flag'], time: ['time'], price: ['price', 'checkout'], measure: ['estimate', 'eye'], sort: ['sort'], photo: ['picture'], words: ['name', 'bid', 'dictation'], liar: ['liar'], buzz: ['buzzer'], color: ['color', 'props'], arcade: ['arcade'], casino: ['allin'], library: ['lexikon'], ears: ['ears'], music: ['rhythm'], bath: ['curling'], mud: ['tug'], customs: ['customs'] };
 export const WORLD_OF = Object.fromEntries(Object.entries(HOMES).flatMap(([world, types]) => types.map(type => [type, world])));

@@ -7,7 +7,7 @@ const list=name=>require(`./${name}-questions`).questions;
 const state=async p=>(await post('state',p))[1],play=(p,round,data)=>post('play',{...p,round,...data});
 
 function catalogues(){
-  for(const name of ['allin','lexikon','rhythm','ears','curling']){const all=list(name);assert.equal(new Set(all.map(q=>q.id)).size,all.length,name+': doppelte Kennung');}
+  for(const name of ['allin','lexikon','rhythm','ears','curling','tug','customs']){const all=list(name);assert.equal(new Set(all.map(q=>q.id)).size,all.length,name+': doppelte Kennung');}
   for(const q of list('allin')){assert.equal(new Set([q.answer,...q.wrong]).size,4,q.prompt);assert.ok([1,2,3].includes(q.level),q.prompt);}
   for(const q of list('lexikon')){
     assert.ok(lexikon.tooTrue(q.meaning,q),q.word+': Die echte Erklärung ginge als Lüge durch');
@@ -15,6 +15,15 @@ function catalogues(){
   }
   for(const q of list('ears')){assert.equal(new Set([q.answer,...q.wrong]).size,4,q.id);for(const k of q.keys)assert.ok(voices[k],q.id+': Aufnahme fehlt '+k);}
   for(const q of list('rhythm')){assert.match(q.pattern,/^x[x.]+$/,q.title);assert.equal(q.pattern.length%4,0,q.title);assert.equal(beat.rate(beat.hitsOf(q),q).error,0,q.title);}
+  for(const q of list('customs')){assert.deepEqual(q.goods.map(g=>g.value),[0,1,2,3],q.title);assert.equal(new Set(q.goods.map(g=>g.name)).size,4,q.title);}
+  for(const {ASK,SAY} of [require('./customs-questions')])for(const x of [...ASK,...SAY])assert.ok(x.length<=60,x);
+  // Seile: Jede Kategorie hat genug, und jede Frage hat genau eine richtige Seite.
+  const rope=require('./tug-questions');
+  for(const theme of Object.keys(require('./themes').THEMES))assert.ok(list('tug').filter(q=>q.themes.includes(theme)).length>=4,theme);
+  for(const q of list('tug')){
+    assert.ok(q.asks.length>=10,q.title);for(const a of q.asks){assert.ok(a.no&&a.yes!==a.no,a.q);assert.ok(a.q.length<=70&&a.yes.length<=34&&a.no.length<=34,a.q);}
+    const used=new Set(),seen=new Set();for(let n=0;n<150;n++){const x=rope.next(q,n,used);assert.equal(x.options.length,2);assert.notEqual(x.options[0],x.options[1],x.q);const key=x.q+[...x.options].sort();assert.ok(!seen.has(key),key);seen.add(key);}
+  }
   // Auf jeder Bahn führt mindestens ein Wurf bis dicht an die Mitte.
   for(const q of list('curling')){
     let near=Infinity;
@@ -128,4 +137,52 @@ async function curling(){
   s=await toGuess(m);assert.equal(s.desk.turn,1);
 }
 
-run('Party-Spiele',async()=>{catalogues();await allin();await fakeLexikon();await earsOpen();await endless();await rhythm();await curling();});
+async function tug(){
+  const m=await match({games:['tug']});let s=await toGuess(m);assert.equal(s.desk.stage,'ready');assert.equal(s.desk.prompt,null);
+  const who=i=>i?m.b:m.a,d=()=>m.room.desk,pull=(i,ok=true,more={})=>{const n=d().at[i],right=d().asks[n]?.right??0;return play(who(i),m.room.roundIndex+1,{move:'pull',n,number:ok?right:1-right,...more});};
+  assert.equal((await pull(0))[0],409);forward(T.ready+1600);s=await state(m.a);const t=await state(m.b);assert.equal(s.desk.stage,'pull');
+  // Beide bekommen dieselben Fragen, aber keiner die Lösung.
+  assert.equal(s.desk.prompt,t.desk.prompt);assert.deepEqual(s.desk.options,t.desk.options);assert.ok(!JSON.stringify(s.desk).includes('"used"'));
+  assert.equal((await pull(0,true,{number:2}))[0],400);assert.equal((await pull(0,true,{n:4}))[0],409);
+  s=(await pull(0))[1];assert.equal(s.desk.pos,-1);assert.deepEqual(s.desk.at,[1,0]);assert.equal(s.desk.last[0].right,true);
+  // Beide gleichzeitig: Beides zählt.
+  const both=await Promise.all([pull(0),pull(1)]);assert.deepEqual(both.map(r=>r[0]),[200,200]);assert.equal(d().pos,-1);
+  // Dreimal in Folge zieht doppelt.
+  await pull(0);assert.equal(d().pos,-3);
+  // Daneben: Das Seil rutscht zurück, und man liegt kurz im Matsch.
+  s=(await pull(0,false))[1];assert.equal(d().pos,-2);assert.equal(s.desk.last[0].right,false);assert.equal(typeof s.desk.last[0].answer,'string');await state(m.a);assert.equal((await pull(0))[0],409);
+  // Ein Einspruch hält auch die Rutschpartie an.
+  const slip=d().slip[0];await post('veto',{...m.b,move:'ask',round:1});forward(900);await post('veto',{...m.a,move:'no',round:1});assert.ok(d().slip[0]-slip>=890);
+  forward(T.slip+100);assert.equal((await pull(0))[0],200);
+  // Die Grube wächst, bis ein Zug reicht. Steht das Seil in der Mitte, geht es trotzdem weiter.
+  d().pos=0;for(let i=0;i<12;i++){forward(T.pull);await state(m.a);}assert.equal(d().reach,1);assert.equal(d().stage,'pull');
+  s=(await pull(1))[1];assert.equal(s.desk.stage,'splash');assert.equal(s.desk.won,1);assert.equal((await pull(0))[0],409);
+  forward(T.splash+50);s=await state(m.a);assert.equal(s.phase,'reveal');assert.equal(s.result.winner,1);assert.equal(s.result.set.over,false);
+}
+
+async function customs(){
+  const m=await match({games:['customs']});let s=await toGuess(m);const d=()=>m.room.desk,who=i=>i?m.b:m.a,go=(i,move,more={})=>play(who(i),m.room.roundIndex+1,{move,index:d().index,...more});
+  const pack=value=>go(d().turn,'pack',{number:d().goods.indexOf(value)});
+  assert.equal(s.desk.stage,'pack');assert.equal(s.desk.turn,0);assert.equal((await go(1,'pack',{number:0}))[0],409);assert.equal((await go(0,'pack',{number:7}))[0],400);assert.equal((await go(1,'open'))[0],409);
+  s=(await pack(3))[1];assert.equal(s.desk.goods[s.desk.pick].value,3);
+  // Der Zoll sieht nicht, was drin ist.
+  let c=await state(m.b);assert.equal(c.desk.stage,'check');assert.equal(c.desk.pick,null);assert.equal(c.desk.ask.length,4);assert.equal(s.desk.ask,null);
+  assert.equal((await go(0,'ask',{number:0}))[0],409);assert.equal((await go(0,'say',{number:0}))[0],409);
+  assert.equal((await go(1,'ask',{number:0}))[0],200);assert.equal((await go(1,'ask',{number:0}))[0],409);s=await state(m.a);assert.equal(s.desk.say.length,3);
+  assert.equal((await go(0,'say',{text:'   '}))[0],400);s=(await go(0,'say',{text:' Nur   Wäsche. '}))[1];assert.equal(s.desk.asked[0].a,'Nur Wäsche.');
+  await go(1,'ask',{text:'Ehrlich?'});c=(await go(1,'dog'))[1];assert.equal(typeof c.desk.dog,'boolean');assert.equal((await go(1,'dog'))[0],409);
+  // Entscheiden darf der Zoll jederzeit, auch wenn noch eine Antwort fehlt.
+  c=(await go(1,'open'))[1];assert.equal(c.desk.stage,'open');assert.deepEqual(c.desk.wins,[0,3]);assert.equal(c.desk.goods[c.desk.pick].value,3);assert.equal((await go(1,'wave'))[0],409);
+  forward(T.open+50);s=await state(m.a);assert.equal(s.desk.turn,1);assert.equal(s.desk.index,1);
+  // Harmlosen Koffer aufgerissen: Schmerzensgeld.
+  await pack(0);s=(await go(0,'open'))[1];assert.deepEqual(s.desk.wins,[0,5]);forward(T.open+50);s=await state(m.a);assert.equal(s.phase,'reveal');assert.equal(s.result.winner,1);assert.deepEqual(s.result.tallies,['0 Punkte','5 Punkte']);
+  // Gleichstand über der Grenze und halbe Runden beenden nichts, der Schlaf an der Grenze lässt alles durch.
+  const n=await match({games:['customs']});await toGuess(n);const e=()=>n.room.desk,act=(i,move,more={})=>play(i?n.b:n.a,n.room.roundIndex+1,{move,index:e().index,...more});
+  e().wins=[4,4];await act(0,'pack',{number:e().goods.indexOf(2)});forward(T.check+50);s=await state(n.a);assert.equal(s.desk.last.slept,true);assert.deepEqual(s.desk.wins,[6,4]);forward(T.open+50);s=await state(n.a);assert.equal(s.phase,'guess');
+  // Wer beim Packen pennt, reist harmlos. Durchgewinkt bringt das dem Zoll einen Punkt.
+  forward(T.pack+50);await state(n.a);assert.equal(e().pick,0);s=(await act(0,'wave'))[1];assert.deepEqual(s.desk.wins,[7,4]);
+  // Einspruch beim Auflösen nimmt die Punkte zurück und packt neu.
+  await post('veto',{...n.b,move:'ask',round:1});await post('veto',{...n.a,move:'yes',round:1});assert.deepEqual(e().wins,[6,4]);assert.equal(e().stage,'pack');assert.equal(e().turn,1);
+}
+
+run('Party-Spiele',async()=>{catalogues();await allin();await fakeLexikon();await earsOpen();await endless();await rhythm();await curling();await tug();await customs();});

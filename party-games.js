@@ -1,10 +1,11 @@
 'use strict';
-/* Die vier Pult-Spiele mit eigenem Spielbrett: Alles oder nichts, Fake-Lexikon, Ohren auf und Klorollen-Curling.
+/* Die Pult-Spiele mit eigenem Spielbrett: Alles oder nichts, Fake-Lexikon, Ohren auf, Klorollen-Curling, Tauziehen und Zoll!.
    Jedes liefert begin, tick, play, view, result und redo. Entschieden wird nur hier auf dem Server. */
+const crypto=require('node:crypto');
 const {mixed,set,finish,NEED,reached,ahead}=require('./desk-core');
 const lexikon=require('./lexikon-questions');
-const curl=require('./public/js/curling.mjs');
-const T={stake:18_000,ask:20_000,pay:6_500,write:55_000,vote:32_000,truth:15_000,listen:26_000,guess:9_000,heard:5_500,aim:22_000};
+const curl=require('./public/js/curling.mjs'),rope=require('./tug-questions'),{ASK,SAY}=require('./customs-questions');
+const T={stake:18_000,ask:20_000,pay:6_500,write:55_000,vote:32_000,truth:15_000,listen:26_000,guess:9_000,heard:5_500,aim:22_000,ready:3_600,pull:40_000,squeeze:7_000,slip:1_500,splash:3_200,pack:22_000,check:50_000,answer:16_000,open:10_500};
 const other=i=>1-i;
 
 /* ---------- Alles oder nichts ---------- */
@@ -182,5 +183,91 @@ const curling={
     return {title:'Klorollen-Curling',question:q.items[0].title,detail:s.by===null?'Keine Rolle blieb auf der Bahn':`Beste Rolle: ${Math.round(Math.min(...near)*100)} cm neben der Mitte`,tallies:near.map(n=>n===Infinity?'Keine Rolle':Math.round(n*100)+' cm'),rink:q.items[0].rink,rolls:d.rolls};
   },
 };
-const GAMES={allin,lexikon:lexikonGame,ears,curling};
-module.exports={GAMES,T,START,ROUNDS,BLINDS,LOAN,ROLLS};
+
+/* ---------- Tauziehen ---------- */
+// Beide beantworten dieselben Fragen, jeder in seinem Tempo. pos zeigt, wie weit das Seil gewandert ist: minus zu Rot, plus zu Blau.
+// Nach einer Weile wächst die Matschgrube, bis am Ende ein einziger Zug reicht.
+const REACH=8,HEAVE=3;
+const askTug=(d,q,n)=>{while(d.asks.length<=n)d.asks.push(rope.next(q.items[0],d.asks.length,d.used));return d.asks[n];};
+function drag(d,who,by,now){d.pos+=(who?1:-1)*by;if(Math.abs(d.pos)>=d.reach){d.won=d.pos>0?1:0;d.slip=[0,0];set(d,'splash',T.splash,now);}}
+const tug={
+  begin:(q,turn,now)=>({kind:'tug',step:0,stage:'ready',since:now,deadline:now+T.ready+1500,pos:0,reach:REACH,at:[0,0],right:[0,0],streak:[0,0],slip:[0,0],last:[null,null],asks:[],used:new Set(),won:null,pulls:0}),
+  tick(d,q,now){
+    if(d.stage==='ready')return set(d,'pull',T.pull,now);
+    if(d.stage==='splash')return finish(d,d.won,'mud');
+    // Die Grube wächst. Wer jetzt schon zu nah dran steht, liegt drin.
+    d.reach=Math.max(1,d.reach-1);d.since=now;d.deadline=now+T.squeeze;d.step++;if(d.pos)drag(d,d.pos>0?1:0,0,now);
+  },
+  play(d,q,who,b,now,fail){
+    if(b.move!=='pull'||d.stage!=='pull')fail('Gerade zieht niemand.',409);
+    if(b.n!==d.at[who])fail('Die Frage ist schon durch.',409);
+    if(now<d.slip[who]-120)fail('Du liegst noch im Matsch.',409);
+    if(b.number!==0&&b.number!==1)fail('Links oder rechts?');
+    const ask=askTug(d,q,d.at[who]),right=b.number===ask.right;d.at[who]++;d.pulls++;d.step++;
+    if(!right){d.streak[who]=0;d.slip[who]=now+T.slip;d.last[who]={right,answer:ask.options[ask.right],by:1};return drag(d,other(who),1,now);}
+    d.right[who]++;d.streak[who]++;const by=d.streak[who]%HEAVE===0?2:1;d.last[who]={right,by};drag(d,who,by,now);
+  },
+  view(d,q,me){
+    const n=d.at[me],open=d.stage==='pull',ask=open?askTug(d,q,n):null;
+    return {title:q.items[0].title,pos:d.pos,reach:d.reach,start:REACH,at:d.at,right:d.right,streak:d.streak,slip:d.slip,last:d.last,won:d.won,pulls:d.pulls,n,prompt:ask?.q??null,options:ask?.options??null};
+  },
+  result(d,q){return {title:'Tauziehen',question:q.items[0].title,detail:'Das Seil ist wieder trocken, das andere Pult nicht',tallies:d.right.map((n,i)=>`${n} von ${d.at[i]} richtig`)};},
+};
+
+/* ---------- Zoll! ---------- */
+// Abwechselnd schmuggelt einer und der andere kontrolliert. Nur wer schmuggelt, weiß vorher, was im Koffer liegt.
+const FEE=2,BORDER=5,QUESTIONS=3,BARK=[.3,.5,.7,.9];   // Dackel Uwe riecht dreiste Ware besser, bellt aber auch mal einfach so
+const some=(list,n)=>mixed(list).slice(0,n);
+const tidy=v=>typeof v==='string'?v.replace(/\s+/g,' ').trim().slice(0,90):'';
+const suitcase=(d,q)=>{d.goods=mixed([0,1,2,3]);d.pick=null;d.asked=[];d.dog=null;d.ask=some(ASK,4);d.say=[];d.last=null;};
+function inspect(d,q,opened,now,slept=false){
+  const value=q.items[d.index].goods[d.pick].value,thief=d.turn,cop=other(thief),gain=[0,0];
+  if(opened)gain[value?cop:thief]=value||FEE;else gain[value?thief:cop]=value||1;
+  gain.forEach((g,i)=>{d.wins[i]+=g;});d.last={opened,slept,pick:d.pick,value,gain};set(d,'open',T.open,now);
+}
+const pack=(d,number,now)=>{d.pick=number;set(d,'check',T.check,now);};
+const customs={
+  begin(q,turn,now){const d={kind:'customs',step:0,index:0,stage:'pack',since:now,deadline:now+T.pack+4000,turn:turn%2,wins:[0,0]};suitcase(d,q);return d;},
+  tick(d,q,now){
+    // Wer beim Packen pennt, reist mit dem harmlosen Zeug.
+    if(d.stage==='pack')return pack(d,0,now);
+    if(d.stage==='check')return inspect(d,q,false,now,true);
+    // Beide müssen gleich oft geschmuggelt haben.
+    if(d.index%2===1&&Math.max(...d.wins)>=BORDER&&ahead(d.wins)!==null)return finish(d,ahead(d.wins),'border');
+    d.index++;d.turn=other(d.turn);suitcase(d,q);set(d,'pack',T.pack,now);
+  },
+  play(d,q,who,b,now,fail){
+    if(b.index!==d.index)fail('Der Koffer ist schon durch.',409);
+    const thief=who===d.turn;
+    if(d.stage==='pack'&&b.move==='pack'){if(!thief)fail('Nicht gucken!',409);if(![0,1,2,3].includes(b.number))fail('Pack etwas aus der Liste ein.');return pack(d,d.goods[b.number],now);}
+    if(d.stage!=='check')fail('Das geht gerade nicht.',409);
+    const open=d.asked.at(-1)?.a===null;
+    if(b.move==='say'){
+      if(!thief||!open)fail('Es hat niemand was gefragt.',409);
+      const a=Number.isInteger(b.number)?d.say[b.number]:tidy(b.text);if(!a)fail('Sag irgendwas. Schweigen macht verdächtig.');
+      d.asked.at(-1).a=a;d.step++;return;
+    }
+    if(thief)fail('Du bist hier nicht der Zoll.',409);
+    if(b.move==='ask'){
+      if(open)fail('Erst die Antwort abwarten.',409);if(d.asked.length>=QUESTIONS)fail('Mehr Fragen erlaubt die Dienstvorschrift nicht.',409);
+      const text=Number.isInteger(b.number)?d.ask[b.number]:tidy(b.text);if(!text)fail('Frag etwas.');
+      d.asked.push({q:text,a:null});d.ask=d.ask.filter(x=>x!==text);d.say=some(SAY,3);d.deadline=Math.max(d.deadline,now+T.answer);d.step++;return;
+    }
+    if(b.move==='dog'){if(d.dog!==null)fail('Uwe hat schon geschnüffelt.',409);d.dog=crypto.randomInt(100)<BARK[q.items[d.index].goods[d.pick].value]*100;d.step++;return;}
+    if(b.move==='wave'||b.move==='open')return inspect(d,q,b.move==='open',now);
+    fail('Das geht gerade nicht.',409);
+  },
+  view(d,q,me){
+    const item=q.items[d.index],thief=me===d.turn,show=d.stage==='open',open=d.asked.at(-1)?.a===null;
+    // Was drin liegt, erfährt der Zoll erst beim Auflösen. Vorher sieht er nur, was alles möglich ist.
+    return {index:d.index,need:BORDER,turn:d.turn,trip:item.title,goods:d.goods.map(g=>item.goods[g]),pick:show||thief&&d.pick!==null?d.goods.indexOf(d.pick):null,asked:d.asked.map(x=>({...x})),limit:QUESTIONS,dog:d.dog,wins:[...d.wins],
+      ask:!thief&&d.stage==='check'?d.ask:null,say:thief&&open?d.say:null,last:show?{...d.last,pick:d.goods.indexOf(d.last.pick)}:null,gain:show?d.last.gain:null};
+  },
+  result(d){return {title:'Zoll!',question:'Zoll!',detail:`Endstand ${d.wins[0]} zu ${d.wins[1]}`,tallies:d.wins.map(w=>w+(w===1?' Punkt':' Punkte'))};},
+  redo(d,q,item,now){
+    if(d.stage==='open')d.last.gain.forEach((g,i)=>{d.wins[i]-=g;});
+    q.items[d.index]=item;d.done=null;suitcase(d,q);set(d,'pack',T.pack,now);
+  },
+};
+const GAMES={allin,lexikon:lexikonGame,ears,curling,tug,customs};
+module.exports={GAMES,T,START,ROUNDS,BLINDS,LOAN,ROLLS,REACH,BORDER};

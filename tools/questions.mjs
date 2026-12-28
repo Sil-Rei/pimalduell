@@ -30,6 +30,8 @@ const stable = q => {
   if (q.type === 'props') return [q.layout.id,q.answer];
   if (q.type === 'checkout') return [q.budget,q.items.map(i=>[i.id,i.price]).sort()];
   if (q.type === 'curling') return q.rink;
+  if (q.type === 'tug') return q.asks;
+  if (q.type === 'customs') return q.goods;
   if (q.type === 'rhythm') return q.pattern;
   if (q.type === 'arcade') return q.seed;
   if (q.type === 'color') return [q.figure,q.answer];

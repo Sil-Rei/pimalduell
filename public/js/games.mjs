@@ -12,7 +12,9 @@ import { mountEye, solved } from './eye.mjs';
 import * as audio from './audio.mjs';
 import { splatter } from './splat.mjs';
 import { allinView, lexikonView, earsView, curlingView, rhythmGuess, rhythmReveal, patchDesk as patchParty, complain, unveil, curveOf, drawResult } from './party.mjs';
-export { complain, unveil };
+import { tugView } from './tug.mjs';
+import { customsView, SEARCH } from './customs.mjs';
+export { complain, unveil, SEARCH };
 export function patchDesk(s) { if (s.desk.kind === 'liar') { const el = $('liarWait'); if (el) el.textContent = liarWait(s); } else patchParty(s); }
 let live = null, timers = [], puzzle = null, puzzleLoop = 0;
 export const sounding = handle => { live = handle; };
@@ -79,7 +81,7 @@ export function standing(s) {
   if (t.playoff) return { text: '<b>Wieder gleich.</b> Das Stechen geht weiter.' };
   const no = even ? '<b>Gleichstand, das zählt für niemanden.</b> ' : '';
   if (a === b) return { text: no + (a ? `Es steht ${a} zu ${b}.${a === t.need - 1 ? ' Wer die nächste Frage holt, gewinnt.' : ''}` : even ? '' : 'Noch steht es null zu null.') };
-  const w = a > b ? 0 : 1, close = t.need - hi === 1; return { side: w, text: no + `<b>${name(w)} führt ${score}.</b>${close ? ' Noch eine gewonnene Frage bis zum Punkt.' : ''}` };
+  const w = a > b ? 0 : 1, close = t.need - hi === 1, what = s.type === 'tug' ? 'ein gewonnenes Seil' : 'eine gewonnene Frage'; return { side: w, text: no + `<b>${name(w)} führt ${score}.</b>${close ? ' Noch ' + what + ' bis zum Punkt.' : ''}` };
 }
 export const nextRow = s => { const t = s.result.set, st = standing(s); return `<div class="set-line late ${t.over ? 'over' : ''} ${st.side === undefined ? '' : 'side' + st.side}"><div class="side0">${pips(t.wins[0], t.need)}</div><p>${st.text}</p><div class="side1">${pips(t.wins[1], t.need)}</div></div><div class="next-row"><button type="button" class="object" data-veto="ask">Stimmt was nicht? Einspruch</button><span id="auto"></span><button class="go" id="next">${{ question: 'Nächste Frage', game: 'Nächstes Spiel', playoff: 'Zum Stechen', end: 'Zum Ergebnis' }[t.next]}</button></div>`; };
 export function wireNext(s, act) { $('next').onclick = () => act('next', { round: s.round, phase: 'reveal' }); }
@@ -290,10 +292,10 @@ function bidView(s, act) {
   if ($('reply')) { $('field').focus({ preventScroll: true }); $('reply').onsubmit = e => { e.preventDefault(); if ($('field').value.trim()) act('play', { move: 'say', text: $('field').value, round: s.round }); }; }
 }
 let bidSeen = '';
-export function renderDesk(s, act, fresh, draft) { if (s.desk.stage === 'choose') return topicChoiceView(s, act); if (s.desk.kind === 'name') return nameView(s, act, fresh); if (s.desk.kind === 'bid') return bidView(s, act); clear(); return ({ picture: pictureView, liar: liarView, allin: allinView, lexikon: lexikonView, ears: earsView, curling: curlingView }[s.desk.kind] || buzzerView)(s, act, draft); }
+export function renderDesk(s, act, fresh, draft) { if (s.desk.stage === 'choose') return topicChoiceView(s, act); if (s.desk.kind === 'name') return nameView(s, act, fresh); if (s.desk.kind === 'bid') return bidView(s, act); clear(); return ({ picture: pictureView, liar: liarView, allin: allinView, lexikon: lexikonView, ears: earsView, curling: curlingView, tug: tugView, customs: customsView }[s.desk.kind] || buzzerView)(s, act, draft); }
 function deskReveal(s, act, done) {
   const r = s.result, why = { timeout: r.winner === null ? '' : `${esc(s.players[1 - r.winner].name)} ist nichts mehr eingefallen.`, complete: 'Ihr habt alles gefunden.', score: '', missing: 'Die Bilder waren gerade nicht erreichbar.', count: '', even: 'Alle zehn Namen durch, und ihr habt gleich oft recht gehabt.', proved: r.bidder == null ? '' : `${esc(s.players[r.bidder].name)} hat wirklich geliefert.`, bluff: r.bidder == null ? '' : `${esc(s.players[r.bidder].name)} hat den Mund zu voll genommen.`, silent: 'Keiner hat sich getraut.',
-    broke: r.winner === null ? '' : `${esc(s.players[1 - r.winner].name)} hat alles verzockt.`, chips: 'Die Wolle wird gezählt.', points: '', near: '', empty: 'Alles im Graben gelandet.' }[r.reason] || '', one = !r.set.single, win = r.reason === 'missing' ? 'Dieses Spiel fällt aus' : r.winner === null ? 'Unentschieden, zählt für niemanden' : esc(s.players[r.winner].name) + (one ? ' gewinnt die Runde' : ' gewinnt das Spiel');
+    broke: r.winner === null ? '' : `${esc(s.players[1 - r.winner].name)} hat alles verzockt.`, chips: 'Die Wolle wird gezählt.', points: '', near: '', empty: 'Alles im Graben gelandet.', mud: r.winner === null ? '' : `${esc(s.players[1 - r.winner].name)} liegt bis zum Hals im Matsch.`, border: 'Die Grenze ist dicht.' }[r.reason] || '', one = !r.set.single, win = r.reason === 'missing' ? 'Dieses Spiel fällt aus' : r.winner === null ? 'Unentschieden, zählt für niemanden' : esc(s.players[r.winner].name) + (one ? ' gewinnt die Runde' : ' gewinnt das Spiel');
   $('app').innerHTML = card(r.type, `<p class="asked">${esc(r.title)}${r.trail || r.type === 'bid' ? ` <span class="claim-note">${esc(r.question)}</span>` : ''}</p><h1 class="desk-win ${r.winner === null ? '' : 'side' + r.winner}">${win}</h1><p class="note">${why} ${esc(r.detail)}.</p>${tips(s, e => esc(e.tally), e => r.reason === 'missing' ? 'Nicht gewertet' : e.tie ? 'Unentschieden' : e.won ? one ? 'Runde gewonnen' : 'Spiel gewonnen' : one ? 'Runde verloren' : 'Spiel verloren')}${r.curve ? curveOf(s) : ''}${r.rolls ? '<canvas id="rink" class="late" aria-label="Endstand auf der Bahn"></canvas>' : ''}${r.missing?.length ? `<p class="missing"><b>Gefehlt haben zum Beispiel:</b> ${r.missing.map(esc).join(', ')}${r.more ? ` und ${r.more} weitere` : ''}</p>` : ''}${r.trail ? `<ul class="trail-list">${r.trail.map(t => `<li class="${t.truth ? 'yes' : 'no'}">${t.truth ? '✓' : '✗'} ${esc(t.name)}</li>`).join('')}</ul>` : ''}${nextRow(s)}`); wireNext(s, act); if (r.rolls) drawResult(s); later(done, 60);
 }
 function colorGuess(s,act,draft){

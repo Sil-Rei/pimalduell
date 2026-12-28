@@ -9,7 +9,7 @@ async function match(options={}){
   const [,c]=await post('create',{name:'Ada',total:5,jokers:[],...options}),a={code:c.state.code,token:c.token},[,j]=await post('join',{code:a.code,name:'Bob'}),b={code:a.code,token:j.token};
   const [,s]=await post('start',a);return {a,b,s,room:rooms.get(a.code)};
 }
-async function next(m,phase){const round=m.room.roundIndex+1;await post('next',{...m.a,phase,round});return (await post('next',{...m.b,phase,round}))[1];}
+async function next(m,phase){if(phase==='reveal'&&m.room.hold)clock+=Math.max(0,m.room.hold-Date.now())+5;const round=m.room.roundIndex+1;await post('next',{...m.a,phase,round});return (await post('next',{...m.b,phase,round}))[1];}
 // Bringt ein Duell bis zur nächsten Eingabe.
 async function toGuess(m){if(m.room.phase==='intro')await next(m,'intro');if(m.room.phase==='reveal')await next(m,'reveal');if(m.room.phase==='announce')await next(m,'announce');return (await post('state',m.a))[1];}
 // Alle Fragen eines Spiels und die gerade laufende.

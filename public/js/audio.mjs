@@ -46,7 +46,7 @@ export function unlock() {
   bus.dictation.connect(dictationGain).connect(bus.host);
   bus.music.gain.value = 0; bus.crowd.gain.value = .62; bus.room.gain.value = .12;
   meter = ctx.createAnalyser(); meter.fftSize = 512; meter.smoothingTimeConstant = .35; meterData = new Uint8Array(meter.fftSize); bus.host.connect(meter);
-  ['lock', 'tick', 'tock', 'detent', 'click', 'applause', 'cheer', 'boo', 'gasp', 'aww', 'laugh', 'drumroll', 'point', 'count', 'pin', 'flip', 'right', 'wrong', 'buzz-red', 'buzz-blue', 'whoosh', 'hit', 'register', 'splat', 'gavel', 'fail', 'zoom', 'theme'].forEach(buffer);
+  ['lock', 'tick', 'tock', 'detent', 'click', 'applause', 'cheer', 'boo', 'gasp', 'aww', 'laugh', 'drumroll', 'point', 'count', 'pin', 'flip', 'right', 'wrong', 'buzz-red', 'buzz-blue', 'whoosh', 'hit', 'register', 'splat', 'gavel', 'fail', 'zoom', 'bark', 'theme'].forEach(buffer);
   buffer('murmur').then(b => { if (!b || ambience) return; ambience = source(b, bus.room, { loop: 12 }); });
   applyMusic();
 }
@@ -168,7 +168,7 @@ function duck() {
 }
 // ---------- Sprache ----------
 const speaking = { host: null, crowd: null }; let queue = [], crowdWait = null;
-export const isTalking = () => Boolean(speaking.host);
+export const isTalking = () => Boolean(speaking.host), isBusy = () => Boolean(speaking.host || queue.length);
 export function level() {
   if (!meter || !speaking.host) return speaking.host ? .5 + .5 * Math.sin(performance.now() / 60) : 0;
   meter.getByteTimeDomainData(meterData); let sum = 0; for (const v of meterData) sum += ((v - 128) / 128) ** 2;

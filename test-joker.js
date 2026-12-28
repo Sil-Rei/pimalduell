@@ -69,4 +69,24 @@ async function paper(){
   for(const type of ['color','props']){const p=await match({games:[type],...both});s=await toGuess(p);assert.ok(s.joker.from>s.now,type);assert.equal((await joker(p,0,'paper'))[0],409);forward(s.joker.from-s.now+10);assert.equal((await joker(p,0,'paper'))[0],200,type);}
 }
 
-run('Joker',async()=>{await lobby();await double();await reach();await paper();});
+async function wheel(){
+  const joker2=(m,i)=>joker(m,i,'paper');let hits=0,spins=0;
+  // Nach jedem gewonnenen Spiel dreht, wer es gewonnen hat. Eine Rolle kommt dazu, und erst nach dem Rad geht es weiter.
+  for(let i=0;i<12;i++){
+    const m=await match({games:['estimate'],total:9,...both});const s=await game(m,1),w=s.result.set.wheel;spins++;hits+=w.hit;
+    assert.equal(w.by,1);assert.equal(w.hit,w.hits.includes(w.slot));assert.equal(w.hits.length/w.slots,.3);assert.deepEqual(s.joker.rolls,[1,w.hit?2:1]);assert.equal(w.rolls,s.joker.rolls[1]);
+    if(i)continue;
+    const round=m.room.roundIndex+1;for(const p of [m.a,m.b])await post('next',{...p,phase:'reveal',round});assert.equal((await state(m.a)).phase,'reveal');forward(14000);assert.equal((await state(m.a)).phase,'announce');
+  }
+  // Zwei Rollen heißt zweimal wickeln, aber nie zwei zugleich.
+  const m=await match({games:['estimate'],...both});await toGuess(m);m.room.rolls=[2,1];await joker2(m,0);assert.equal((await joker2(m,0))[0],409);await joker(m,1,'wipe');let s=(await joker2(m,0))[1];assert.deepEqual(s.joker.rolls,[0,1]);assert.equal(s.joker.left[0].paper,false);
+  // Einspruch gegen das entscheidende Spiel: Die gewonnene Rolle ist wieder weg.
+  let v,r;do{v=await match({games:['estimate'],...both});r=await game(v,0);}while(!r.result.set.wheel.hit);
+  const round=v.room.roundIndex+1;await post('veto',{...v.b,move:'ask',round});await post('veto',{...v.a,move:'yes',round});assert.deepEqual((await state(v.a)).joker.rolls,[1,1]);
+  // Ohne Klopapier-Joker, mitten im Spiel und nach dem letzten Spiel dreht sich nichts.
+  const n=await match({games:['estimate'],total:3,jokers:['double']});assert.equal((await game(n,0)).result.set.wheel,null);
+  const e=await match({games:['estimate'],total:3,jokers:['paper']});assert.equal((await win(e,0)).result.set.wheel,null);await game(e,0);s=await game(e,0);assert.equal(s.result.set.next,'end');assert.equal(s.result.set.wheel,null);
+  return hits+' von '+spins+' Drehs mit Rolle';
+}
+
+run('Joker',async()=>{await lobby();await double();await reach();await paper();return wheel();});
