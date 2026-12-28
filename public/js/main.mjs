@@ -2,7 +2,7 @@
 import { $, tape, esc, COLORS, SIDES, GAMES, THEMES, pips, inWords } from './ui.mjs';
 import * as games from './games.mjs';
 import * as audio from './audio.mjs';
-import { HOST, CROWD, hostKey, crowdKey, draw } from './lines.mjs';
+import { HOST, CROWD, hostKey, crowdKey, lexAsk, draw } from './lines.mjs';
 import { fmt, rateOf } from './units.mjs';
 import { splatter } from './splat.mjs';
 import { preload } from './map.mjs';
@@ -272,7 +272,7 @@ const PARTY = {
       audio.say([broke >= 0 && d.after[1 - broke] > 0 ? host('allin-broke-' + broke) : host(w !== null ? 'allin-win-' + w : x ? 'allin-both' : 'allin-lost'), l.loan[0] ? host('allin-loan-0') : l.loan[1] ? host('allin-loan-1') : null], { cut: true }); }
   },
   lexikon(s, d, b, st) {
-    if (d.stage === 'write' && (!b || b.stage !== 'write')) { st.focus(null); st.actAll('think'); st.cut('hostWide', 1); st.hostAct('read', 3); st.wall({ mode: 'title', top: 'Was ist das?', title: d.word }); audio.music('think'); audio.play('flip', { gain: .7 }); audio.say([!b && reading(s), { key: 'q-' + d.voice, text: d.word }, host('lex-write')], { cut: true }); return; }
+    if (d.stage === 'write' && (!b || b.stage !== 'write')) { st.focus(null); st.actAll('think'); st.cut('hostWide', 1); st.hostAct('read', 3); st.wall({ mode: 'title', top: 'Was ist das?', title: d.word }); audio.music('think'); audio.play('flip', { gain: .7 }); audio.say([!b && reading(s), { key: 'q-' + d.voice, text: lexAsk(d.word) }, host('lex-write')], { cut: true }); return; }
     if (d.stage === 'vote' && b?.stage !== 'vote') { st.cut('wide', 1); audio.music('tense'); audio.play('hit', { gain: .4 }); audio.say(host('lex-vote'), { cut: true }); return; }
     if (d.stage === 'truth' && b?.stage !== 'truth') { audio.music(null); audio.play('drumroll', { gain: .4 }); st.mood('tense', 1.4); shout(s, 1150, () => { const [f, g] = d.fooled, [x, y] = d.found; audio.play(x || y ? 'right' : 'aww', { gain: .8 }); st.wall({ mode: 'title', top: d.word, title: d.meaning, size: 120 }); d.fooled.forEach((bad, i) => { st.act(i, bad ? 'facepalm' : d.found[i] ? 'win' : 'sad'); }); const trick = f && !g ? 1 : g && !f ? 0 : null; if (trick !== null) { st.focus(trick); st.flash(trick, 2); st.cut('p' + (1 - trick), .7); } st.mood(f || g ? 'laugh' : 'clap', 3); audio.play(f || g ? 'laugh' : 'applause', { gain: .7 }); audio.say([host(f && g ? 'lex-fooled-both' : trick !== null ? 'lex-fooled-' + trick : x && y ? 'lex-found' : 'lex-house'), { key: 'a-' + d.voice, text: d.word + ': ' + d.meaning + '.' }], { cut: true }); if (f || g) heckle('disaster', { patience: 7000 }); }); }
   },

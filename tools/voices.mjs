@@ -1,5 +1,5 @@
 /* Aufnahmen für Joachim Jürgen und das Publikum verwalten.
-   node tools/voices.mjs                 zeigt, welche Zeilen aus public/js/lines.mjs und ears-questions.js fehlen oder veraltet sind
+   node tools/voices.mjs                 zeigt, welche Sprüche, Geräusche und Fragen fehlen oder veraltet sind
    node tools/voices.mjs pack <ordner>   nimmt <schlüssel>.mp3 aus dem Ordner in voice/ auf
    Aufgenommen wird mit ElevenLabs, Modell eleven_v4, der Text samt Regieanweisung in eckigen Klammern.
    Liegt im Ordner eine gain.json ({"h-intro-0": 2}), wird jede Aufnahme um so viele Stufen zu 1,5 dB angehoben, ohne neu zu kodieren. */
@@ -8,6 +8,9 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { HOST, CROWD, hostKey, crowdKey } from '../public/js/lines.mjs';
 import ears from '../ears-questions.js';
+import deck from '../deck.js';
+import { fmt } from '../public/js/units.mjs';
+import { lexAsk } from '../public/js/lines.mjs';
 
 export const VOICES = {
   host: ['Jay', 'obyuvMAc6jLqllEAMDlv'],
@@ -19,7 +22,13 @@ export const VOICES = {
   sound: ['Geräusch', 'eleven_text_to_sound_v3'],
 };
 const each = (table, keyOf, pick) => Object.entries(table).flatMap(([group, list]) => list.map((entry, i) => ({ key: keyOf(group, i), ...pick(entry) })));
-export const lines = [...each(HOST, hostKey, text => ({ who: 'host', text })), ...each(CROWD, crowdKey, ([who, text]) => ({ who, text })),
+/* Diese Spiele liest Joachim Jürgen selbst vor. Alle anderen Fragen sprechen noch die alten Stimmen, die im Index keinen Fingerabdruck haben.
+   Vorgelesen wird, was auch auf der Karte steht, nur Kürzel und Zahlen sind so geschrieben, wie man sie spricht. */
+const aloud = text => text.replace(/\b([SU])(\d)\b/g, '$1 $2').replace(/\b(\d{4})\/(\d\d)\b/g, '$1 auf $2').replace(/7TV/g, 'Seven TV').replace(/BTTV/g, 'B T T V').replace(/Smash Bros\./g, 'Smash Brothers').replace(/Formel-1/g, 'Formel Eins').replace(/km\/h/g, 'Kilometer pro Stunde').replace(/(\d)\.(\d{3})/g, '$1$2').replace(/\s+/g, ' ').trim();
+const ask = { name: q => ['q-' + q.id, q.prompt], liar: q => ['q-' + q.id, q.claim], time: q => ['q-' + q.id, q.prompt], price: q => ['q-' + q.id, q.prompt + '. ' + q.desc], sort: q => ['q-sort-' + q.group, q.prompt], eye: q => ['q-' + (q.voice || q.id), q.prompt], plate: q => ['q-' + q.voice, q.prompt], flag: q => ['q-' + q.voice, q.prompt], lexikon: q => ['q-' + q.id, lexAsk(q.word)] };
+const answer = { time: q => 'Es war das Jahr ' + q.answer + '.', price: q => 'Richtig sind ' + fmt(q.answer) + ' ' + q.unit + '.', eye: q => ['share', 'count'].includes(q.kind) && 'Richtig sind ' + q.answer + ' ' + (q.unit === '%' ? 'Prozent' : q.unit) + '.', lexikon: q => q.word + ': ' + q.meaning + '.' };
+const questions = [...new Map(Object.keys(ask).flatMap(game => deck.catalogue(game).filter(q => !q.choices).flatMap(q => { const said = answer[game]?.(q); return [ask[game](q), ...said ? [['a-' + q.id, said]] : []]; })).map(([key, text]) => [key, { key, who: 'host', text: aloud(text) }])).values()];
+export const lines = [...questions, ...each(HOST, hostKey, text => ({ who: 'host', text })), ...each(CROWD, crowdKey, ([who, text]) => ({ who, text })),
   ...ears.noises.map(q => ({ key: q.keys[0], who: 'sound', text: q.sound })), ...ears.reversed.map(q => ({ key: q.keys[0], who: q.who, text: q.line }))];
 // Der Fingerabdruck steht im Index. Ändert jemand Text oder Stimme, fällt die alte Aufnahme auf.
 export const print = line => createHash('sha1').update(VOICES[line.who][1] + '|' + line.text).digest('hex').slice(0, 8);

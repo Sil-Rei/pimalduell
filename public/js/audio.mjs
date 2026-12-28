@@ -1,6 +1,6 @@
 /* Ton der Show: Geräusche, Musik, Moderator und Publikum über Web Audio.
    Ohne Klick darf ein Browser nichts abspielen, deshalb startet alles erst mit unlock(). */
-const VOICES = 2;   // hochzählen, wenn Aufnahmen neu eingesprochen wurden, sonst spielt der Browser einen Tag lang die alten
+const VOICES = 3;   // hochzählen, wenn Aufnahmen neu eingesprochen wurden, sonst spielt der Browser einen Tag lang die alten
 const LOOPS = { lobby: 18.4615, think: 20.8696, tense: 7.619, desk: 14.5455 };
 const MUSIC_GAIN = { lobby: .34, think: .3, tense: .4, desk: .36 };
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };

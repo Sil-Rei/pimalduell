@@ -380,6 +380,8 @@ export const CROWD = {
     ['ultra', '[singing] Wir wolln die Pulte sehn! Wir wolln die Pulte sehn!'], ['vincent', '[whispers] Hallo. Bist du öfter hier?'], ['wien', '[bored] Kein roter Teppich? Kein Champagner? Aha. Regionalfernsehen.'], ['kaan', '[whispers] Der Moderator heißt JJ. Sagt der. Kein Mensch nennt den so.'],
   ],
 };
+/* Fake-Lexikon: Dasselbe Wort wird immer gleich angekündigt, damit Text und Aufnahme zusammenpassen. */
+export const lexAsk = word => [`Was bitte bedeutet ${word}?`, `Das Wort lautet: ${word}!`, `Na, wer kennt das? ${word}!`, `Was zur Hölle heißt ${word}?`][[...word].reduce((n, c) => n + c.codePointAt(0), 0) % 4];
 export const hostKey = (group, i) => 'h-' + group.replace(/_/g, '-') + '-' + i;
 export const crowdKey = (group, i) => 'c-' + group + '-' + i;
 export const spoken = text => text.replace(/\[[^\]]*\]\s*/g, '').trim();   // Untertitel ohne Regieanweisungen
