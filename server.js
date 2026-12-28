@@ -318,7 +318,7 @@ function snapshot(room, p) {
   advance(room);
   const idx = room.players.indexOf(p), q = question(room), set = game(room), playing = room.phase === 'guess';
   return { v: room.v || 0, code: room.code, me: idx, host: idx === 0, phase: room.phase, round: room.roundIndex + 1, total: room.total, game: Math.max(0, room.gameIndex) + 1, part: (room.part || 0) + 1, wins: room.phase === 'guess' && set?.single && room.desk ? [...room.desk.wins] : [...(room.wins || [0,0])], need: set?.need || 0, type: set?.type || null, now: Date.now(), deadline: room.deadline || 0, phaseMs: room.phaseMs || 0,
-    players: room.players.map(other => ({name: other.name, score: other.score, streak: other.streak, bestStreak: other.bestStreak, online: Date.now() - other.lastSeen < 12_000, locked: room.guesses?.has(other.id) || false, ready: room.ready?.has(other.id) || false})),
+    players: room.players.map(other => ({name: other.name, score: other.score, streak: other.streak, bestStreak: other.bestStreak, online: Date.now() - other.lastSeen < 12_000, locked: room.guesses?.has(other.id) || false, ready: room.ready?.has(other.id) || false, emote: other.emote || null})),
     jokers: room.jokers, joker: { left: room.players.map((_, i) => ({ double: holds(room, i, 'double'), paper: holds(room, i, 'paper') })), doubled: [...(room.doubled || [false,false])], mayDouble: mayDouble(room, idx), mayPaper: mayPaper(room, idx), from: playing ? paperFrom(room, q) : 0, paper: room.players.map((_, i) => wrapped(room, i)) },
     games: room.games, scoring: room.scoring, points: pointsOf(room), playoff: Boolean(set?.playoff), matchballs: room.phase === 'announce' ? matchballs(room) : [], early: room.phase === 'finished' && room.gameIndex + 1 < room.total, themes: room.themes, open: room.phase === 'lobby' ? deck.available(room.themes) : undefined,
     announce: room.phase === 'announce' && q ? {type: typeOf(q), first: room.firstTime} : null,
@@ -346,7 +346,14 @@ function auth(code, id) {
   p.lastSeen = Date.now(); room.touched = Date.now(); advance(room);
   return [room,p];
 }
-const routes = new Set(['create','join','state','wait','settings','start','draft','guess','play','veto','joker','next','rematch','leave']);
+const routes = new Set(['create','join','state','wait','settings','start','draft','guess','play','veto','joker','emote','next','rematch','leave']);
+/* Emotes sind reiner Quatsch: Sie ändern nichts am Spiel, deshalb gehen sie immer. Die Bewegungen dazu stehen in public/studio/emotes.mjs. */
+const EMOTES = new Set(['six','roll','beer','sleep','barf','inge','dab','floss','chicken','violin','flex','cry']), EMOTE_REST = 2500;
+function playEmote(room, p, id) {
+  if (!EMOTES.has(id)) fail('Diese Bewegung gibt es nicht.');
+  const now = Date.now(); if (now - (p.emoteAt || 0) < EMOTE_REST) fail('Kurz verschnaufen, dann geht die nächste.', 429);
+  p.emoteAt = now; p.emote = { id, n: (p.emote?.n || 0) + 1 }; bump(room);
+}
 const types = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.mp3':'audio/mpeg','.wav':'audio/wav','.woff2':'font/woff2','.json':'application/json; charset=utf-8','.txt':'text/plain; charset=utf-8'};
 const zipped = new Map();
 function serveStatic(req, res, pathname) {
@@ -456,6 +463,7 @@ const server = http.createServer(async (req,res) => {
       if (b.round !== room.roundIndex + 1) fail('Diese Runde ist vorbei.',409);
       playJoker(room, room.players.indexOf(p), b.move);
     }
+    if (action === 'emote') playEmote(room, p, b.id);
     if (action === 'draft') {
       if (room.phase !== 'guess' || b.round !== room.roundIndex + 1 || room.guesses.has(p.id)) fail('Diese Runde nimmt keine Tipps mehr an.',409);
       const q=question(room);

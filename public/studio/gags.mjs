@@ -84,6 +84,8 @@ export function createGags(scene, onFx = () => {}) {
     next(t, name) { const list = ['roll', 'moon', 'six', 'inge', 'beer', 'opa0', 'flip', 'smoke', 'throw', 'barf', 'film', 'sleep'], id = name || list[order++ % list.length], a = at[id]; a.from = t + (['roll', 'smoke'].includes(id) ? 0 : .45); if (id === 'throw') at.catch.from = a.from; if (id === 'opa0') at.opa1.from = a.from; return a; },
     provoke(t) { for (const id of ['inge', 'moon', 'barf', 'opa0', 'opa1']) at[id].from = t + Math.random() * .8; },
     streak(t) { if (t - run < 14) return; run = t; onFx('streak'); }, get running() { return run > -90; }, six(actor) { sixDesk = actor; },
+    /* Ein Stammgast macht mit, wenn am Pult sein Kunststück läuft. */
+    join(id, t) { const a = at[id]; if (a) a.from = t; },
     update(t, dt, rest, camera, energy) {
       props.clear(); const eye = camera.position;
       for (const a of stars) { const d = a.def; if (t - a.from > d.period) { a.from = t + Math.random() * 3; if (a.id === 'throw') at.catch.from = a.from; if (a.id === 'opa0') at.opa1.from = a.from; } const mq = a.id === 'moon' && a.q >= 0 ? smooth(0, .55, a.q) * (1 - smooth(5, 5.6, a.q)) : 0; a.group.rotation.y = a.home.yaw + PI * mq; a.look[0] = 0; const on = t >= a.from && t - a.from < d.len; if (on) a.busy = null; else if (energy > .5) a.gesture('cheer', .4, t); a.mood = a.face; a.update(t, dt, rest); a.group.updateMatrixWorld(); }

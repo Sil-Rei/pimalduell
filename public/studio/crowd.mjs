@@ -15,8 +15,10 @@ vec3 rz(vec3 p,float a){float c=cos(a),s=sin(a);return vec3(c*p.x-s*p.y,s*p.x+c*
 void guest(inout vec3 p,inout vec3 n){
  vec4 body=instanceMatrix[0],head=instanceMatrix[1],L=instanceMatrix[2],R=instanceMatrix[3]; float part=a_skin.x,slot=a_skin.w;
  if(slot>.5){ float c=slot<1.5?g_dye.x:slot<2.5?g_dye.y:slot<3.5?g_dye.z:g_dye.w; vec3 v=vec3(floor(c/65536.),mod(floor(c/256.),256.),mod(c,256.))/255.; if(slot>1.5&&slot<2.5)v=mix(v,vec3(.93,.16,.12),L.w*.75); vTone.rgb*=v; }
- vSlot=0.; vTone.rgb*=.3+.7*smoothstep(.25,1.35,p.y);
+ vSlot=0.;
  if(part>1.5&&part<3.5){ float q=part<2.5?-1.:1.; vec4 a=part<2.5?L:R; vec3 o=vec3(.42*q,1.2,0.),e=vec3(.02*q,-.37,0.); p-=o; p=rx(rz(rx(p-e,a.z*a_w)+e,a.y*q),a.x)+o; n=rx(rz(rx(n,a.z*a_w),a.y*q),a.x); }
+ // Unten im Gestühl wird es dunkel. Gezählt wird nach dem Heben der Arme, damit winkende Hände hell sind.
+ vTone.rgb*=.3+.7*smoothstep(.25,1.35,p.y);
  if(part>5.5){ if(part<6.5){ vec3 o=vec3(0.,1.62,.55); p=o+(p-o)*vec3(.55+head.w*.45,max(.12,head.w),1.); } else p.y=1.89+(p.y-1.89)*R.w; }
  if(part==1.||part>5.5){ vec3 o=vec3(0.,1.34,0.); p=rx(ry(rz(p-o,head.z),head.y),head.x)+o; n=rx(ry(rz(n,head.z),head.y),head.x); }
  if(part>4.5&&part<5.5){ p=rz(p-vec3(0.,2.,0.),body.z*1.6)+vec3(0.,2.,0.); vUv=vec2((mod(g_kind.z,4.)+vUv.x)/4.,(3.-floor(g_kind.z/4.)+vUv.y)/8.+(uBoo>.5?0.:.5)); }
@@ -34,6 +36,21 @@ function pose(m, t, s, o) {
   else if (m === 6) set(0, .2, .012 * sin(t * 14 + a), .01 * sin(t * 17 + a), .03 + .02 * sin(t * 3 + a), .07 * sin(q * .4), .03 * sin(q), .05, -1.35, -.38, -1.95, 0, -1.35, -.38, -1.95, 1.18);
   else if (m === 7) { const r = 8.6 + s * 3, j = abs(sin(t * r + a)); set(.26 * j, .1, .08 * sin(t * r), .06 * (j - .5), .1, .18 * sin(t * 7 + a), .1 * sin(t * 9 + a), 1.1, -2.5 + .5 * sin(t * r * 1.3 + a), .18, -.7, 1, -2.5 + .5 * cos(t * r * 1.2 + a), .18, -.7, .7); }
   else set(0, .02 + .02 * sin(q * .6), .05 * sin(q * .8), .014 * sin(q * 2), .03 * sin(q * .7), .42 * sin(q * .23 + a * 3), .08 * sin(q * .5), .12, -.62, -.04, -1.05, 0, -.62, -.04, -1.05, 1);
+}
+/* Tänze, die einzelne Gäste vormachen oder den Pulten nachmachen. Gleiche 16 Zahlen, dafür im gemeinsamen Takt. */
+export const DANCES = ['dab', 'floss', 'chicken', 'violin', 'flex', 'cry'];
+function dance(id, t, s, o) {
+  const { sin, abs } = Math, set = (...v) => { for (let i = 0; i < 16; i++) o[i] = v[i]; }, side = s > .5 ? 1 : -1;
+  if (id === 'dab') { const n = Math.floor(t * .95) % 2 ? 1 : -1, up = [-2.55, 1.0, -.05], over = [-2.1, -.5, -1.2], L = n > 0 ? over : up, R = n > 0 ? up : over, k = .03 * sin(t * 20); set(.4, .1, -n * .16, 0, .42 + k, -n * .5, n * .3, .1, ...L, 0, ...R, 1); }
+  else if (id === 'floss') { const w = sin(t * 9.6), c = Math.max(-1, Math.min(1, w * 1.7)), z = Math.floor(t * 9.6 / Math.PI + .5) % 2 ? 1 : -1; set(.5 + .05 * abs(w), 0, c * .19, 0, -.04, .1 * sin(t), -c * .2, .35, .45 * z, -c * .75, -.1, 0, -.45 * z, c * .75, -.1, 1); }
+  else if (id === 'chicken') { const f = abs(sin(t * 8.4 + s)), n = Math.pow(abs(sin(t * 4.2 + s)), 3); set(.32 + .16 * f, .1 + .14 * n, .07 * sin(t * 8.4), 0, .3 * n - .1, .5 * sin(t * 2.4 + s * 6), 0, .2 + .7 * n, -.35, .5 + .85 * f, -2.3, 0, -.35, .5 + .85 * f, -2.3, 1.05); }
+  else if (id === 'violin') { const w = sin(t * 5 + s); set(.3, .03, .1 * sin(t * 2.5 + s), 0, .12, -.35, .3, .1, -1.75, .25, -.75, 0, -1.6, -.35 + .35 * w, -1.0, .08); }
+  else if (id === 'flex') { const p = .5 + .5 * sin(t * 11 + s * 4); set(.36 + .05 * p, -.1, .06 * side * sin(t * 2), .05 + .05 * p, -.08, .5 * side * sin(t * 1.6), 0, .12, -1.75, .95, -1.3 - .25 * p, .25, -1.75, .95, -1.3 - .25 * p, 1); }
+  else if (id === 'cry') { const w = sin(t * 13 + s * 6); set(.14 + .05 * abs(w), .05, .06 * sin(t * 3 + s * 6), .03 * w, -.22, 0, .13 * sin(t * 4 + s * 6), 1.15, -1.72 + .06 * w, -.2, -1.5, .15, -1.72 - .06 * w, -.2, -1.5, .08); }
+  else if (id === 'six') { const w = sin(t * 7.4); set(.2 + .08 * abs(w), 0, .1 * w, 0, -.08, 0, -.18 * w, 1, -1.25 + .36 * w, .32, -.5, 0, -1.25 - .36 * w, .32, -.5, 1); }
+  else if (id === 'beer') { const w = sin(t * 3 + s); set(.16, -.05, .12 * w, 0, -.2, .15 * w, .14 * w, 1, -.7, 0, -1, 0, -2.75 + .16 * w, .14, -.2, 1); }
+  else if (id === 'sleep') { const b = sin(t * 2.4 + s * 6); set(0, .1, .1 * side, .02 * b, .42 + .05 * b, .15 * side, .34 * side, .2 + .3 * Math.max(0, b), -.62, -.15, -1.2, 0, -.62, -.15, -1.2, .08); }
+  else pose(id === 'barf' ? 4 : id === 'inge' ? 3 : 1, t, s, o);
 }
 const TYPES = [
   { style: 'kurz', scarf: 1 }, { style: 'bob' }, { style: 'locken', glasses: 1 }, { style: 'dutt', scarf: 1 }, { style: 'zoepfe' }, { style: 'iro' }, { style: 'beanie', scarf: 1 }, { style: 'afro', glasses: 1 },
@@ -90,18 +107,25 @@ export function createCrowd(density = 1, stars = []) {
   const k = new Kit(); tribune(k, seats, stars);
   const tiers = new T.Mesh(k.build(), wool({ shadow: false, side: 2 })); group.add(tiers);
   // ---------- Regie ----------
-  let base = 0, until = 0, speaker = null, speak = 0, wave = -9; const view = new T.Vector3();
+  let base = 0, until = 0, speaker = null, speak = 0, wave = -9, dances = [], nextDance = 12; const view = new T.Vector3();
   const change = (kind, t) => { if (mood.b === kind) return; mood.a = mood.b; mood.b = kind; mood.t = t; }, A = new Float32Array(16);
   return {
-    group, seats, meshes, tiers, boo, mood(kind, seconds, t) { const id = MOODS[kind] ?? 0; change(id, t); until = id && seconds ? t + seconds : 0; if (!id) base = 0; }, wave(t) { wave = t; }, look(x, k) { mood.x = x; mood.k = k; },
+    group, seats, meshes, tiers, boo, mood(kind, seconds, t) { const id = MOODS[kind] ?? 0; change(id, t); until = id && seconds ? t + seconds : 0; if (!id) base = 0; }, wave(t) { wave = t; },
+    /* Wer mitmacht: vor allem die eigene Kurve, dazu ein paar Verstreute. */
+    join(id, i, t, seconds) { const own = i ? 1 : -1; dances = dances.filter(d => d.i !== i); dances.push({ id, i, from: t, until: t + seconds, who: g => g.seed * 7.3 % 1 < (g.side === own ? .72 : .16) }); },
+    look(x, k) { mood.x = x; mood.k = k; },
     kind: () => mood.b,
     /* Wer ruft dazwischen? Am besten jemand, den man gerade sieht. */
     pick(camera, frame) { const seen = seats.filter(s => { view.set(s.x, s.y + s.size * 2.2, s.z).project(camera); return view.z < 1 && Math.abs(view.x) < .82 && view.y < frame.top - .1 && view.y > frame.bottom + .06; }), front = seen.filter(s => s.row < 3); speaker = (front.length ? front : seen.length ? seen : seats)[Math.random() * (front.length || seen.length || seats.length) | 0]; mood.speaker = speaker.id; return speaker; },
     point(camera, width, height) { if (!speaker) return null; view.set(speaker.x, speaker.y + speaker.size * 2.75 + .3, speaker.z).project(camera); return view.z > 1 ? null : { x: (view.x + 1) / 2 * width, y: (1 - view.y) / 2 * height }; },
     update(t, dt, talking) {
       if (until && t > until) { until = 0; change(base, t); } speak += ((talking ? 1 : 0) - speak) * (1 - Math.exp(-dt * 9)); const w = (t - wave) / 2.6, on = w >= 0 && w < 1, at = mix(-2.1, 2.1, clamp(w)), turn = mood.x * mood.k;
+      dances = dances.filter(d => t < d.until);
+      // Wenn gerade nichts los ist, fängt irgendwo ein Grüppchen von allein an
+      if (t > nextDance) { nextDance = t + 9 + Math.random() * 11; if (mood.b < 2 && !dances.length) { const c = seats[Math.random() * seats.length | 0], wide = 1.3 + Math.random() * 1.6; dances.push({ id: DANCES[Math.random() * DANCES.length | 0], i: -1, from: t, until: t + 4.5 + Math.random() * 2, who: g => Math.hypot(g.x - c.x, (g.row - c.row) * 1.2, g.z - c.z) < wide }); } }
       for (const g of seats) {
-        const o = g.out, s = g.seed, k = smooth(0, .4, t - mood.t - s * .6); pose(mood.b, t, s, o); if (k < 1) { pose(mood.a, t, s, A); for (let i = 0; i < 16; i++) o[i] = A[i] + (o[i] - A[i]) * k; }
+        const o = g.out, s = g.seed; let k = smooth(0, .4, t - mood.t - s * .6); pose(mood.b, t, s, o); if (k < 1) { pose(mood.a, t, s, A); for (let i = 0; i < 16; i++) o[i] = A[i] + (o[i] - A[i]) * k; }
+        for (const d of dances) if (d.who(g)) { const late = d.from + s * .5, q = smooth(late, late + .3, t) * (1 - smooth(d.until - .4, d.until, t)); if (q > .001) { dance(d.id, t, s, A); for (let i = 0; i < 16; i++) o[i] += (A[i] - o[i]) * q; } }
         if (on) { const q = Math.exp(-(((g.ang - at) * 4.2) ** 2)); if (q > .01) { o[0] += q * .5; o[7] = mix(o[7], 1, q); for (const b of [8, 12]) { o[b] = mix(o[b], -2.95, q); o[b + 1] = mix(o[b + 1], .22, q); o[b + 2] = mix(o[b + 2], -.1, q); } } }
         if (g.sign) { const q = .12 * sin(t * 2.2 + s * 20) * (1 + o[0] * 2); o[8] = o[12] = -2.62 + q; o[9] = o[13] = .06; o[10] = o[14] = -.32; } else if (g.finger) { o[12] = mix(o[12], -2.7 + .22 * sin(t * 4 + s * 9), .8); o[13] = mix(o[13], .2, .8); o[14] = mix(o[14], -.12, .8); }
         if (g.id === mood.speaker && speak > .01) { const u = speak; o[0] += .42 * u; o[1] += .1 * u; for (const b of [8, 12]) { o[b] = mix(o[b], -1.75, u); o[b + 1] = mix(o[b + 1], -.12, u); o[b + 2] = mix(o[b + 2], -1.75, u); } o[7] = mix(o[7], .45 + .55 * Math.abs(sin(t * 11) * sin(t * 6.7)), u); o[4] = mix(o[4], -.1 + .06 * sin(t * 9), u); o[15] = mix(o[15], 1, u); }

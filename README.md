@@ -36,6 +36,7 @@ node test-sort.js
 node test-desk.js
 node test-party.js
 node test-joker.js
+node test-emote.js
 node server.js
 ```
 
@@ -78,6 +79,8 @@ Bei Spielen mit einem einstellbaren Tipp zählt bei Zeitablauf die letzte gespei
 **Einspruch:** Stimmt an einer Frage oder Wertung etwas nicht, drückt einer auf „Einspruch“. Die Uhr steht, der andere hat 20 Sekunden. Stimmt er zu, wird die Runde annulliert, Punkte werden zurückgenommen und es kommt eine neue Frage. Lehnt er ab oder antwortet nicht, zählt alles wie gehabt. Jeder kann pro Runde einmal abgelehnt werden, danach ist Schluss.
 
 **Joker:** Jeder hat beide einmal pro Duell, in der Lobby lassen sie sich einzeln abschalten. Den *Großmaul-Joker* setzt man bei der Ansage, bevor die erste Frage kommt: Das Spiel zählt einen Punkt mehr, egal wer gewinnt. Das andere Pult hat dann mindestens sieben Sekunden zum Kontern, nur im Stechen gibt es ihn nicht. Der *Klopapier-Joker* wickelt mitten in der Frage den Bildschirm des anderen Pults ein. Von allein fällt es nicht ab: Erst wenn genug weggewischt oder in die Tasten gehauen ist, sieht man wieder alles.
+
+**Emotes:** Über den Knopf in der Kopfzeile, die Taste `E` oder das eigene Namensschild lässt jeder seine Figur turnen: Six Seven, Klorollen, Prost, Gähn, Eimer und Oma Inges Gruß stammen aus dem Publikum, neu sind Dab, Floss, Feiges Huhn, die kleinste Geige der Welt, Muckis und Heul doch. Beide sehen es am Pult und in einer Blase neben dem Namensschild, die eigene Kurve macht mit. Auf Uhr und Punkte hat das keinen Einfluss, danach sind 2,5 Sekunden Pause. In Hörspielen bleibt es stumm. Bewegungen stehen in `public/studio/emotes.mjs`, Namen und Geräusche in `public/js/emotes.mjs`, die Tänze der Gäste in `public/studio/crowd.mjs`.
 
 **Das ganze Duell** geht als Best of 3, 5, 7 oder 9 und endet, sobald die Führung nicht mehr einzuholen ist. Steht es am Ende gleich, entscheidet eine Schätzfrage im Stechen.
 

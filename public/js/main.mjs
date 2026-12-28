@@ -8,6 +8,7 @@ import { splatter } from './splat.mjs';
 import { preload } from './map.mjs';
 import { icon } from './icons.mjs';
 import * as jokers from './jokers.mjs';
+import * as emotes from './emotes.mjs';
 const app = $('app'), store = { get(a, k) { try { return a.getItem(k); } catch { return null; } }, set(a, k, v) { try { v === null ? a.removeItem(k) : a.setItem(k, v); } catch {} } };
 let state = null, session = null, view = '', offset = 0, pending = false, seen = {}, studio = null, tension = false, toastTimer, chatterAt = 0, pollId = 0;
 const host = g => draw(HOST, g, hostKey), crowdLine = g => draw(CROWD, g, crowdKey), chance = p => Math.random() < p;
@@ -128,7 +129,7 @@ async function listen() {
     catch (e) { if (id !== pollId) return; if (e.status === 404 || e.status === 403) { reset(); toast(e.message); return; } document.body.classList.add('offline'); await new Promise(r => setTimeout(r, 1200)); }
   }
 }
-function reset() { discardDraft(); pollId++; vetoSeen = ''; $('veto').hidden = true; $('vetoOpen').hidden = true; $('paper').hidden = true; jokers.unwrapScreen(); wrapped.fill(false); show().jokersOff(); session = null; state = null; view = ''; seen = {}; store.set(sessionStorage, 'pmd-session', null); games.clear(); audio.hush(); audio.stopTheme(); audio.music('lobby'); $('bug').hidden = true; $('leave').hidden = true; document.body.dataset.phase = 'landing'; history.replaceState(null, '', location.pathname); show().setPlayers([]); show().lobby(); show().wall({ mode: 'logo' }); landing(); raise(); }
+function reset() { discardDraft(); pollId++; vetoSeen = ''; $('veto').hidden = true; $('vetoOpen').hidden = true; $('paper').hidden = true; emotes.clear(); jokers.unwrapScreen(); wrapped.fill(false); show().jokersOff(); session = null; state = null; view = ''; seen = {}; store.set(sessionStorage, 'pmd-session', null); games.clear(); audio.hush(); audio.stopTheme(); audio.music('lobby'); $('bug').hidden = true; $('leave').hidden = true; document.body.dataset.phase = 'landing'; history.replaceState(null, '', location.pathname); show().setPlayers([]); show().lobby(); show().wall({ mode: 'logo' }); landing(); raise(); }
 const PINS = ['map', 'plate', 'flag'];
 const VISUAL_GAMES = ['rhythm','checkout','props','color','dictation','arcade'];
 const keyOf = s => s.phase === 'lobby' ? ['lobby', s.players.length, s.total, s.scoring, s.jokers.join(), s.games.join(), s.themes.join()].join(':') : s.phase === 'guess' ? s.desk ? ['desk', s.round, s.desk.stage === 'choose' ? 'choose:' + s.desk.step + ':' + Boolean(s.veto) : s.desk.kind === 'name' ? 'n' : s.desk.step + (s.desk.kind === 'liar' && s.desk.pick !== null ? 'p' : '') + (s.desk.mine != null ? 'm' : '') + (s.veto && s.desk.stage === 'read' ? 'v' : '')].join(':') : ['guess', s.round, s.myGuess !== null].join(':') : [s.phase, s.round].join(':');
@@ -145,7 +146,7 @@ function commit(s) {
   const frame = stageState(s);
   if (fresh && (before?.phase !== s.phase || before.round !== s.round || s.phase === 'lobby' || before.myGuess !== s.myGuess)) globalThis.director?.cut(frame);
   else globalThis.director?.sync(frame);
-  vetoSheet(s, before); jokerNews(s, before); notice(s, before); if (fresh) direct(s, false, before); bugPatch(s); show().setPlayers(s.players.map((p, i) => ({ ...p, locked: s.phase === 'guess' && p.locked, score: holdScore(s, i), wins: holdWins(s, i), need: s.need }))); tick(); raise();
+  vetoSheet(s, before); jokerNews(s, before); emotes.react(s, before); notice(s, before); if (fresh) direct(s, false, before); bugPatch(s); show().setPlayers(s.players.map((p, i) => ({ ...p, locked: s.phase === 'guess' && p.locked, score: holdScore(s, i), wins: holdWins(s, i), need: s.need }))); tick(); raise();
 }
 /* Einspruch: Einer fechtet an, die Uhr steht, der andere entscheidet. */
 let vetoSeen = '';
@@ -438,6 +439,7 @@ function finale(s) {
   open.onclick = () => show(box.hidden); addEventListener('pointerdown', e => { if (!box.hidden && !box.contains(e.target) && e.target !== open) show(false); }); addEventListener('keydown', e => { if (e.key === 'Escape' && !box.hidden) { show(false); open.focus(); } }); paint();
 }
 $('leave').onclick = () => { if (!state) return globalThis.director?.endDemo(); if (['lobby', 'finished'].includes(state.phase) || confirm('Duell wirklich verlassen? Der Raum wird für beide geschlossen.')) act('leave'); };
+emotes.setup({ state: () => session && state, show, toast, alive: () => Boolean(session), send: async id => commit(await api('emote', { id })) });
 const wake = () => { audio.unlock(); if (!session && !document.body.classList.contains('demo')) audio.music('lobby'); }; addEventListener('pointerdown', wake, { capture: true }); addEventListener('keydown', wake, { capture: true });
 addEventListener('keydown', e => { if (state?.veto) return; if (/^[1-4]$/.test(e.key) && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) { const b = app.querySelector(`button[data-key="${e.key}"]:not(:disabled)`); if (b) { e.preventDefault(); b.click(); return; } } if (state?.desk?.kind === 'liar' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) { const v = { s: 'true', arrowleft: 'true', l: 'false', arrowright: 'false' }[e.key.toLowerCase()], b = v && app.querySelector(`[data-vote="${v}"]:not(:disabled)`); if (b) { e.preventDefault(); b.click(); } return; } if (e.code === 'Space' && ['read', 'listen'].includes(state?.desk?.stage) && $('buzz') && !e.repeat && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) { e.preventDefault(); $('buzz')?.click(); } });
 document.addEventListener('pointerover', e => { if (e.pointerType === 'mouse' && e.target.closest('button:not(:disabled), .game, .seg label') && !e.target.closest('button, .game, .seg label').contains(e.relatedTarget)) audio.detent(1, 'hover', .5); });

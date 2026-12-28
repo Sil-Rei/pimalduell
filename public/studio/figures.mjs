@@ -97,25 +97,26 @@ export const JOACHIM = { side: null, skin: 0xf2bd95, hair: 0x4a2b20, style: 'kur
 // ---------- Schauspiel ----------
 const J = 9, X = 0, Y = 1, Z = 2, RX = 3, RY = 4, RZ = 5, SX = 6, SY = 7;
 const FACES = { neutral: [1, 0, 0, 0], happy: [1, 0, .25, .02], joy: [0, 0, 1, .05], sad: [0, 1, 0, -.05], worry: [0, 1, 0, -.02], shock: [0, 0, 1.1, .07], smug: [1, 0, 0, -.03], pain: [0, 0, .7, -.05] };   // Lächeln, Mundwinkel unten, offen, Brauen
+const CALM = ['idle', 'think', 'locked', 'read', 'point0', 'point1'];   // stören einen laufenden Emote nicht
 export class Actor {
   constructor(geometry, { shadow = true } = {}) {
     this.rig = rig(JOINTS); this.goal = new Float32Array(this.rig.pose.length); this.group = new T.Mesh(geometry, wool({ rig: this.rig.out, shadow })); this.group.frustumCulled = false; this.caster = new T.Mesh(geometry, caster(this.rig.out)); this.caster.frustumCulled = false; this.caster.matrixAutoUpdate = false; this.caster.matrixWorld = this.group.matrixWorld;
-    this.act = 'idle'; this.since = 0; this.press = -9; this.jolt = -9; this.joltSide = 1; this.seed = Math.random() * 9; this.blink = 2; this.gaze = [0, 0]; this.look = [0, 0]; this.talk = 0; this.busy = null; this.hop = 0;
+    this.act = 'idle'; this.since = 0; this.press = -9; this.jolt = -9; this.joltSide = 1; this.seed = Math.random() * 9; this.blink = 2; this.gaze = [0, 0]; this.look = [0, 0]; this.talk = 0; this.busy = null; this.emote = null; this.hop = 0;
   }
   /* Flaum nur dort, wo die Kamera nah genug ist */
   fluffy(v) { if (!this.fuzz) { if (!v) return; this.fuzz = fur(this.group, this.rig.out); } if (this.fluff !== v || this.furOf !== this.group.geometry) { this.fluff = v; this.furOf = this.group.geometry; this.fuzz.show(v); } }
   swap(geometry) { this.group.geometry.dispose(); this.group.geometry = this.caster.geometry = geometry; }
-  play(name, t) { if (this.act === name && name !== 'point' && name !== 'hit') return; this.act = name; this.since = t; }
+  play(name, t) { if (this.act === name && name !== 'point' && name !== 'hit') return; if (!CALM.includes(name)) this.emote = null; this.act = name; this.since = t; }
   gesture(kind, seconds, t) { this.busy = { kind, from: t, until: t + seconds }; }
   /* Schreibt die gewünschte Haltung nach goal, die Knochen laufen weich hinterher. */
   update(t, dt, calm) {
     const g = this.goal, p = this.rig.pose, a = t - this.since, s = this.seed, B = PART, breathe = sin(t * 1.9 + s), set = (b, k, v) => { g[b * J + k] = v; }, add = (b, k, v) => { g[b * J + k] += v; };
     g.fill(0); for (let i = 0; i < JOINTS.length; i++) g[i * J + 6] = g[i * J + 7] = g[i * J + 8] = 1;
-    let mood = FACES.neutral, talk = this.talk, fast = 13; const arm = (side, pitch, roll, elbow, twist = 0) => { const u = side < 0 ? B.armL : B.armR, f = side < 0 ? B.foreL : B.foreR; set(u, RX, pitch); set(u, RZ, roll * side); set(u, RY, twist * side); set(f, RX, elbow); };
+    let mood = FACES.neutral, talk = this.talk, fast = 13; const arm = (side, pitch, roll, elbow, twist = 0) => { const u = side < 0 ? B.armL : B.armR, f = side < 0 ? B.foreL : B.foreR; set(u, RX, pitch); set(u, RZ, roll * side); set(u, RY, twist * side); set(f, RX, elbow); set(f, RZ, 0); };
     set(B.body, SY, 1 + breathe * .012); set(B.body, SX, 1 - breathe * .006); set(B.head, Y, breathe * .008); set(B.body, RZ, sin(t * .7 + s) * .022);
     set(B.head, RY, this.gaze[0] * .5 + sin(t * .43 + s * 3) * .09); set(B.head, RX, this.gaze[1] * .3 + sin(t * .61 + s) * .035); set(B.head, RZ, sin(t * .52 + s * 2) * .045); set(B.tail, RY, sin(t * 2.1 + s) * .3);
     const at = this.desk ? -.86 : -.12, el = this.desk ? -.5 : -.42; arm(-1, at + sin(t * 1.1 + s) * .03, .16, el); arm(1, at + sin(t * 1.3 + s) * .03, .16, el);
-    const act = this.busy && t < this.busy.until ? this.busy.kind : this.act, b = this.busy && t < this.busy.until ? t - this.busy.from : a, beat = v => abs(sin(b * v));
+    if (this.emote && t >= this.emote.until) this.emote = null; const show = this.emote, act = show ? 'emote' : this.busy && t < this.busy.until ? this.busy.kind : this.act, b = this.busy && t < this.busy.until ? t - this.busy.from : a, beat = v => abs(sin(b * v));
     if (act === 'think') { const other = (b + s) % 9 > 6.2; arm(1, -1.22, -.34, -1.95 + sin(t * 2.4) * .05); arm(-1, -.86 + (sin(t * 9) > .55 ? .09 : 0), -.05, -.75); add(B.head, RZ, other ? -.16 : .13); add(B.head, RX, other ? .1 : -.13); set(B.browL, Y, .035); set(B.browR, Y, -.012); mood = [.4, 0, 0, 0]; add(B.body, RX, .05); }
     if (act === 'point') { const k = min(1, b / .3), e = Math.exp(-b * .7); arm(1, -2.5 * k + sin(b * 15) * .5 * e, .16, -1.15 + sin(b * 15) * .45 * e); add(B.root, Y, beat(7.5) * .16 * e); mood = FACES.joy; add(B.head, RX, -.14); if (b > 2.4) this.play('idle', t); }
     if (act === 'win' || act === 'cheer') { const j = beat(6.2); add(B.root, Y, j * (this.desk ? .34 : .22)); set(B.body, SY, 1 + (j - .5) * .09); set(B.body, SX, 1 - (j - .5) * .06); for (const q of [-1, 1]) arm(q, -2.75 + sin(b * 9 + q) * .26, .34 + sin(b * 6.2) * .16, -.34 + sin(b * 11 + q) * .2); add(B.head, RX, -.2); add(B.head, RZ, sin(b * 6.2) * .13); mood = FACES.joy; set(B.top, Y, (1 - j) * .05); set(B.legL, RX, -j * .5); set(B.legR, RX, j * .4); }
@@ -127,14 +128,14 @@ export class Actor {
     if (act === 'shrug') { const k = smooth(0, .25, b) * (1 - smooth(.7, 1, b / 3)); arm(-1, -.7, .5 * k + .1, -1.5 * k - .3, .7 * k); arm(1, -.7, .5 * k + .1, -1.5 * k - .3, .7 * k); set(B.armL, Y, .1 * k); set(B.armR, Y, .1 * k); add(B.head, RZ, .2 * k); mood = FACES.worry; set(B.browL, Y, .05); set(B.browR, Y, .05); }
     if (act === 'point0' || act === 'point1') { const q = act === 'point0' ? -1 : 1; arm(q, -1.42 + sin(b * 6) * .05, .95, -.1); arm(-q, -1.1, -.12, -1.6); add(B.body, RY, q * .3); add(B.head, RY, q * .42); add(B.body, RZ, -q * .07); mood = FACES.happy; }
     if (act === 'six') { const w = sin(t * 7.4); for (const q of [-1, 1]) arm(q, -1.15 - .4 * q * w, .42, -.6); add(B.root, Y, abs(w) * .1); add(B.body, RZ, w * .12); add(B.head, RZ, -w * .2); mood = FACES.joy; }
-    if (this.idle && !(this.busy && t < this.busy.until)) this.idle(t, set, add, arm, B, b); if (this.mood) mood = this.mood;
+    if (show) { mood = show.pose(t - show.from, { set, add, arm }); fast = 22; } else if (this.idle && !(this.busy && t < this.busy.until)) this.idle(t, set, add, arm, B, b); if (this.mood && !show) mood = this.mood;
     // Es kommt etwas Großes auf die Bühne zu: Arme hoch, Kopf wackeln, schreien
     if (this.panic > .05) { const k = min(1, this.panic * 1.4), w = sin(t * 23 + s * 5); for (const q of [-1, 1]) arm(q, mix(at, -2.65 + sin(t * 17 + q + s) * .28, k), .3 * k, -.3 - sin(t * 21 + q) * .3 * k); add(B.head, RY, w * .22 * k); add(B.head, RX, -.12 * k); add(B.root, Y, abs(sin(t * 13 + s)) * .14 * k); add(B.body, RZ, w * .05 * k); mood = [1 - k, 0, 1.25 * k, .08 * k]; talk = 0; }
     // Buzzer: ausholen, draufhauen, zurück
     const h = t - this.press; if (h < .62) { const up = smooth(0, .1, h) * (1 - smooth(.1, .17, h)), down = smooth(.1, .17, h) * (1 - smooth(.36, .62, h)); arm(1, -1.05 * down - 2.35 * up - .5 * (1 - up - down), -.2 * down, -.18 * down - .7 * up); add(B.body, RX, .2 * down - .1 * up); add(B.root, Y, .12 * up); add(B.head, RX, .15 * down); fast = 34; }
     const z = t - this.jolt; if (z < .5) { const k = Math.exp(-z * 7) * cos(z * 16); add(B.head, RZ, this.joltSide * .55 * k); add(B.head, RX, -.4 * k); add(B.body, RX, -.22 * k); fast = 30; }
     // Gesicht
-    if (talk > .05) { mood = [.55 - talk * .4, 0, .16 + talk * .95, mood[3] + talk * .02]; add(B.head, RX, -talk * .07); add(B.head, RZ, sin(t * 3.7) * .05); }
+    if (talk > .05 && !show) { mood = [.55 - talk * .4, 0, .16 + talk * .95, mood[3] + talk * .02]; add(B.head, RX, -talk * .07); add(B.head, RZ, sin(t * 3.7) * .05); }
     set(B.smile, SX, mood[0]); set(B.smile, SY, mood[0]); set(B.frown, SX, mood[1]); set(B.frown, SY, mood[1]); set(B.mouth, SY, mood[2]); set(B.mouth, SX, mood[2] < .02 ? 0 : .72 + mood[2] * .34); add(B.browL, Y, mood[3]); add(B.browR, Y, mood[3]); if (mood === FACES.sad || mood === FACES.worry || mood === FACES.pain) { set(B.browL, RZ, .36); set(B.browR, RZ, -.36); }
     this.blink -= dt; if (this.blink < 0) this.blink = 1.6 + Math.random() * 3.6; const shut = this.blink < .13 || g[B.eyes * J + SY] < .1 || mood === FACES.joy && this.act === 'win' ? 1 : 0; set(B.eyes, SY, shut ? .02 : 1); set(B.eyes, SX, 1); set(B.eyes, X, this.look[0] * .035); set(B.eyes, Y, this.look[1] * .03); set(B.lids, SX, shut); set(B.lids, SY, shut * (mood === FACES.joy ? -1 : 1));
     const k = calm ? 1 : 1 - Math.exp(-dt * fast), quick = 1 - Math.exp(-dt * 30); for (let i = 0; i < g.length; i++) { const bone = i / J | 0; p[i] += (g[i] - p[i]) * (bone === B.eyes || bone === B.lids || bone === B.mouth || bone === B.smile || bone === B.frown ? quick : k); }
