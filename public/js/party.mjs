@@ -38,7 +38,7 @@ export function allinView(s, act) {
       : `<div class="stake"><p class="stake-now"><b id="bet">${bet.value}</b><span id="betNote"></span></p><input type="range" id="slide" min="${min}" max="${max}" value="${bet.value}" aria-label="Dein Einsatz"><div class="stake-row"><button type="button" data-bet="${min}">Mindestens ${min}</button><button type="button" data-bet="${Math.max(min, Math.round(max / 2))}">Hälfte</button><button type="button" class="all" data-bet="${max}">Alles!</button><button type="button" class="go" id="lay">Setzen</button></div></div>${rival(s)}`;
   } else {
     const show = d.stage === 'pay';
-    low = `<h1 class="ask-big">${esc(d.prompt)}</h1>${show ? `<div class="choices">${d.options.map((o, i) => `<div class="choice ${o === l.answer ? 'right' : l.picks.includes(o) ? 'wrong' : 'pale'}"><kbd>${i + 1}</kbd><span>${esc(o)}</span>${[0, 1].filter(p => l.picks[p] === o).map(p => badge(s, p)).join('')}</div>`).join('')}</div>${l.loan.some(Boolean) ? `<p class="loan">${l.loan.every(Boolean) ? 'Beide pleite!' : nameOf(s, l.loan[0] ? 0 : 1) + ' ist pleite!'} Der Pfandleiher schiebt einmalig 25 Knäuel rüber.</p>` : ''}`
+    low = `<h1 class="ask-big">${esc(d.prompt)}</h1>${show ? `<div class="choices">${d.options.map((o, i) => `<div class="choice ${o === l.answer ? 'right' : l.picks.includes(o) ? 'wrong' : 'pale'}"><kbd>${i + 1}</kbd><span>${esc(o)}</span>${[0, 1].filter(p => l.picks[p] === o).map(p => badge(s, p)).join('')}</div>`).join('')}</div>${l.loan.some(Boolean) ? `<p class="loan">${l.loan.every(Boolean) ? 'Beide pleite! Der Pfandleiher schiebt jedem 25 Knäuel rüber.' : nameOf(s, l.loan[0] ? 0 : 1) + ' ist pleite! Der Pfandleiher schiebt einmalig 25 Knäuel rüber.'}</p>` : ''}`
       : choices(d.options, esc, () => d.mine !== null) + rival(s)}`;
   }
   $('app').innerHTML = card('allin', `<div class="felt-table">${side(0)}<div class="deal-mid"><p>${extra ? 'Stechen' : `Frage ${d.index + 1} von ${d.count}`}</p><h2>${esc(d.topic)}</h2><span class="heat h${d.level}">${HEAT[d.level]}${d.factor > 1 ? ', Gewinn doppelt!' : ''}</span></div>${side(1)}</div>${low}`, 'at-' + d.stage);
@@ -79,7 +79,7 @@ function verdictOf(s, i) {
   const d = s.desk, by = d.picks[i] === null ? null : d.options[d.picks[i]].by, rival = nameOf(s, 1 - i);
   const belief = by === 'truth' ? '<b class="yes">Wahrheit erkannt</b>' : by === null ? 'Nichts gewählt' : by === 'house' ? 'Glaubt dem Haus. Autsch.' : `Fällt auf ${rival} rein`;
   const trick = d.fooled[1 - i] ? `<b class="yes">${rival} reingelegt</b>` : d.options.some(o => o.by === i) ? 'Lüge nicht verkauft' : 'Keine Lüge abgegeben';
-  return `<div class="lex-sum side${i} ${d.gain[i] ? 'up' : ''}"><i class="face"></i><p><strong>${nameOf(s, i)}</strong><span>${belief}</span><span>${trick}</span><small>${d.wins[i]} von ${d.need} Punkten</small></p><em>${d.gain[i] ? '+' + d.gain[i] : '0'}</em></div>`;
+  return `<div class="lex-sum side${i} ${d.gain[i] ? 'up' : ''}"><i class="face"></i><p><strong>${nameOf(s, i)}</strong><span>${belief}</span><span>${trick}</span><small>${d.wins[i] > d.need ? d.wins[i] + ' Punkte' : `${d.wins[i]} von ${d.need} Punkten`}</small></p><em>${d.gain[i] ? '+' + d.gain[i] : '0'}</em></div>`;
 }
 function truthView(s) {
   const d = s.desk, stamp = o => o.by === 'truth' ? '<b class="lex-tag">Echt!</b>' : o.by === 'house' ? '<b class="lex-tag">Vom Haus gelogen</b>' : `<b class="lex-tag"><i class="face"></i>Gelogen von ${nameOf(s, o.by)}</b>`;
@@ -102,7 +102,7 @@ export function lexikonView(s, act, draft) {
     const mine = o => o.own ? `<em class="own-lie side${s.me}">Deine Lüge</em>` : '', chosen = i => d.mine === i ? `<em class="own-lie side${s.me}">Deine Wahl</em>` : '';
     low = `<p class="lex-ask">${d.mine === null ? 'Eine Erklärung ist echt. Welche?' : 'Deine Wahl steht.'}</p>${d.lost ? `<p class="lex-lost">Deine Lüge ist nicht dabei. ${esc(d.lost)}</p>` : ''}${choices(d.options, (o, i) => mine(o) + chosen(i) + esc(o.text), o => o.own || d.mine !== null)}${rival(s)}`;
   }
-  $('app').innerHTML = card('lexikon', `${truth ? '' : duelHead(s, `<b class="tally">${d.wins[0]}</b>`, `<b class="tally">${d.wins[1]}</b>`)}<div class="entry"><p>Stichwort ${d.index + 1}${d.index >= d.count ? '' : ` von höchstens ${d.count}`}</p><h1 ${d.word.length > 17 ? 'data-long' : ''}>${esc(d.word)}</h1></div>${low}`, 'at-' + d.stage);
+  $('app').innerHTML = card('lexikon', `${truth ? '' : duelHead(s, `<b class="tally">${d.wins[0]}</b>`, `<b class="tally">${d.wins[1]}</b>`)}<div class="entry"><p>Stichwort ${d.index + 1}</p><h1 ${d.word.length > 17 ? 'data-long' : ''}>${esc(d.word)}</h1></div>${low}`, 'at-' + d.stage);
   if (truth) return playTruth(s);
   if (!write) { if (d.mine !== null) $('app').querySelector(`[data-pick="${d.mine}"]`)?.classList.add('mine'); else wireChoices(n => move(s, act, 'pick', { number: n })); }
   if (!$('lie')) return;
@@ -119,11 +119,11 @@ export function lexikonView(s, act, draft) {
 const SORT = { noise: 'Geräusch', reverse: 'Rückwärts', crowd: 'Stimmengewirr' };
 const horn = `<svg viewBox="0 0 240 150" aria-hidden="true"><g class="cone"><path d="M66 58h24l48-34c6-4 12-1 12 6v90c0 7-6 10-12 6l-48-34H66c-8 0-13-5-13-12V70c0-7 5-12 13-12z" fill="#d95c3c"/><path d="M72 66h20l44-31v80l-44-31H72z" fill="#e9805c"/><rect x="26" y="62" width="30" height="26" rx="8" fill="#a8703f"/><ellipse cx="146" cy="75" rx="11" ry="50" fill="#fff6e6"/><ellipse cx="146" cy="75" rx="6" ry="36" fill="#33292b"/><path d="M84 100l8 34h20l-10-34z" fill="#a8703f"/></g><g class="waves" fill="none" stroke="#edae48" stroke-width="8" stroke-linecap="round"><path d="M172 52c8 14 8 32 0 46"/><path d="M190 38c14 22 14 52 0 74"/><path d="M208 24c20 32 20 70 0 102"/></g></svg>`;
 export function earsView(s, act) {
-  const d = s.desk, mine = d.by === s.me, l = d.last, extra = d.index >= d.count; let low;
+  const d = s.desk, mine = d.by === s.me, l = d.last; let low;
   if (d.stage === 'listen') low = `<button class="buzzer side${s.me}" id="buzz"><b>Weiß ich!</b><small>oder Leertaste</small></button>`;
   else if (d.stage === 'guess') low = mine ? choices(d.options, esc, o => d.wrong.includes(o)) : `<p class="other-turn side${d.by}">${d.wrong.length ? 'Daneben! Jetzt darf ' + rivalOf(s) + ' wählen.' : rivalOf(s) + ' hat gebuzzert und muss sich festlegen.'}</p>`;
   else low = `<div class="verdict ${l.by === null ? '' : 'good'}"><p>${l.by === null ? l.wrong.length ? 'Beide daneben. Ohren waschen!' : 'Niemand hat sich getraut.' : `<b>${nameOf(s, l.by)}</b> hat es erkannt`}</p><strong>${d.sort === 'noise' ? '' : '„'}${esc(l.answer)}${d.sort === 'noise' ? '' : '“'}</strong>${l.note ? `<p>${esc(l.note)}</p>` : ''}</div>`;
-  $('app').innerHTML = card('ears', `${duelHead(s, slots(d.wins[0], d.need, 0), slots(d.wins[1], d.need, 1))}<div class="listen ${d.sort}"><p class="topic">${extra ? 'Stechen' : `Runde ${d.index + 1} von ${d.count}`}: ${SORT[d.sort]}</p><h1>${esc(d.prompt)}</h1><button type="button" class="horn" id="horn" aria-label="Noch mal hören">${horn}<span id="hornNote">Noch mal hören</span></button></div>${low}`, 'at-' + d.stage);
+  $('app').innerHTML = card('ears', `${duelHead(s, slots(d.wins[0], d.need, 0), slots(d.wins[1], d.need, 1))}<div class="listen ${d.sort}"><p class="topic">Runde ${d.index + 1}: ${SORT[d.sort]}</p><h1>${esc(d.prompt)}</h1><button type="button" class="horn" id="horn" aria-label="Noch mal hören">${horn}<span id="hornNote">Noch mal hören</span></button></div>${low}`, 'at-' + d.stage);
   if ($('buzz')) $('buzz').onclick = () => { $('buzz').disabled = true; move(s, act, 'buzz'); };
   if (d.stage === 'guess' && mine) wireChoices(n => move(s, act, 'pick', { number: n }));
   audio.prepare(...d.clip, ...(d.ahead || []));

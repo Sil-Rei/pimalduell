@@ -52,20 +52,19 @@ async function reach(){
 
 async function paper(){
   const m=await match({games:['estimate'],...both});await next(m,'intro');assert.equal((await joker(m,0,'paper'))[0],409);
-  let s=await toGuess(m);assert.equal(s.joker.mayPaper,true);s=(await joker(m,0,'paper'))[1];assert.equal(s.joker.paper[0],null);assert.equal(s.joker.paper[1].until-s.joker.paper[1].since,9000);
+  let s=await toGuess(m);assert.equal(s.joker.mayPaper,true);s=(await joker(m,0,'paper'))[1];assert.equal(s.joker.paper[0],false);assert.equal(s.joker.paper[1],true);
   assert.equal((await joker(m,0,'paper'))[0],409);
   // Wischen darf nur, wer eingewickelt ist.
   s=(await joker(m,0,'wipe'))[1];assert.ok(s.joker.paper[1]);
-  // Beim Einspruch steht auch das Klopapier still.
-  await post('veto',{...m.a,move:'ask',round:1});forward(15_000);assert.equal((await joker(m,1,'wipe'))[0],409);await post('veto',{...m.a,move:'withdraw',round:1});s=await state(m.b);assert.ok(s.joker.paper[1]&&s.joker.paper[1].until>s.now);
-  s=(await joker(m,1,'wipe'))[1];assert.equal(s.joker.paper[1],null);
-  // Von allein fällt es nach neun Sekunden, und wer schon eingeloggt hat, ist sicher.
-  s=(await joker(m,1,'paper'))[1];assert.ok(s.joker.paper[0]);forward(9100);assert.equal((await state(m.a)).joker.paper[0],null);
+  // Von allein fällt es nie ab. Freiwischen geht auch, wenn gerade ein Einspruch läuft.
+  forward(30_000);assert.equal((await state(m.b)).joker.paper[1],true);
+  await post('veto',{...m.a,move:'ask',round:1});assert.equal((await state(m.b)).joker.paper[1],true);assert.equal((await joker(m,0,'paper'))[0],409);s=(await joker(m,1,'wipe'))[1];assert.equal(s.joker.paper[1],false);await post('veto',{...m.a,move:'withdraw',round:1});
+  // Wer schon eingeloggt hat, ist sicher.
   const n=await match({games:['estimate'],...both});await toGuess(n);await post('guess',{...n.b,round:1,guess:5});assert.equal((await state(n.a)).joker.mayPaper,false);assert.equal((await joker(n,0,'paper'))[0],409);assert.equal((await joker(n,1,'paper'))[0],200);
   // Die nächste Frage beginnt immer ohne Papier.
-  s=(await post('guess',{...n.a,round:1,guess:6}))[1];assert.equal(s.phase,'reveal');assert.deepEqual(s.joker.paper,[null,null]);s=await toGuess(n);assert.deepEqual(s.joker.paper,[null,null]);
+  s=(await post('guess',{...n.a,round:1,guess:6}))[1];assert.equal(s.phase,'reveal');assert.deepEqual(s.joker.paper,[false,false]);s=await toGuess(n);assert.deepEqual(s.joker.paper,[false,false]);
   // Annullierte Frage: Papier ab, und die Rolle kommt zurück.
-  const v=await match({games:['estimate'],...both});await toGuess(v);await joker(v,0,'paper');await post('veto',{...v.b,move:'ask',round:1});await post('veto',{...v.a,move:'yes',round:1});s=await state(v.a);assert.deepEqual(s.joker.paper,[null,null]);assert.equal(s.joker.left[0].paper,true);
+  const v=await match({games:['estimate'],...both});await toGuess(v);await joker(v,0,'paper');await post('veto',{...v.b,move:'ask',round:1});await post('veto',{...v.a,move:'yes',round:1});s=await state(v.a);assert.deepEqual(s.joker.paper,[false,false]);assert.equal(s.joker.left[0].paper,true);
   // Beim Einprägen bleibt die Rolle zu.
   for(const type of ['color','props']){const p=await match({games:[type],...both});s=await toGuess(p);assert.ok(s.joker.from>s.now,type);assert.equal((await joker(p,0,'paper'))[0],409);forward(s.joker.from-s.now+10);assert.equal((await joker(p,0,'paper'))[0],200,type);}
 }

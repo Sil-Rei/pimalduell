@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs');process.env.PMD_IMAGES='off';
 const {post,get,match,toGuess,run,forward,current}=require('./test-helpers');
-const {T,START,BLINDS,LOAN,ROUNDS,EARS_ITEMS,ALLIN_ITEMS}=require('./party-games'),voices=require('./voice/index.json');
+const {T,START,BLINDS,LOAN,ROUNDS}=require('./party-games'),voices=require('./voice/index.json');
 const beat=require('./public/js/rhythm.mjs'),curl=require('./public/js/curling.mjs'),lexikon=require('./lexikon-questions');
 const list=name=>require(`./${name}-questions`).questions;
 const state=async p=>(await post('state',p))[1],play=(p,round,data)=>post('play',{...p,round,...data});
@@ -29,7 +29,7 @@ function catalogues(){
 
 async function allin(){
   const m=await match({games:['allin']}),items=()=>current(m).items;let s=await toGuess(m);
-  assert.equal(items().length,ALLIN_ITEMS);assert.deepEqual(s.desk.chips,[START,START]);
+  assert.deepEqual(s.desk.chips,[START,START]);
   // Vor dem Einsatz sieht man nur das Thema.
   assert.equal(s.desk.prompt,null);assert.equal(s.desk.options,null);assert.ok(!JSON.stringify(s).includes(items()[0].prompt));
   const stake=(p,number)=>play(p,m.room.roundIndex+1,{move:'stake',number,step:m.room.desk.step}),pick=(who,right)=>{const d=m.room.desk,answer=items()[d.index].answer;return play(who?m.b:m.a,m.room.roundIndex+1,{move:'pick',step:d.step,number:d.options.findIndex(o=>right===(o===answer))});};
@@ -49,10 +49,11 @@ async function allin(){
   assert.deepEqual(s.desk.after,[LOAN,START-BLINDS[0]]);forward(T.pay+10);s=await state(m.a);assert.equal(s.desk.index,1);assert.equal(s.desk.blindNow,BLINDS[1]);
   await stake(m.a,LOAN);await stake(m.b,BLINDS[1]);await pick(0,false);await pick(1,false);forward(T.pay+10);s=await state(m.a);
   assert.equal(s.phase,'reveal');assert.equal(s.result.reason,'broke');assert.equal(s.result.winner,1);assert.deepEqual(s.players.map(p=>p.score),[0,1]);
-  // Sechs Fragen lang gleich: Verlängerung um höchstens zwei, danach kein Punkt.
+  // Nach sechs Fragen gleichauf oder beide pleite: Es geht weiter, bis einer mehr hat.
   const even=await match({games:['allin']});s=await toGuess(even);let asked=0;
-  while(s.phase==='guess'){assert.ok(++asked<=ALLIN_ITEMS);for(const ms of [T.stake+2510,T.ask+10,T.pay+10]){forward(ms);s=await state(even.a);}}
-  assert.ok(asked>=2&&asked<=ALLIN_ITEMS);assert.equal(s.result.winner,null);assert.ok(['allbroke','samechips'].includes(s.result.reason));assert.ok(ROUNDS<ALLIN_ITEMS);
+  while(++asked<=ROUNDS*2){for(const ms of [T.stake+2510,T.ask+10,T.pay+10]){forward(ms);s=await state(even.a);}assert.equal(s.phase,'guess');assert.ok(s.desk.chips.every(c=>c>0));}
+  forward(T.stake+10);s=await state(even.a);{const d=even.room.desk,answer=current(even).items[d.index].answer;for(const [i,p] of [even.a,even.b].entries())await play(p,1,{move:'pick',step:d.step,number:d.options.findIndex(o=>(o===answer)===!i)});}
+  forward(T.pay+10);s=await state(even.a);assert.equal(s.phase,'reveal');assert.equal(s.result.winner,0);assert.deepEqual(s.players.map(p=>p.score),[1,0]);
 }
 
 async function fakeLexikon(){
@@ -85,7 +86,6 @@ async function fakeLexikon(){
 
 async function earsOpen(){
   const m=await match({games:['ears']}),item=()=>current(m).items[m.room.desk.index];let s=await toGuess(m);
-  assert.equal(current(m).items.length,EARS_ITEMS);
   const move=(who,data)=>play(who?m.b:m.a,m.room.roundIndex+1,{step:m.room.desk.step,...data}),pick=(who,right)=>{const d=m.room.desk;return move(who,{move:'pick',number:d.options.findIndex(o=>(o===item().answer)===right&&!d.wrong.some(w=>w.option===o))});};
   // Der Deckname der Aufnahme verrät nichts, liefert aber den Ton.
   const text=JSON.stringify(s);for(const k of item().keys)assert.ok(!text.includes(`"${k}"`));assert.ok(!('answer' in s.desk));assert.equal(s.desk.options,null);
@@ -99,6 +99,11 @@ async function earsOpen(){
   await post('veto',{...m.a,move:'ask',round:1});s=(await post('veto',{...m.b,move:'yes',round:1}))[1];assert.deepEqual(s.desk.wins,[0,0]);assert.equal(s.desk.stage,'listen');
   for(let i=0;i<3;i++){await move(1,{move:'buzz'});await pick(1,true);forward(T.heard+10);s=await state(m.a);}
   assert.equal(s.phase,'reveal');assert.equal(s.result.winner,1);assert.deepEqual(s.players.map(p=>p.score),[0,1]);
+}
+
+// Niemand rührt sich: Es kommt immer der nächste Klang und das nächste Wort, nie dasselbe noch mal.
+async function endless(){
+  for(const type of ['ears','lexikon']){const m=await match({games:[type]});let s=await toGuess(m);for(let i=0;i<60&&s.desk.index<12;i++){forward(s.desk.deadline-s.now+10);s=await state(m.a);assert.equal(s.phase,'guess',type);}assert.equal(s.desk.index,12);const ids=current(m).items.map(q=>q.id);assert.equal(new Set(ids).size,ids.length);}
 }
 
 async function rhythm(){
@@ -123,4 +128,4 @@ async function curling(){
   s=await toGuess(m);assert.equal(s.desk.turn,1);
 }
 
-run('Party-Spiele',async()=>{catalogues();await allin();await fakeLexikon();await earsOpen();await rhythm();await curling();});
+run('Party-Spiele',async()=>{catalogues();await allin();await fakeLexikon();await earsOpen();await endless();await rhythm();await curling();});

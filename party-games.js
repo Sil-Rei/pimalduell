@@ -1,15 +1,16 @@
 'use strict';
 /* Die vier Pult-Spiele mit eigenem Spielbrett: Alles oder nichts, Fake-Lexikon, Ohren auf und Klorollen-Curling.
    Jedes liefert begin, tick, play, view, result und redo. Entschieden wird nur hier auf dem Server. */
-const {mixed,set,finish}=require('./desk-core');
+const {mixed,set,finish,NEED,reached,ahead}=require('./desk-core');
 const lexikon=require('./lexikon-questions');
 const curl=require('./public/js/curling.mjs');
 const T={stake:18_000,ask:20_000,pay:6_500,write:55_000,vote:32_000,truth:15_000,listen:26_000,guess:9_000,heard:5_500,aim:22_000};
-const other=i=>1-i,ahead=([a,b])=>a===b?null:a>b?0:1;
+const other=i=>1-i;
 
 /* ---------- Alles oder nichts ---------- */
 // Sechs Fragen, 100 Wollknäuel Startkapital. Der Mindesteinsatz steigt, sonst sitzt einer sein Budget einfach aus.
-const START=100,BLINDS=[5,10,15,20,30,40],LOAN=25,ROUNDS=BLINDS.length,EXTRA=2;
+// Liegen danach beide gleichauf, geht es weiter, bis einer mehr hat.
+const START=100,BLINDS=[5,10,15,20,30,40],LOAN=25,ROUNDS=BLINDS.length;
 const blind=d=>BLINDS[Math.min(d.index,ROUNDS-1)],least=(d,i)=>Math.min(blind(d),d.chips[i]);
 const factor=item=>item.level===3?2:1;
 function askAll(d,q,now){
@@ -19,17 +20,17 @@ function pay(d,q,now){
   const item=q.items[d.index],before=[...d.chips],right=d.picks.map(p=>p!==null&&d.options[p]===item.answer);
   const change=right.map((r,i)=>r?d.stakes[i]*factor(item):-d.stakes[i]);d.chips=d.chips.map((c,i)=>c+change[i]);
   // Einmal hilft der Pfandleiher. Nach der letzten Frage nicht mehr, sonst lohnte sich das Verlieren.
-  const more=d.index+1<ROUNDS,loan=d.chips.map((c,i)=>c===0&&more&&!d.loans[i]);loan.forEach((yes,i)=>{if(yes){d.chips[i]=LOAN;d.loans[i]=true;}});
-  d.undo={before,loan};d.last={answer:item.answer,right,change,loan,picks:d.picks.map(p=>p===null?null:d.options[p])};d.trail.push([...d.chips]);set(d,'pay',T.pay,now);
+  // Sind beide zugleich pleite, bekommen beide wieder etwas, denn einer muss am Ende gewinnen.
+  const more=d.index+1<ROUNDS,both=d.chips.every(c=>c===0),loans=[...d.loans],loan=d.chips.map((c,i)=>c===0&&(both||more&&!d.loans[i]));loan.forEach((yes,i)=>{if(yes){d.chips[i]=LOAN;d.loans[i]=true;}});
+  d.undo={before,loans};d.last={answer:item.answer,right,change,loan,picks:d.picks.map(p=>p===null?null:d.options[p])};d.trail.push([...d.chips]);set(d,'pay',T.pay,now);
 }
 const allin={
   begin:(q,turn,now)=>({kind:'allin',step:0,index:0,stage:'stake',since:now,deadline:now+T.stake+2500,chips:[START,START],stakes:[null,null],picks:[null,null],loans:[false,false],trail:[[START,START]],wins:[0,0],last:null}),
   tick(d,q,now){
     if(d.stage==='stake')return askAll(d,q,now);
     if(d.stage==='ask')return pay(d,q,now);
-    const broke=d.chips.map(c=>c===0),lead=ahead(d.chips),end=(w,why)=>{if(w!==null)d.wins[w]=1;finish(d,w,why);};
-    if(broke.some(Boolean))return end(lead,broke.every(Boolean)?'allbroke':'broke');
-    if(d.index+1>=ROUNDS&&(lead!==null||d.index+1>=q.items.length))return end(lead,lead===null?'samechips':'chips');
+    const lead=ahead(d.chips),broke=d.chips.includes(0);
+    if(lead!==null&&(broke||d.index+1>=ROUNDS)){d.wins[lead]=1;return finish(d,lead,broke?'broke':'chips');}
     d.index++;d.stakes=[null,null];d.picks=[null,null];d.last=null;set(d,'stake',T.stake,now);
   },
   play(d,q,who,b,now,fail){
@@ -53,7 +54,7 @@ const allin={
   },
   result(d){return {title:'Alles oder nichts',question:'Alles oder nichts',detail:`Kontostand ${d.chips[0]} zu ${d.chips[1]}`,tallies:d.chips.map(c=>c?c+' Knäuel':'Pleite'),curve:d.trail};},
   redo(d,q,item,now){
-    if(d.stage==='pay'){d.chips=d.undo.before;d.trail.pop();d.undo.loan.forEach((yes,i)=>{if(yes)d.loans[i]=false;});}
+    if(d.stage==='pay'){d.chips=d.undo.before;d.trail.pop();d.loans=d.undo.loans;}
     q.items[d.index]=item;d.done=null;d.wins=[0,0];d.stakes=[null,null];d.picks=[null,null];d.last=null;set(d,'stake',T.stake,now);
   },
 };
@@ -87,7 +88,7 @@ const lexikonGame={
     if(d.stage==='write'){collect(d,q);return openVote(d,q,now);}
     if(d.stage==='vote')return solve(d,now);
     const lead=ahead(d.wins),top=Math.max(...d.wins);
-    if(top>=GOAL&&lead!==null||d.index+1>=q.items.length)return finish(d,lead,lead===null?'samepoints':'points');
+    if(top>=GOAL&&lead!==null)return finish(d,lead,'points');
     d.index++;blank(d);set(d,'write',T.write,now);
   },
   // Mitschrift beim Tippen. Sieht nur, wer schreibt.
@@ -111,7 +112,7 @@ const lexikonGame={
   },
   view(d,q,me){
     const item=q.items[d.index],show=d.stage==='truth';
-    return {index:d.index,count:q.items.length,need:GOAL,word:item.word,voice:item.id,wins:[...d.wins],mine:d.stage==='write'?d.texts[me]:d.picks[me],done:(d.stage==='write'?d.texts:d.picks).map(x=>x!==null),
+    return {index:d.index,need:GOAL,word:item.word,voice:item.id,wins:[...d.wins],mine:d.stage==='write'?d.texts[me]:d.picks[me],done:(d.stage==='write'?d.texts:d.picks).map(x=>x!==null),
       draft:d.stage==='write'?d.drafts[me]?.text||'':null,lost:d.stage==='vote'?d.lost[me]:null,
       options:d.stage==='write'?null:d.options.map(o=>show?{...o}:{text:o.text,own:o.by===me}),picks:show?d.picks:null,gain:show?d.gain:null,fooled:show?d.fooled:null,found:show?d.found:null,meaning:show?item.meaning:null,more:show?item.more||'':null};
   },
@@ -124,8 +125,6 @@ const lexikonGame={
 
 /* ---------- Ohren auf ---------- */
 // Wer etwas erkennt, buzzert und bekommt vier Antworten. Liegt er falsch, darf das andere Pult aus dem Rest wählen.
-const NEED=3,MAX=5,SPARE_EARS=2;
-const heardOut=(wins,played)=>{const lead=Math.abs(wins[0]-wins[1]);return lead>0&&(Math.max(...wins)>=NEED||lead>MAX-played)||played>=MAX&&!wins[0]&&!wins[1]||played>=MAX+SPARE_EARS;};
 function hear(d,q,by,now){const item=q.items[d.index];if(by!==null)d.wins[by]++;d.last={by,answer:item.answer,wrong:[...d.wrong],note:item.note||''};d.by=null;set(d,'heard',T.heard,now);}
 function miss(d,q,option,now){
   d.wrong.push({by:d.by,option});if(d.wrong.length>1)return hear(d,q,null,now);
@@ -136,7 +135,7 @@ const ears={
   tick(d,q,now){
     if(d.stage==='listen')return hear(d,q,null,now);
     if(d.stage==='guess')return miss(d,q,null,now);
-    if(heardOut(d.wins,d.index+1)||d.index+1>=q.items.length){const w=ahead(d.wins);return finish(d,w,'score');}
+    if(reached(d.wins))return finish(d,ahead(d.wins),'score');
     d.index++;d.by=null;d.wrong=[];d.options=null;d.last=null;set(d,'listen',T.listen,now);
   },
   play(d,q,who,b,now,fail){
@@ -151,7 +150,7 @@ const ears={
   },
   view(d,q){
     const item=q.items[d.index],next=q.items[d.index+1];
-    return {index:d.index,count:MAX,need:NEED,sort:item.sort,prompt:item.prompt,clip:item.keys,ahead:next?.keys||null,by:d.by,wins:[...d.wins],options:d.options,wrong:d.wrong.map(w=>w.option),last:d.stage==='heard'?d.last:null};
+    return {index:d.index,need:NEED,sort:item.sort,prompt:item.prompt,clip:item.keys,ahead:next?.keys||null,by:d.by,wins:[...d.wins],options:d.options,wrong:d.wrong.map(w=>w.option),last:d.stage==='heard'?d.last:null};
   },
   result(d){return {title:'Ohren auf!',question:'Ohren auf!',detail:`Endstand ${d.wins[0]} zu ${d.wins[1]}`,tallies:d.wins.map(w=>w+' erkannt')};},
   redo(d,q,item,now){
@@ -184,4 +183,4 @@ const curling={
   },
 };
 const GAMES={allin,lexikon:lexikonGame,ears,curling};
-module.exports={GAMES,T,START,ROUNDS,EXTRA,BLINDS,LOAN,ROLLS,EARS_ITEMS:MAX+SPARE_EARS,WORDS:5,ALLIN_ITEMS:ROUNDS+EXTRA};
+module.exports={GAMES,T,START,ROUNDS,BLINDS,LOAN,ROLLS};

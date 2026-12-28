@@ -12,19 +12,18 @@ const bank=[...themed(allQuestions.filter(eligible),forEstimate),...require('./e
 const measurement=q=>/^(?:Tonnen|kg|Gramm|Meter|cm|mm|km|km²|m²|m³|Liter|ml|Zoll|Yards|Millionen km|Erdmassen)$/i.test(q.unit);
 const kind=q=>q.unit==='km/h'||q.category==='Geschwindigkeit'?'speed':measurement(q)?'physical':'other';
 
-/* need: so viele Fragen muss man gewinnen. max: danach entscheidet die Führung. extra: Fragen fürs Stechen bei Gleichstand.
+/* need: so viele Fragen muss man gewinnen, vorher endet kein Spiel. deal: so viele liegen zu Beginn bereit, der Server zieht nach.
    Buzzer und Bilderrätsel zählen ihre Fragen selbst (single), weil dort alles an einem Stück läuft. */
-const BEST={need:3,max:5,extra:2};
-const SHORT={need:2,max:3,extra:1};
-const party=require('./party-games');
+const BEST={need:3,deal:7};
+const SHORT={need:2,deal:4};
 const studio=require('./studio-questions');
 const propGames=require('./prop-questions');
-const RULES={checkout:BEST,props:BEST,color:BEST,dictation:BEST,arcade:SHORT,estimate:BEST,price:BEST,time:BEST,map:BEST,plate:BEST,flag:BEST,sort:BEST,eye:BEST,liar:SHORT,name:SHORT,bid:SHORT,buzzer:{...BEST,single:true},picture:{...BEST,single:true},
-  allin:{need:1,max:1,extra:0,single:true},lexikon:{need:3,max:party.WORDS,extra:0,single:true},rhythm:BEST,ears:{...BEST,single:true},curling:SHORT};
+const RULES={checkout:BEST,props:BEST,color:BEST,dictation:BEST,arcade:SHORT,estimate:BEST,price:BEST,time:BEST,map:BEST,plate:BEST,flag:BEST,sort:BEST,eye:BEST,liar:SHORT,name:SHORT,bid:SHORT,buzzer:{...BEST,single:true},picture:{need:3,deal:10,single:true},
+  allin:{need:1,deal:8,single:true},lexikon:{need:3,deal:5,single:true},rhythm:BEST,ears:{...BEST,single:true},curling:SHORT};
 // Spiele, bei denen alle Fragen in einer einzigen Runde stecken.
 const DUELS=['allin','lexikon','ears'];
 const GAMES=Object.keys(RULES);
-const drawn=type=>{const r=RULES[type];if(type==='allin')return party.ALLIN_ITEMS;return r.max+r.extra+(type==='picture'?desk.SPARE:0);};
+const drawn=type=>RULES[type].deal;
 const groupOf={allin:q=>q.topic,rhythm:q=>q.level,ears:q=>q.sort,curling:q=>q.kind,props:q=>q.layout.id,name:q=>q.choices?'duo':'single',bid:q=>q.choices?'duo':'single',dictation:q=>q.difficulty,color:q=>q.figure,estimate:q=>q.category,price:q=>q.unit,time:q=>Math.floor((q.answer-1820)/35),map:q=>q.region,plate:q=>q.topic,flag:q=>q.region,eye:q=>q.kind,sort:q=>q.group,picture:q=>q.kind};
 // Ohne Aufnahme kann man nichts hören. Was noch nicht eingesprochen ist, kommt gar nicht erst in den Topf.
 const voices=(()=>{try{return require('./voice/index.json');}catch{return {};}})();
@@ -64,7 +63,8 @@ function draw(room,type,count){
   const subjectsOf=type==='name'||type==='bid'?q=>(q.choices||[q]).map(topic=>topic.id):q=>[subjectOf(q)];
   let fresh=pool.filter(q=>!room.used.has(q.id)&&!room.dealt.has(q.id));
   if(fresh.length<count){pool.forEach(q=>room.used.delete(q.id));fresh=pool.filter(q=>!room.dealt.has(q.id));}
-  if(fresh.length<count)fresh=[...pool];
+  // Alles schon ausgeteilt: Was am längsten her ist, darf wieder rein.
+  if(fresh.length<count){const ids=new Set(pool.map(q=>q.id)),old=[...room.dealt].filter(id=>ids.has(id));old.slice(0,Math.max(count,Math.ceil(old.length/2))).forEach(id=>room.dealt.delete(id));fresh=pool.filter(q=>!room.dealt.has(q.id));}
   while(out.length<count){
     const theme=weighted(room.themes.map(t=>{const n=fresh.filter(q=>q.themes.includes(t)).length;return [t,Math.sqrt(n)/(1+3*(seenThemes[t]||0))];}).filter(o=>o[1]>0));
     let list=fresh.filter(q=>q.themes.includes(theme));const narrow=f=>{const x=list.filter(f);if(x.length)list=x;};
@@ -89,7 +89,7 @@ function drawPictures(room){
   if(!unseen.length)mine.forEach(q=>room.used.delete(q.id));
   const own=shuffled(unseen.length?unseen:mine).slice(0,2);own.forEach(q=>room.dealt.add(q.id));
   const rest=[];while(own.length+rest.length<total){const more=draw(room,'picture',total-own.length-rest.length).filter(q=>q.kind!=='own'&&!rest.includes(q));if(!more.length)break;rest.push(...more);}
-  const all=[...own,...rest],first=RULES.picture.max;return [...shuffled(all.slice(0,first)),...all.slice(first)];
+  const all=[...own,...rest],first=5;return [...shuffled(all.slice(0,first)),...all.slice(first)];
 }
 function dealGame(room,type){
   if(type==='picture')return [desk.pictureDuel(drawPictures(room))];
@@ -101,7 +101,7 @@ function dealGame(room,type){
   return items.map(wrap(type));
 }
 const wrap=type=>({name:desk.nameRound,bid:desk.bidRound,liar:desk.liarRound,curling:desk.curlingRound})[type]||(q=>q);
-/* Ersatz für eine annullierte Frage. Beim Buzzern und beim Bilderrätsel ist es eine einzelne Frage, sonst eine ganze Runde. */
+/* Ersatz für eine annullierte Frage oder Nachschub, wenn ein Spiel länger dauert. Beim Buzzern und beim Bilderrätsel ist es eine einzelne Frage, sonst eine ganze Runde. */
 const spare=(room,type)=>wrap(type)(draw(room,type,1)[0]);
 /* Jedes gewählte Spiel kommt gleich oft und nie zweimal hintereinander. */
 function dealMatch(room){
@@ -109,6 +109,6 @@ function dealMatch(room){
   while(order.length<room.total){const cycle=shuffled(games);if(cycle.length>1&&cycle[0]===order.at(-1))cycle.push(cycle.shift());order.push(...cycle);}
   room.dealt=new Set();return order.slice(0,room.total).map(type=>({type,...RULES[type],questions:dealGame(room,type)}));
 }
-/* Stechen um den Gesamtsieg: eine Schätzfrage, wer näher dran ist, gewinnt. Vier weitere liegen bereit, falls beide gleich tippen. */
-const dealPlayoff=room=>({type:'estimate',need:1,max:1,playoff:true,questions:draw(room,'estimate',5)});
+/* Stechen um den Gesamtsieg: eine Schätzfrage, wer näher dran ist, gewinnt. Tippen beide gleich, kommt die nächste. */
+const dealPlayoff=room=>({type:'estimate',need:1,playoff:true,questions:draw(room,'estimate',2)});
 module.exports={catalogue:type=>pools[type](),spare,dealPlayoff,bank,eligible,kind,GAMES,RULES,THEMES,available,dealMatch,shuffled,allQuestions,counts:()=>Object.fromEntries(GAMES.map(g=>[g,pools[g]().length]))};

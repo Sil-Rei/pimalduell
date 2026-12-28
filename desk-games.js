@@ -2,12 +2,12 @@
 /* Zustand und Regeln der Pult-Spiele. Die vier mit eigenem Spielbrett stehen in party-games.js. Der Server entscheidet alles,
    die Browser zeigen nur an. Zeiten in Millisekunden. */
 const crypto=require('node:crypto');
-const {mixed,set,finish}=require('./desk-core'),{GAMES:PARTY}=require('./party-games');
+const {mixed,set,finish,NEED,reached,ahead}=require('./desk-core'),{GAMES:PARTY}=require('./party-games');
 const {checkBuzzer,findEntry}=require('./desk-questions');
 const pictures=require('./picture-questions');
 const T={read:20_000,answer:10_000,show:4_500,name:16_000,choose:12_000,load:15_000,lead:1_800,reveal:26_000,hold:7_000,picture:5_500,claim:4_500,vote:9_000,rush:6_500,truth:3_600,open:20_000,bid:14_000,proof:n=>Math.min(90_000,8_000+4_500*n)};
-// Wer zuerst drei Fragen hat, gewinnt. Wer nicht mehr einzuholen ist, auch. Steht es nach fünf gleich, kommt ein Stechen mit bis zu zwei Fragen.
-const NEED=3,MAX=5,EXTRA=2,MAX_NAMES=40,SPARE=3,MAX_CARDS=10,EFFECTS=['blur','tiles','zoom','pixel'];
+// So viele Bilder dürfen hintereinander nicht laden, bevor das Bilderrätsel aufgibt.
+const MISSES=6,MAX_NAMES=40,MAX_CARDS=10,EFFECTS=['blur','tiles','zoom','pixel'];
 /* Baut aus gezogenen Fragen die fertigen Spielrunden. */
 const buzzerDuel=items=>({id:'buzzer-'+items[0].id,type:'buzzer',category:'Buzzer-Duell',items});
 const nameRound=item=>({id:item.id,type:'name',category:'Nenn mir was',items:[item]});
@@ -42,7 +42,6 @@ function chooseTopic(d,choice,now){
   if(d.kind==='bid')set(d,'bid',T.open,now);
   else set(d,'play',T.name,now);
 }
-const decided=(wins,played)=>{const lead=Math.abs(wins[0]-wins[1]);return lead>0&&(Math.max(...wins)>=NEED||lead>MAX-played)||played>=MAX&&!wins[0]&&!wins[1]||played>=MAX+EXTRA;};
 function settleBuzzer(d,q,right,text,now){
   const by=d.by,item=q.items[d.index];
   const point=by===null?null:right?by:1-by;
@@ -53,10 +52,11 @@ function settleBuzzer(d,q,right,text,now){
 /* ---------- Was seh ich da? ---------- */
 // shown zählt, wie viele Millisekunden des Bilds schon aufgedeckt sind. Während einer Antwort steht die Zeit.
 function look(d,now,lead){d.by=null;d.stage='read';d.since=now+lead;d.deadline=d.since+Math.max(T.reveal-d.shown,0)+T.hold;d.step++;}
-function ready(d,now){if(d.stage==='load')look(d,now,T.lead);}
+function ready(d,now){d.missed=0;if(d.stage==='load')look(d,now,T.lead);}
 function nextPicture(d,q,now){
-  const over=decided(d.wins,d.round)||d.index+1>=q.items.length,[a,b]=d.wins;
-  if(over)return finish(d,a===b?null:a>b?0:1,!d.round?'missing':a+b?'score':'none');
+  const lead=ahead(d.wins);
+  if(d.stage==='load'){d.missed=(d.missed||0)+1;if(d.missed>=MISSES)return finish(d,lead,lead===null?'missing':'score');}
+  else if(reached(d.wins))return finish(d,lead,'score');
   d.index++;d.shown=0;d.out=[false,false];d.wrong=d.last=null;d.by=null;set(d,'load',T.load,now);
 }
 function settlePicture(d,q,by,text,now){d.last={by,right:by!==null,text,answer:q.items[d.index].answer,point:by};if(by!==null)d.wins[by]++;d.round++;set(d,'show',T.picture,now);}
@@ -131,8 +131,7 @@ function tick(d,q,now){
   if(d.kind==='buzzer'){
     if(d.stage==='read'||d.stage==='answer')settleBuzzer(d,q,false,'',now);
     else{
-      const over=decided(d.wins,d.index+1)||d.index+1>=q.items.length;
-      if(over)finish(d,d.wins[0]===d.wins[1]?null:d.wins[0]>d.wins[1]?0:1,'score');
+      if(reached(d.wins))finish(d,ahead(d.wins),'score');
       else{d.index++;d.by=null;d.last=null;set(d,'read',T.read,now);}
     }
   }else finish(d,1-d.turn,'timeout');
@@ -191,9 +190,9 @@ const draft=(d,q,who,g,revision)=>!d.done&&Boolean(PARTY[d.kind]?.draft?.(d,q,wh
 function view(d,q,me){
   const base={kind:d.kind,step:d.step,stage:d.stage,since:d.since,deadline:d.deadline};
   if(PARTY[d.kind])return {...base,...PARTY[d.kind].view(d,q,me)};
-  if(d.kind==='buzzer'){const item=q.items[d.index];return {...base,prompt:item.prompt,voice:item.id,index:d.index,count:MAX,by:d.by,wins:[...d.wins],need:NEED,last:d.stage==='show'?d.last:null};}
+  if(d.kind==='buzzer'){const item=q.items[d.index];return {...base,prompt:item.prompt,voice:item.id,index:d.index,by:d.by,wins:[...d.wins],need:NEED,last:d.stage==='show'?d.last:null};}
   if(d.kind==='liar'){const c=q.cards[d.index],on=d.stage!=='claim';return {...base,hits:[...d.hits],claim:q.topic.claim,voice:q.topic.id,number:d.index+1,count:q.cards.length,name:on?c.name:null,nameVoice:on?c.voice:null,answered:d.picks.map(p=>p!==null),pick:d.picks[me]??null,trail:d.trail};}
-  if(d.kind==='picture'){const p=q.items[d.index],nth=d.stage==='show'?d.round-1:Math.min(d.round,MAX+EXTRA-1);return {...base,photoId:p.id,hint:p.hint,topic:p.kind,effect:q.effects[nth%q.effects.length],seed:parseInt(crypto.createHash('sha256').update(p.id+nth).digest('hex').slice(0,7),16),number:nth+1,count:MAX,shown:d.shown,reveal:T.reveal,by:d.by,out:[...d.out],wins:[...d.wins],need:NEED,wrong:d.wrong,last:d.stage==='show'?d.last:null};}
+  if(d.kind==='picture'){const p=q.items[d.index],nth=d.stage==='show'?d.round-1:d.round;return {...base,photoId:p.id,hint:p.hint,topic:p.kind,effect:q.effects[nth%q.effects.length],seed:parseInt(crypto.createHash('sha256').update(p.id+nth).digest('hex').slice(0,7),16),number:nth+1,shown:d.shown,reveal:T.reveal,by:d.by,out:[...d.out],wins:[...d.wins],need:NEED,wrong:d.wrong,last:d.stage==='show'?d.last:null};}
   if(d.stage==='choose')return {...base,turn:d.turn,choices:q.items[0].choices.map(({title,prompt})=>({title,prompt}))};
   const l=listFor(d,q);
   const round={...base,title:l.title,prompt:l.prompt,voice:l.voice||l.id,turn:d.turn,said:d.said,total:l.entries.length,reject:d.reject};
@@ -210,4 +209,4 @@ function result(d,q){
   const rest=list.entries.filter((_,i)=>!d.taken.has(i)).map(e=>e.label);
   return {title:list.title,question:list.prompt,detail:d.said.length+' von '+list.entries.length+' genannt',missing:rest.slice(0,14),more:Math.max(0,rest.length-14),tallies:[0,1].map(i=>d.said.filter(s=>s.by===i).length+' genannt'),reason,winner};
 }
-module.exports={busy,partyDuel,curlingRound,bidRound,redo,pause,buzzerDuel,nameRound,pictureDuel,liarRound,SPARE,ready,nextPicture,begin,tick,play,draft,view,result,T};
+module.exports={busy,partyDuel,curlingRound,bidRound,redo,pause,buzzerDuel,nameRound,pictureDuel,liarRound,ready,nextPicture,begin,tick,play,draft,view,result,T};
