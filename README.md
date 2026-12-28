@@ -56,7 +56,7 @@ Lokal läuft der Server auf Port 8080, im Compose-Setup auf 18743. Änderbar üb
 | Gametime · Wollflucht | 64 Strecken, zwei gewonnene Läufe entscheiden. Nach drei Sekunden Countdown läuft die Strecke 20 Sekunden. A/D oder Pfeile zum Laufen, S oder ↓ zum Ducken, Leertaste oder ↑ zum Springen. Jedes überstandene Hindernis zählt 75 Punkte, jedes Knäuel 25. Der Server wertet die Tasteneingaben aus. |
 | Pi mal Daumen | 663 Schätzfragen. Die Einheit steht direkt am Eingabefeld, mitgetippte Einheiten werden umgerechnet. |
 | Was kostet der Spaß? | 70 Preise mit Foto und Beschreibung: Startpreise, Auktionen, Bauwerke, Ablösen. |
-| Zeitreise | 82 historische Bilder auf einem Zeitstrahl von 1820 bis heute einordnen. |
+| Zeitreise | 320 bebilderte Fragen von 1820 bis heute. Alle acht Lobby-Themen haben eigene Karten. Bei Filmstarts, Premieren und anderen Ereignissen kann das zugehörige Motiv auch aus einem anderen Jahr stammen. |
 | Wo liegt das denn? | 1.000 Ziele in Deutschland, Europa und der Welt per Pin finden: Städte, Flüsse, Gebirge, Landschaften, historische Orte und Ereignisse, Drehorte, Stadien. Bei Flüssen und Gebirgen zählt die nächste Stelle. |
 | Falsch geparkt | 262 Kennzeichen zuordnen: deutsche Städte und Kreise, Österreich, Schweiz, 56 Länder, US-Bundesstaaten, Kanada und Australien. |
 | Flagge zeigen | 195 Flaggen dem richtigen Land zuordnen. |
@@ -67,7 +67,7 @@ Lokal läuft der Server auf Port 8080, im Compose-Setup auf 18743. Änderbar üb
 | Buzzer-Duell | 795 Fragen. Bei falscher Antwort geht die Frage an das andere Pult. |
 | Was seh ich da? | 166 Bilder, die langsam erkennbar werden: unscharf, verdeckt, verpixelt oder ganz nah dran. Wer falsch buzzert, ist bei diesem Bild raus. |
 | Wer lügt? | 164 Behauptungen mit je bis zu zehn Namen. Beide sagen verdeckt Stimmt oder Lügt. Alle Namen werden durchgespielt, wer öfter recht hat, gewinnt. |
-| Alles oder nichts | 1.213 Fragen aus 103 Themen. Beide starten mit 100 Wollknäueln und sehen erst nur das Thema. Dann wird verdeckt gesetzt, der Mindesteinsatz steigt von 5 auf 40. Fiese Fragen zahlen doppelt. Wer pleite ist, bekommt einmal 25 Knäuel vom Pfandleiher. Nach sechs Fragen gewinnt der größere Haufen. |
+| Alles oder nichts | 1.253 Fragen aus 109 Themen. Beide starten mit 100 Wollknäueln und sehen erst nur das Thema. Dann wird verdeckt gesetzt, der Mindesteinsatz steigt von 5 auf 40. Fiese Fragen zahlen doppelt. Wer pleite ist, bekommt einmal 25 Knäuel vom Pfandleiher. Nach sechs Fragen gewinnt der größere Haufen. |
 | Fake-Lexikon | 179 Wörter, die es wirklich gibt. Beide erfinden eine Erklärung, dazu kommen die echte und zwei vom Haus. Die Wahrheit finden bringt einen Punkt, das andere Pult reinlegen auch. Bei drei Punkten ist Schluss, sofern einer vorn liegt, spätestens nach fünf Wörtern. |
 | Ohren auf! | 348 Klänge: 149 Geräusche, 151 rückwärts gesprochene Sätze und 48-mal drei Atzen auf einmal. Buzzern, dann eine von vier Antworten wählen. Bei falscher Antwort darf das andere Pult. |
 | Taktgefühl | 134 Rhythmen in steigender Schwierigkeit. Einmal hören, dann mit Leertaste oder Finger nachklopfen. Es zählt die mittlere Abweichung in Millisekunden. Ein gleichmäßiger Versatz durch träge Funkkopfhörer wird herausgerechnet. |
@@ -136,6 +136,7 @@ Referenzen für neue Aufzählthemen:
 
 - Quellen für Runde drei sind die [Booker-Preisträgerliste](https://thebookerprizes.com/the-booker-library/features/full-list-of-booker-prize-winners-shortlisted-and-longlisted-authors), die [Stuttgarter Stadtbezirke](https://www.stuttgart.de/rathaus/stadtbezirke/), die [BVG-Linienübersicht](https://www.bvg.de/de/verbindungen/linienuebersicht) und die [Formel-Eins-Fahrerwertung 2024](https://www.formula1.com/en/results/2024/drivers).
 - Die neuen Sortierthemen nutzen unter anderem die [Beaufort-Tabelle des DWD](https://www.dwd.de/DE/fachnutzer/landwirtschaft/dokumentationen/isabel/windgeschwindigkeit_dokumentation.pdf?__blob=publicationFile&v=4#page=2), die [Euro-Banknotenübersicht der EZB](https://www.ecb.europa.eu/euro/banknotes/current/html/index.en.html), die [offizielle Zelda-Chronik](https://www.nintendo.com/us/explore/characters/zelda/history/) und das [US-Open-Siegerinnenarchiv](https://www.usopen.org/en_US/visit/history/wschamps.html).
+- Die Zeitreise-Karten aus Runde vier nutzen feste Bilddateien von Wikimedia Commons. Die Ereignisdaten stützen sich unter anderem auf das [NASA-Missionsarchiv](https://science.nasa.gov/missions/), das [AFI-Filmarchiv](https://catalog.afi.com/), die [Nintendo-Chronik](https://www.nintendo.co.jp/corporate/en/history/index.html), die [PlayStation-Chronik](https://sonyinteractive.com/en/our-company/expanded-company-timeline/) und die [Olympiageschichte des IOC](https://www.olympics.com/ioc/history).
 
 Weitere Referenzen für Buzzer, Schätzfragen, Sortieren und Aufzählspiele:
 

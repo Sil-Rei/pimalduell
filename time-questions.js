@@ -84,10 +84,15 @@ Sydney Ferry KOSCIUSKO passing the newly opened Opera House in Sydney Cove Circu
 STS-31 Hubble Space Telescope (HST) drifts away from Discovery's RMS.jpg|1990|Das Weltraumteleskop Hubble wird aus der Discovery ausgesetzt. In welchem Jahr brachte das Shuttle Hubble ins All?|Die Discovery startete am 24. April, am nächsten Tag wurde Hubble ausgesetzt.
 Tim Berners-Lee's computer at CERN.jpg|1989|Auf einem solchen NeXT-Rechner lief später der erste Webserver. Wann legte Tim Berners-Lee dem CERN seinen ersten Vorschlag für das World Wide Web vor?|Der erste Vorschlag stammt vom März 1989. Der erste Server lief Ende 1990.
 Lighting of the Rio Olympic Games cauldron (28212171183).jpg|2016|Das olympische Feuer wird im Maracanã in Rio de Janeiro entzündet. In welchem Jahr fanden diese Sommerspiele statt?|Der frühere Marathonläufer Vanderlei de Lima entzündete das Feuer bei der Eröffnungsfeier.`;
-const questions = raw.split('\n').map((line,i)=>{
-  const [file,year,prompt,note]=line.split('|');const answer=Number(year);
-  if(!file||!prompt||!note||!Number.isInteger(answer)||answer<RANGE[0]||answer>RANGE[1])throw Error('Ungültige Zeitfrage: '+line);
-  return {id:'time-'+i,type:'time',category:'Zeitreise',prompt,answer,unit:'Jahr',note,photo:{file}};
-});
+function card(id, file, year, prompt, note, themes){
+  const answer=Number(year);
+  if(!file||!prompt||!note||!Number.isInteger(answer)||answer<RANGE[0]||answer>RANGE[1])throw Error('Ungültige Zeitfrage: '+id);
+  return {id,type:'time',category:'Zeitreise',prompt,answer,unit:'Jahr',note,photo:{file},...(themes?{themes}:{})};
+}
+const questions=raw.split('\n').map((line,i)=>card('time-'+i,...line.split('|')));
+for(const [i,line] of require('./time-round4-questions').split('\n').entries()){
+  const [themes,year,file,prompt,note]=line.split('|');
+  questions.push(card('time-r4-'+i,file,year,prompt,note,themes.split(',')));
+}
 const validGuess=n=>Number.isInteger(n)&&n>=RANGE[0]&&n<=RANGE[1];
 module.exports={questions,RANGE,validGuess};

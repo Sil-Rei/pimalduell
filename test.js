@@ -13,9 +13,17 @@ globalThis.fetch=async url=>{
   return Response.json({query:{pages:[{imageinfo:[{url:'https://upload.wikimedia.org/x/Test.jpg',thumburl:'https://thumb.wikimedia.org/x/960px-Test.jpg',descriptionurl:'https://commons.wikimedia.org/wiki/File:Test_1912.jpg',extmetadata:{LicenseShortName:{value:'CC BY-SA 4.0'},Artist:{value:'<b>Test Author</b>'}}}]}]}});
 };
 run('Ablauf, Wertung, Fotos, Raumrechte',async()=>{
-  assert.ok(bank.length>400);assert.ok(time.questions.length>=70);assert.ok(price.questions.length>=60);
+  assert.ok(bank.length>400);assert.ok(time.questions.length>=320);assert.ok(price.questions.length>=60);
   for(const q of [...time.questions,...price.questions]){assert.ok(q.photo.file||q.photo.title);assert.ok(q.note.length>10);}
   for(const q of time.questions)assert.ok(!q.prompt.includes(String(q.answer)),'Jahr steht in der Frage: '+q.prompt);
+  assert.equal(new Set(time.questions.map(q=>q.photo.file.toLowerCase())).size,time.questions.length);
+  for(const theme of Object.keys(THEMES)){
+    const room={themes:[theme],games:['time'],total:3,used:new Set()};
+    const cards=deck.dealMatch(room).flatMap(set=>set.questions);
+    assert.equal(cards.length,21,theme);
+    assert.equal(new Set(cards.map(q=>q.id)).size,cards.length,theme);
+    assert.ok(cards.every(q=>q.themes.includes(theme)),theme);
+  }
   const health=await (await get('/health')).json();assert.equal(health.questions.estimate,bank.length);
   for(const p of ['/','/style.css','/js/main.mjs','/stage.js','/atelier.js','/cast.js','/studio/stage.mjs','/studio/wool.mjs','/studio/figures.mjs','/studio/crowd.mjs','/studio/set.mjs','/studio/fx.mjs','/studio/arena.mjs','/studio/gags.mjs','/studio/post.mjs','/studio/worlds.mjs','/js/icons.mjs','/stage-audio.js','/show.js','/craft.css','/js/picture.mjs','/js/games.mjs','/js/splat.mjs','/audio/splat.mp3','/audio/gavel.mp3','/js/eye.mjs','/media/map-states.json','/js/map.mjs','/three.js','/fonts/anybody.woff2','/audio/theme.mp3','/media/map-world.json','/media/atlas-a.png']){const r=await get(p);assert.equal(r.status,200,p);await r.arrayBuffer();}
   for(const p of ['/server.js','/time-questions.js','/sign-art.json','/geo-shapes.json','/../server.js','/%2e%2e/server.js','/js/../../server.js','/voice/index.json'])assert.equal((await get(p)).status,404,p);
@@ -78,7 +86,7 @@ run('Ablauf, Wertung, Fotos, Raumrechte',async()=>{
   const mix=await match({total:9}),order=mix.room.sets.map(g=>g.type);assert.equal(new Set(order).size,Math.min(9,GAMES.length));assert.ok(order.every((x,i)=>!i||x!==order[i-1]));
   // Kategorien: Es kommen nur gewählte dran, Spiele ohne genug Fragen fallen weg
   for(const theme of Object.keys(THEMES)){const open=deck.available([theme]);assert.ok(Object.values(open).filter(Boolean).length>=5,theme);const k=await match({total:9,themes:[theme]});assert.deepEqual(k.s.themes,[theme]);for(const g of k.room.sets){assert.ok(open[g.type],theme+' '+g.type);for(const q of g.questions)for(const x of ['buzzer','picture','name','bid','allin','lexikon','ears','curling','tug','customs'].includes(g.type)?q.items:[q.topic?.claim?q.topic:q])assert.ok(x.themes.includes(theme),theme+': '+(x.prompt||x.claim));}}
-  const [,l]=await post('create',{name:'Eva',themes:['quatsch'],total:20}),host={code:l.state.code,token:l.token};assert.equal(l.state.themes.length,8);assert.equal(l.state.total,5);assert.equal((await post('settings',{...host,themes:['stream'],games:['time','price']}))[1].open.time,0);await post('join',{code:host.code,name:'Kim'});assert.equal((await post('start',host))[0],400);await post('settings',{...host,games:['time','map']});assert.equal((await post('start',host))[0],200);assert.ok(rooms.get(host.code).sets.every(g=>g.type==='map'));
+  const [,l]=await post('create',{name:'Eva',themes:['quatsch'],total:20}),host={code:l.state.code,token:l.token};assert.equal(l.state.themes.length,8);assert.equal(l.state.total,5);assert.equal((await post('settings',{...host,themes:['stream'],games:['price']}))[1].open.price,0);await post('join',{code:host.code,name:'Kim'});assert.equal((await post('start',host))[0],400);await post('settings',{...host,games:['time']});assert.equal((await post('start',host))[0],200);assert.ok(rooms.get(host.code).sets.every(g=>g.type==='time'));
   // Einspruch: Die Uhr steht, der andere entscheidet. Bei Ja wird alles zurückgenommen und dieselbe Stelle neu gespielt.
   k=await duel({total:3});await k.play(0);y=await k.play(0);{
     const {d}=k,{a,b,room}=d,veto=(who,move)=>post('veto',{...who,move,round:room.roundIndex+1}),old=current(d).id,left=y.deadline-y.now;assert.deepEqual(y.wins,[2,0]);assert.equal(y.mayVeto,true);
