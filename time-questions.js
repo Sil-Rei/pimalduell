@@ -90,9 +90,11 @@ function card(id, file, year, prompt, note, themes){
   return {id,type:'time',category:'Zeitreise',prompt,answer,unit:'Jahr',note,photo:{file},...(themes?{themes}:{})};
 }
 const questions=raw.split('\n').map((line,i)=>card('time-'+i,...line.split('|')));
-for(const [i,line] of require('./time-round4-questions').split('\n').entries()){
-  const [themes,year,file,prompt,note]=line.split('|');
-  questions.push(card('time-r4-'+i,file,year,prompt,note,themes.split(',')));
+for(const [prefix,raw] of [['time-r4-',require('./time-round4-questions')],['time-themes-',require('./time-theme-questions')]]){
+  for(const [i,line] of raw.split('\n').entries()){
+    const [themes,year,file,prompt,note]=line.split('|');
+    questions.push(card(prefix+i,file,year,prompt,note,themes.split(',')));
+  }
 }
 const validGuess=n=>Number.isInteger(n)&&n>=RANGE[0]&&n<=RANGE[1];
 module.exports={questions,RANGE,validGuess};

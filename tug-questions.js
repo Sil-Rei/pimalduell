@@ -356,7 +356,7 @@ Wer hält den Weltrekord über 100 Meter?|Usain Bolt|Carl Lewis
 Was macht man mit einer Hantel?|Heben|Werfen
 Wie viele Spieler hat ein Volleyballteam auf dem Feld?|Sechs|Sieben`;
 const questions=[];
-for(const line of raw.split('\n')){
+for(const line of [raw,require('./tug-theme-questions')].join('\n').split('\n')){
   if(line[0]==='@'){const [theme,title]=line.slice(1).split('|');questions.push({type:'tug',id:'seil-'+questions.length,title,themes:[theme],category:'Tauziehen',asks:[]});continue;}
   const [q,yes,no]=line.split('|');questions.at(-1).asks.push({q,yes,no});
 }
@@ -366,6 +366,15 @@ const GROUPS={'animal-mass':{q:'Was ist schwerer?'},'animal-length':{q:'Was ist 
   'pop-history':FIRST,'classic-fiction':FIRST,'song-years':FIRST,'album-premieres':FIRST,'film-years':FIRST,'animation-premieres':FIRST,'pixar-premieres':FIRST,'superhero-firsts':FIRST,'bond-debuts':WHO,'series-years':FIRST,'series-animation-start':FIRST,'series-fantasy-start':FIRST,'tv-comedy-premieres':FIRST,'cartoons-kids-timeline':FIRST,
   'game-years':FIRST,'console-years':FIRST,'arcade-release':FIRST,'gta-release':FIRST,'mario-main-series-years':FIRST,'net-years':FIRST,'tech-milestones':FIRST,'stream-app-public':FIRST,'iphone-generations':FIRST,'german-cities':{q:'Wo wohnen mehr Leute?'},'german-states':{q:'Was ist größer?'},'german-peaks':{q:'Was ist höher?'},'german-chancellors-start':WHO,'longitude-germany':{q:'Was liegt weiter östlich?'},'capital-de-lat':{q:'Was liegt weiter nördlich?'},
   'sports-length':{q:'Was ist länger?'},stadiums:{q:'Welches Stadion ist größer?'},'worldcup-first-winners':{q:'Wer wurde früher Fußball-Weltmeister?',low:true},'f1-first-world-title':WHO,'summer-olympics':{q:'Wo war Olympia früher?',low:true}};
+Object.assign(GROUPS,{
+  'chem-element-weights':{q:'Welches Atom ist im Mittel schwerer?'},
+  'solar-day-hours':{q:'Welcher Planet dreht sich langsamer?'},
+  'waves-in-vacuum':{q:'Welche Welle ist länger?'},
+  'eu-euro-entry':{q:'Wer führte früher den Euro ein?',low:true},
+  'world-expos-recent':{q:'Wo war die Weltausstellung früher?',low:true},
+  'world-events-news':{q:'Was geschah früher?',low:true},
+  '2010-series-launches':FIRST,'2010-games-releases':FIRST,'2010-cinema-premieres':FIRST,
+});
 const lists={};
 for(const s of sorting.questions){const g=GROUPS[s.group];if(!g)continue;for(const t of s.themes)((lists[t]??={})[s.group]??=new Map());for(const t of s.themes)for(const i of s.items)if(i.label.length<=30)lists[t][s.group].set(i.id,i);}
 const roll=n=>crypto.randomInt(n);

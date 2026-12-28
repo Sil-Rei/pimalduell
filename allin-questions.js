@@ -295,5 +295,5 @@ for(const line of raw.split('\n')){
   const [level,prompt,answer,...wrong]=line.split('|');
   questions.push({type:'allin',id:'all-'+questions.length,topic,level:Number(level),prompt,answer,wrong,themes:[theme],category:'Alles oder nichts'});
 }
-questions.push(...[...require('./allin-version2-questions'),...require('./allin-round3-questions'),...require('./allin-round4-questions')].map(q=>({type:'allin',category:'Alles oder nichts',...q})));
+questions.push(...[...require('./allin-version2-questions'),...require('./allin-round3-questions'),...require('./allin-round4-questions'),...require('./allin-theme-questions')].map(q=>({type:'allin',category:'Alles oder nichts',...q})));
 module.exports={questions};

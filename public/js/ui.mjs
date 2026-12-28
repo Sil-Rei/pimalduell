@@ -3,7 +3,7 @@ import { fallbackArt } from './fallback-art.mjs';
 export const $ = id => document.getElementById(id);
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const COLORS = ['#d95c3c', '#4287b9'], SIDES = ['Rot', 'Blau'];
-export const THEMES = { wissen: 'Allgemeinwissen', de: 'Deutschland', pop: 'Pop-Kultur', stream: 'Streaming', serien: 'Serien', filme: 'Filme', gaming: 'Gaming', sport: 'Sport' };
+export const THEMES = { wissen: 'Allgemeinwissen', de: 'Deutschland', pop: 'Pop-Kultur', stream: 'Streaming', serien: 'Serien', filme: 'Filme', gaming: 'Gaming', sport: 'Sport', natur: 'Naturwissenschaften', zeitgeschehen: 'Zeitgeschehen', zehner: '2010er' };
 const WORDS = ['null', 'eine', 'zwei', 'drei', 'vier', 'fünf'];
 export const inWords = n => WORDS[n] || String(n);
 /* Teilstriche wie auf dem Maßband: So viele Fragen hat jemand in diesem Spiel schon gewonnen. */
