@@ -8,7 +8,7 @@ const {THEMES,estimateThemes,forPrice,forTime,forPicture}=require('./themes');
 const derived=new Set([58,69,79,85,86,93,96,99,100,101,102,103,104,106,107,109,111,112,113,114,115,116,118,125,126,128,130,131,132,134,158,168,174,175,194,198,213,216,217,218,222,223,224,225,227,228,229,231,313,322,323,324,325,365,377,385,386,387,389,390,391,392,393,394,395,396,397,398,400,411,414,428,451,535,536,537,538,539,540,541,542,545,546,550,551,557]);
 const eligible=q=>Boolean(q.imageTitle)&&!derived.has(q.id)&&q.category!=='Kuriose Weltrekorde'&&!/guinness|weltrekord|rekordversuch|rekordfahrt|hochsprung-rekord|robert wadlow|chir[oó]n-prototyp/i.test(q.prompt);
 const themed=(list,of)=>list.map(q=>({...q,themes:of(q)}));
-const bank=themed([...allQuestions.filter(eligible),...require('./estimate-extra-questions'),...require('./estimate-studio-questions'),...require('./estimate-finale-questions'),...require('./estimate-round2-questions'),...require('./estimate-round3-questions'),...require('./estimate-theme-questions')],estimateThemes);
+const bank=themed([...allQuestions.filter(eligible),...require('./estimate-extra-questions'),...require('./estimate-studio-questions'),...require('./estimate-finale-questions'),...require('./estimate-round2-questions'),...require('./estimate-round3-questions'),...require('./estimate-theme-questions'),...require('./estimate-fill-questions')],estimateThemes);
 const measurement=q=>/^(?:Tonnen|kg|Gramm|Meter|cm|mm|km|km²|m²|m³|Liter|ml|Zoll|Yards|Millionen km|Erdmassen)$/i.test(q.unit);
 const kind=q=>q.unit==='km/h'||q.category==='Geschwindigkeit'?'speed':measurement(q)?'physical':'other';
 

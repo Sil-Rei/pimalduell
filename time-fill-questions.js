@@ -1,0 +1,28 @@
+'use strict';
+
+// Lobby-Themen | Ereignisjahr | Wikimedia-Commons-Datei | Frage | Auflösung.
+module.exports=`wissen|1858|The silent highwayman.jpg|In welchem Jahr trieb der Große Gestank der Themse den Bau der Londoner Kanalisation voran?|Die heiße Witterung verschärfte damals die Geruchsbelastung am Parlament.
+de|1900|Fcn-fcb1901.jpg|In welchem Jahr wurde der Fußballverein FC Bayern München gegründet?|Am Ende eines Streits um den Beitritt zum süddeutschen Fußballverband formierte sich eine eigene Fußballgruppe.
+de|1901|Schwebebahn G15.jpg|In welchem Jahr wurde der erste Abschnitt der Wuppertaler Schwebebahn für die Öffentlichkeit eröffnet?|Sie nahm ihren Betrieb zunächst zwischen Kluse und Zoo/Stadion auf.
+de|1912|Deutsche Buecherei Hauptgebaeude mit Buecherturm.JPG|Wann wurde in Leipzig die Deutsche Bücherei, eine der Vorgängerinnen der Deutschen Nationalbibliothek, gegründet?|Ziel war es, deutschsprachige Veröffentlichungen möglichst vollständig zu sammeln.
+sport|1920|Olympic-flag-Victoria.jpg|In welchem Jahr wurde die Flagge mit den olympischen Ringen bei Sommerspielen erstmals gehisst?|Die Premiere war in Antwerpen.
+sport|1976|Nadia Comăneci at Sports Festival 2026.jpg|In welchem Jahr erhielt Nadia Comăneci bei den Olympischen Spielen erstmals die perfekte Zehn?|Die Anzeigetafel in Montreal konnte keine zweistellige Punktzahl darstellen.
+sport|1994|2018.06.17 Over the Rose Bowl, Pasadena, CA USA 0040 (42855674681).jpg|In welchem Jahr wurde ein Männer-WM-Finale zum ersten Mal im Elfmeterschießen entschieden?|Brasilien schlug Italien im Rose Bowl von Pasadena.
+sport,zeitgeschehen|2022|Euro 2022 Final England v Germany (52254784059).jpg|In welchem Jahr gewann England im Wembley-Stadion erstmals die Fußball-Europameisterschaft der Frauen?|England schlug Deutschland nach Verlängerung mit zwei zu eins.
+sport,zeitgeschehen|2023|2023FWWC Final (stadium).jpg|Wann gewann Spanien zum ersten Mal den WM-Titel im Frauenfußball?|Im Endspiel in Sydney fiel gegen England nur ein Tor.
+zeitgeschehen|2008|383 Madison Ave Bear Stearns C R Flickr 3.jpg|In welchem Jahr wurde die Investmentbank Bear Stearns nach einer Liquiditätskrise von JPMorgan Chase übernommen?|Die Übernahme erfolgte Monate vor der Insolvenz von Lehman Brothers.
+zeitgeschehen|2010|Deepwater Horizon oil spill - May 24, 2010 - with locator.jpg|Wann ereignete sich im Golf von Mexiko die Explosion der Bohrplattform Deepwater Horizon?|Nach der Explosion strömte über Wochen Öl aus dem beschädigten Bohrloch.
+zeitgeschehen|2014|Malala at the 2026 Nobel Peace Prize Ceremony (cropped).jpg|In welchem Jahr wurde Malala Yousafzai die jüngste Trägerin des Friedensnobelpreises?|Sie teilte sich den Preis mit dem indischen Kinderrechtsaktivisten Kailash Satyarthi.
+zeitgeschehen|2019|Omar al-Bashir, 12th AU Summit, 090202-N-0506A-137 cropped.jpg|In welchem Jahr wurde Sudans langjähriger Präsident Omar al-Baschir nach Protesten durch das Militär abgesetzt?|Er hatte fast drei Jahrzehnte regiert.
+zeitgeschehen|2020|Protest actions in Minsk (Belarus) near Stella, August 16.jpg|In welchem Jahr löste eine umstrittene Präsidentschaftswahl in Belarus massenhafte Proteste aus?|Demonstriert wurde in Minsk und vielen anderen Städten.
+zeitgeschehen,natur|2022|Orion Approaches Moon for Outbound Powered Flyby.jpg|In welchem Jahr startete die erste Artemis-Mondmission ohne Menschen an Bord?|Das Orion-Raumschiff umrundete den Mond und wasserte nach fast 26 Tagen im Pazifik.
+zeitgeschehen,natur|2023|Euclid looking into the Universe ESA24697255.jpeg|In welchem Jahr startete das ESA-Weltraumteleskop Euclid?|Es kartiert Galaxien, um mehr über Dunkle Materie und Dunkle Energie zu erfahren.
+zeitgeschehen,natur|2024|Europa Clipper spacecraft model.png|In welchem Jahr startete Europa Clipper zum Jupitermond Europa?|Die NASA-Sonde soll an Europa vorbeifliegen und dessen Eiskruste untersuchen.
+zeitgeschehen|2025|2024-08-21 Friedrich Merz in Erfurt 2024 STP 3041 by Stepro (3x4 cropped).jpg|In welchem Jahr wurde Friedrich Merz erstmals zum deutschen Bundeskanzler gewählt?|Er erhielt die erforderliche Mehrheit im zweiten Wahlgang.
+zeitgeschehen|2025|Pope Leo XIV 3 (3x4 cropped).png|Wann nahm der neu gewählte Papst Robert Francis Prevost den Namen Leo der Vierzehnte an?|Das Konklave wählte damit erstmals einen Papst aus den Vereinigten Staaten.
+natur|1885|Louis Pasteur, foto av Paul Nadar, Crisco edit.jpg|In welchem Jahr wurde Pasteurs Tollwutimpfung erstmals bei einem gebissenen Kind angewendet?|Der Junge hieß Joseph Meister. Die Impfung wurde nach dem Biss begonnen.
+natur|1960|Deputy Secretary Higginbottom Poses for a Photo With Dr. Jane Goodall and the State Department's Global Health Diplomacy Director Jordan in Washington (22365513310) (2) (cropped 2).jpg|In welchem Jahr begann Jane Goodall in Gombe mit ihrer Langzeitbeobachtung frei lebender Schimpansen?|Sie dokumentierte unter anderem, wie Schimpansen Werkzeuge zur Nahrungssuche einsetzen.
+natur|1995|Michel Mayor, 2012 (cropped).jpg|Wann gaben Michel Mayor und Didier Queloz den ersten Nachweis eines Planeten um einen sonnenähnlichen Stern bekannt?|Der Planet um 51 Pegasi benötigt gut vier Tage für eine Runde.
+zehner,gaming|2015|Hidetaka Miyazaki, The Game Awards 2022 (cropped).png|In welchem Jahr erschien Bloodborne zuerst für die PlayStation 4?|Das Spiel führt durch die Stadt Yharnam.
+zehner,filme|2017|SXSW 2019 2 - Jordan Peele (47282560202) (cropped).jpg|Wann kam Jordan Peeles Regiedebüt Get Out ins Kino?|Die Premiere fand beim Sundance Film Festival statt.
+zehner,pop|2014|Conchita Wurst at Berlinale 2026-6.jpg|In welchem Jahr gewann Conchita Wurst mit Rise Like a Phoenix den Eurovision Song Contest?|Der Wettbewerb fand in Kopenhagen statt.`;

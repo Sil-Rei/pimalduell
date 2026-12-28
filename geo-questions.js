@@ -138,7 +138,7 @@ function anchor(s){
 }
 const shaped=q=>{if(!q.shape)return q;const shape=shapeOf(q.shape,q.region);return {...q,shape,answer:anchor(shape)};};
 const atlas=require('./geo-atlas-questions').map(({key,lat,lon,...q})=>shaped({id:'atlas-'+q.region+'-'+key,type:'map',category:q.topic,themes:q.region==='germany'?['de','wissen']:['wissen'],unit:'km',...q,place:label(q.place),answer:{lat,lon}}));
-const questions=[...places,...atlas,...require('./geo-finale-questions'),...require('./geo-round2-questions'),...require('./geo-theme-questions')];
+const questions=[...places,...atlas,...require('./geo-finale-questions'),...require('./geo-round2-questions'),...require('./geo-theme-questions'),...require('./geo-fill-questions')];
 const bounds={germany:[4,17,46,57],europe:[-33,43,32,73],world:[-180,180,-85,85],america:[-179,-50,14,75]};
 const validGuess=(p,region)=>{const box=bounds[region];return Boolean(box&&p&&typeof p==='object'&&!Array.isArray(p)&&Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&p.lon>=box[0]&&p.lon<=box[1]&&p.lat>=box[2]&&p.lat<=box[3])};
 const scale={germany:1200,europe:5000,world:20000,america:6000};

@@ -37,7 +37,7 @@ Ich bin ein Cocktail.|Mojito;Caipirinha;Margarita;Cosmopolitan;Sex on the Beach;
 Mich gibt es wirklich als Ort in Deutschland.|Kassel;Wuppertal;Oberhausen;Bielefeld;Bad Kleinen;Elend;Tuntenhausen;Kalifornien;Brasilien;Linsengericht;Sommerloch;Motzen;Killer;Kotzen;Kuhbier|Mordor;Entenhausen;Gotham City;Schlumpfhausen;Lummerland;Bullerbü;Taka-Tuka-Land;Kleinkleckersdorf;Büttenwarder;Hengasch`;
 const nameKey=name=>'n-'+norm(name);
 const extra=require('./liar-extra-questions');
-const topics=[...raw.split('\n').map((line,i)=>({line,themes:forLiar(i)})),...extra,...require('./liar-studio-questions'),...require('./liar-list-questions')(singleNames)].map(({line,themes},i)=>{
+const topics=[...raw.split('\n').map((line,i)=>({line,themes:forLiar(i)})),...extra,...require('./liar-studio-questions'),...require('./liar-list-questions')(singleNames),...require('./liar-fill-questions')].map(({line,themes},i)=>{
   const [claim,yes,no]=line.split('|');if(!claim||!no)throw Error('Ungültiges Lügenthema: '+line);
   const list=(text,truth)=>{const l=text.split(';');return l.map((name,k)=>({name,truth,voice:nameKey(name),level:k/(l.length-1)}));};
   return {id:'liar-'+i,claim,themes,entries:[...list(yes,true),...list(no,false)]};

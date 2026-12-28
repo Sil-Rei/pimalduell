@@ -128,7 +128,7 @@ function tidy(text){
   t=t.replace(/^(?:das|es)\s+(?:ist|bedeutet)\s+/i,'');return t?t[0].toLocaleUpperCase('de')+t.slice(1):'';
 }
 const tooTrue=(text,item)=>{const t=text.toLowerCase();return item.tells.some(all=>all.every(part=>new RegExp('(?:^|[^a-zäöüß])'+part+'|'+(part.length>4?part:'(?!)')).test(t)));};
-const questions=[...raw.split('\n'),...require('./lexikon-version2-questions').split('\n'),...require('./lexikon-round3-questions').split('\n')].map((line,i)=>{
+const questions=[...raw.split('\n'),...require('./lexikon-version2-questions').split('\n'),...require('./lexikon-round3-questions').split('\n'),...require('./lexikon-fill-questions').split('\n')].map((line,i)=>{
   const [word,meaning,tells,...fakes]=line.split('|').map(s=>s.trim());
   return {type:'lexikon',id:'lex-'+i,title:word,word,meaning,tells:tells.split(',').map(x=>x.split('+')),fakes,themes,category:'Fake-Lexikon'};
 });
