@@ -23,7 +23,7 @@ const bankById = new Map(deck.allQuestions.map(q=>[q.id,q]));
 const PORT = Number(process.env.PORT || 8080);
 const ROUND_MS = 60_000, SORT_MS = 35_000, REVEAL_MS = 15_000, DESK_REVEAL_MS = 12_000;
 const INTRO_MS = 16_500, ANNOUNCE_LONG_MS = 14_500, ANNOUNCE_SHORT_MS = 6_500;
-const VETO_MS = 20_000;
+const VETO_MS = 20_000, RESUME_MS = 4_000;
 // Vor jedem Spiel wählt abwechselnd ein Pult aus drei Vorschlägen. Danach bleibt die gewählte Karte kurz stehen, damit beide sie sehen.
 const PICK_MS = 16_000, PICKED_MS = 1_300, OFFERS = 3;
 // Wer gegen einen Joker kontern will, braucht einen Moment.
@@ -58,7 +58,7 @@ function start(room) {
   const sets = deck.dealMatch(room); if (!sets) fail('Für diese Kategorien gibt es in den gewählten Spielen zu wenig Fragen.');
   room.starter = room.starter === undefined ? crypto.randomInt(2) : 1 - room.starter; room.offer = null; room.refused = [];
   room.sets = sets; room.gameIndex = -1; room.part = 0; room.wins = [0,0]; room.over = true; room.after = 'game';
-  room.history = []; room.roundIndex = -1; room.veto = null; room.seen = new Set(); room.desk = null; room.result = null; room.spent = [{},{}]; room.rolls = [1,1]; room.hold = 0; room.doubled = [false,false]; room.paper = [null,null];
+  room.history = []; room.roundIndex = -1; room.veto = null; room.seen = new Set(); room.desk = null; room.result = null; room.spent = [{},{}]; room.rolls = [1,1]; room.hold = 0; room.doubled = [false,false]; room.paper = [null,null]; room.pause = null; room.wish = null; room.breaks = [0,0];
   room.players.forEach(p => { p.score = 0; p.streak = 0; p.bestStreak = 0; });
   // Nur die Fotos vorladen, die ziemlich sicher drankommen. Der Rest folgt, wenn es knapp wird.
   room.sets.forEach(g => warm(g.questions.slice(0, g.need)));
@@ -115,13 +115,35 @@ function openRound(room) {
 }
 /* ---------- Einspruch ---------- */
 // Einer fechtet an, die Uhr steht, der andere entscheidet. Bei Ja zählt die Runde nicht und es kommt eine neue Frage.
-const mayVeto = (room, i) => ['guess','reveal'].includes(room.phase) && !room.veto && !room.vetoed?.has(i) && room.result?.reason !== 'missing';
+const frozen = room => room.veto || room.pause || null;
+const mayVeto = (room, i) => ['guess','reveal'].includes(room.phase) && !frozen(room) && !room.vetoed?.has(i) && room.result?.reason !== 'missing';
 function endVeto(room, how) {
   const now = Date.now(), { by, since } = room.veto, paused = now - since; room.veto = null; room.vetoEnd = how;
   if (how === 'yes') return annul(room);
   if (how !== 'withdrawn') room.vetoed.add(by);
-  room.deadline += paused; room.opened += paused; if (room.hold) room.hold += paused; if (room.desk && room.phase === 'guess') { desk.pause(room.desk, paused); room.deadline = room.desk.deadline; }
-  bump(room);
+  shift(room, paused); bump(room);
+}
+/* Die Uhr stand so lange still: Alles, was an ihr hängt, rückt nach hinten. */
+function shift(room, ms) {
+  if (room.deadline) room.deadline += ms; room.opened += ms; if (room.hold) room.hold += ms;
+  if (room.desk && room.phase === 'guess') { desk.pause(room.desk, ms); room.deadline = room.desk.deadline; }
+}
+/* ---------- Pause ---------- */
+// Jeder darf jederzeit. Die Uhr steht, bis beide wieder da sind, danach zählt ein kurzer Countdown herunter.
+// In der Auflösung wird die Pause nur vorgemerkt und beginnt danach, damit niemand Rad oder Tomaten verpasst.
+const mayPause = room => ['pick','announce','guess','reveal'].includes(room.phase) && !frozen(room) && room.wish === null && !(room.phase === 'reveal' && room.after === 'end');
+function beginPause(room, by) { room.wish = null; room.breaks[by]++; room.pause = { by, since: Date.now(), back: [false,false], until: 0 }; bump(room); }
+function endPause(room) {
+  shift(room, Date.now() - room.pause.since); room.pause = null;
+  if (room.phase === 'reveal') nextRound(room); else bump(room);
+}
+function playPause(room, i, move) {
+  const p = room.pause;
+  if (move === 'ask') { if (!mayPause(room)) fail(room.pause ? 'Es ist schon Pause.' : room.wish !== null ? 'Eine Pause ist schon gebucht.' : 'Pause geht gerade nicht.', 409); if (room.phase === 'reveal') { room.wish = i; bump(room); } else beginPause(room, i); return; }
+  if (move === 'cancel') { if (room.wish !== i) fail('Da ist nichts gebucht.', 409); room.wish = null; return bump(room); }
+  if (!['back','wait'].includes(move)) fail('Das geht in der Pause nicht.');
+  if (!p) fail('Die Pause ist schon vorbei.', 409);
+  p.back[i] = move === 'back'; p.until = p.back.every(Boolean) ? p.until || Date.now() + RESUME_MS : 0; bump(room);
 }
 function annul(room) {
   const set = game(room), old = room.desk, single = Boolean(set.single && old), item = deck.spare(room, set.type);
@@ -140,7 +162,7 @@ const pointsAt = (room, index) => room.scoring === 'rising' && index < room.tota
 const holds = (room, i, kind) => room.jokers.includes(kind) && (kind === 'paper' ? (room.rolls?.[i] ?? 1) > 0 : !room.spent?.[i][kind]);
 const mayDouble = (room, i) => room.phase === 'announce' && !game(room).playoff && holds(room, i, 'double');
 // Eingewickelt wird nur, wer gerade etwas tun kann. Sonst wäre der Joker verschenkt.
-const mayPaper = (room, i) => room.phase === 'guess' && !room.veto && holds(room, i, 'paper') && !wrapped(room, 1 - i) && (room.desk ? desk.busy(room.desk, 1 - i) : !room.guesses.has(room.players[1 - i].id));
+const mayPaper = (room, i) => room.phase === 'guess' && !frozen(room) && holds(room, i, 'paper') && !wrapped(room, 1 - i) && (room.desk ? desk.busy(room.desk, 1 - i) : !room.guesses.has(room.players[1 - i].id));
 const wrapped = (room, i) => { const p = room.paper?.[i]; return room.phase === 'guess' && Boolean(p) && !p.done; };
 // Beim Einprägen ist das Klopapier tabu, sonst wäre die Frage schon verloren.
 const paperFrom = (room, q) => q?.type === 'color' ? room.opened + colors.previewMs : q?.type === 'props' ? room.opened + propGames.previewMs : 0;
@@ -259,13 +281,16 @@ function loadPicture(room, q) {
   const d = room.desk, index = d.index; if (d.loading === index) return; d.loading = index;
   photos.get(specOf(q.items[index])).then(photo => {
     if (room.desk !== d || d.done || d.index !== index || d.stage !== 'load') return;
-    if (room.veto) { d.loading = null; return; }
+    if (frozen(room)) { d.loading = null; return; }
     if (photo || !photos.enabled()) desk.ready(d, Date.now()); else desk.nextPicture(d, q, Date.now());
     room.deadline = d.deadline; bump(room); advance(room);
   }).catch(e => console.error(e));
 }
 function advance(room) {
+  if (room.pause) { if (room.pause.until && Date.now() >= room.pause.until) endPause(room); return; }
   if (room.veto) { if (Date.now() >= room.veto.until) endVeto(room, 'timeout'); return; }
+  // Vorgemerkt, aber die Auflösung ist schon weg, etwa nach einem Einspruch: dann eben jetzt.
+  if (Number.isInteger(room.wish) && room.phase !== 'reveal') return room.phase === 'finished' ? void (room.wish = null) : beginPause(room, room.wish);
   const now = Date.now(), over = room.deadline && now >= room.deadline, both = room.ready?.size === 2;
   if (room.phase === 'intro' && (over || both)) nextRound(room);
   else if (room.phase === 'pick' && over) { if (room.offer.chosen) announce(room); else choose(room, room.offer.options[crypto.randomInt(room.offer.options.length)].type, true); }
@@ -278,7 +303,10 @@ function advance(room) {
     else if (room.desk.stage === 'load') loadPicture(room, q);
   }
   else if (room.phase === 'guess' && (over || room.guesses.size === 2)) reveal(room);
-  else if (room.phase === 'reveal' && (over || both && now >= (room.hold || 0))) nextRound(room);
+  else if (room.phase === 'reveal') {
+    const other = Number.isInteger(room.wish) ? room.players[1 - room.wish] : null;
+    if (over || (both || other && room.ready.has(other.id)) && now >= (room.hold || 0)) { if (other) beginPause(room, room.wish); else nextRound(room); }
+  }
 }
 const voiceOf = q => q.voice ? q.voice : q.type==='eye' ? q.id : q.type==='sort' ? 'sort-'+q.group : q.type==='map' || q.type==='time' || q.type==='price' ? q.id : q.type==='rhythm' ? null : 'est-'+q.id;
 const photoOf = q => q.photo || q.imageTitle || q.svg ? String(q.id) : null;
@@ -288,12 +316,12 @@ function publicQuestion(room, q) {
   if (PINS.has(type)) return {...base,region:q.region,topic:q.topic,photoId:photoOf(q)};
   if(type==='color'){
     const until=room.opened+colors.previewMs;
-    return {type,prompt:q.prompt,figure:q.figure,until,sample:(room.veto?.since??Date.now())<until?q.answer:null};
+    return {type,prompt:q.prompt,figure:q.figure,until,sample:(frozen(room)?.since??Date.now())<until?q.answer:null};
   }
   if(type==='checkout')return {...base,items:q.items,budget:q.budget};
   if(type==='props'){
     const until=room.opened+propGames.previewMs;
-    const sample=(room.veto?.since??Date.now())<until?q.answer:null;
+    const sample=(frozen(room)?.since??Date.now())<until?q.answer:null;
     return {...base,items:q.items,layout:q.layout,until,sample};
   }
   if(type==='rhythm')return {...base,bpm:q.bpm,sound:q.sound,pattern:q.pattern,level:q.level,opened:room.opened};
@@ -355,6 +383,7 @@ function snapshot(room, p) {
     pick: room.pick, offer: room.phase === 'pick' ? {by: room.offer.by, games: room.offer.options.map(o => o.type), chosen: room.offer.chosen, late: room.offer.late} : null,
     question: playing && q && !room.desk ? publicQuestion(room, q) : null,
     desk: playing && room.desk ? disguise(desk.view(room.desk, q, idx)) : null,
+    frozen: frozen(room) ? {since: frozen(room).since} : null, pause: room.pause ? {...room.pause, back: [...room.pause.back], count: room.breaks[room.pause.by]} : null, wish: room.wish ?? null, mayPause: Boolean(room.sets) && mayPause(room),
     veto: room.veto ? {by: room.veto.by, since: room.veto.since, until: room.veto.until} : null, vetoEnd: room.vetoEnd || null, mayVeto: mayVeto(room, idx), redo: Boolean(room.redo),
     myGuess: playing ? (room.guesses.get(p.id) ?? null) : null,
     myDraft: playing && !room.desk ? (room.drafts.get(p.id) ?? null) : null,
@@ -377,7 +406,7 @@ function auth(code, id) {
   p.lastSeen = Date.now(); room.touched = Date.now(); advance(room);
   return [room,p];
 }
-const routes = new Set(['create','join','state','wait','settings','start','draft','guess','play','veto','joker','pick','emote','next','rematch','leave']);
+const routes = new Set(['create','join','state','wait','settings','start','draft','guess','play','veto','pause','joker','pick','emote','next','rematch','leave']);
 /* Emotes sind reiner Quatsch: Sie ändern nichts am Spiel, deshalb gehen sie immer. Die Bewegungen dazu stehen in public/studio/emotes.mjs. */
 const EMOTES = new Set(['six','roll','beer','sleep','barf','inge','dab','floss','chicken','violin','flex','cry']), EMOTE_REST = 2500;
 function playEmote(room, p, id) {
@@ -489,8 +518,9 @@ const server = http.createServer(async (req,res) => {
       else if ((b.move === 'yes' || b.move === 'no') && !mine) endVeto(room, b.move);
       else fail('Darüber entscheidet das andere Pult.');
     }
+    if (action === 'pause') playPause(room, room.players.indexOf(p), b.move);
     // Wer sich gerade freigewischt hat, bleibt frei, auch wenn im selben Moment ein Einspruch kommt.
-    if (room.veto && !(action === 'joker' && b.move === 'wipe') && ['draft','guess','play','joker','next'].includes(action)) fail('Erst muss der Einspruch geklärt werden.',409);
+    if (frozen(room) && !(action === 'joker' && b.move === 'wipe') && ['draft','guess','play','joker','pick','next'].includes(action)) fail(room.pause ? 'Gerade ist Pause.' : 'Erst muss der Einspruch geklärt werden.',409);
     if (action === 'joker') {
       if (b.round !== room.roundIndex + 1) fail('Diese Runde ist vorbei.',409);
       playJoker(room, room.players.indexOf(p), b.move);

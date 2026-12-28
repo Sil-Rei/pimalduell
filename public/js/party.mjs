@@ -127,7 +127,7 @@ export function earsView(s, act) {
   if ($('buzz')) $('buzz').onclick = () => { $('buzz').disabled = true; move(s, act, 'buzz'); };
   if (d.stage === 'guess' && mine) wireChoices(n => move(s, act, 'pick', { number: n }));
   audio.prepare(...d.clip, ...(d.ahead || []));
-  let sound = null, over = 0, closed = false, paused = Boolean(s.veto), turn = 0; const forward = d.stage === 'heard';
+  let sound = null, over = 0, closed = false, paused = Boolean(s.frozen), turn = 0; const forward = d.stage === 'heard';
   const stop = () => { turn++; clearTimeout(over); sound?.stop(); sound = null; $('horn')?.classList.remove('on'); };
   async function play() {
     if (closed || paused) return; stop(); const id = turn; audio.unlock(); const got = await audio.playClips(d.clip, { reverse: d.sort === 'reverse' && !forward, bus: d.sort === 'noise' ? 'sfx' : 'host' });
@@ -138,7 +138,7 @@ export function earsView(s, act) {
   const wait = (since = performance.now()) => { if (closed) return; if (audio.isTalking() && performance.now() - since < 3200) return later(() => wait(since), 90); play(); };
   if (d.stage === 'listen' || forward && d.sort === 'reverse') later(wait, forward ? 700 : 250);
   $('horn').onclick = play;
-  sounding({ syncStudio(next) { const now = Boolean(next.veto); if (now && !paused) stop(); paused = now; }, destroy() { closed = true; stop(); } });
+  sounding({ syncStudio(next) { const now = Boolean(next.frozen); if (now && !paused) stop(); paused = now; }, destroy() { closed = true; stop(); } });
 }
 
 // ---------- Taktgefühl ----------
@@ -152,7 +152,7 @@ export function rhythmGuess(s, act) {
   if (locked) return;
   const beat = stepOf(q) * 4, pad = $('pad'), yarn = $('yarn');
   const plan = [...[0, 1, 2, 3].flatMap(i => [{ at: p.listen - (4 - i) * beat, kind: i ? 'tick' : 'tock', count: i + 1 }, { at: p.count + i * beat, kind: i ? 'tick' : 'tock', count: i + 1 }]), ...hits.map(h => ({ at: p.listen + h, kind: q.sound, hit: h })), ...Array.from({ length: q.pattern.length / 4 }, (_, i) => ({ at: p.tap + i * beat, kind: 'tick', soft: true }))].sort((a, b) => a.at - b.at);
-  let taps = [], base = 0, cut = [], next = 0, frame = 0, sent = 0, paused = Boolean(s.veto), phase = '';
+  let taps = [], base = 0, cut = [], next = 0, frame = 0, sent = 0, paused = Boolean(s.frozen), phase = '';
   const align = now => { base = performance.now() + (now.question.opened - now.offset - Date.now()); }, clock = () => performance.now() - base;
   const silence = () => { cut.forEach(f => f()); cut = []; };
   const pulse = cls => { pad.classList.remove('beat', 'hit'); void pad.offsetWidth; pad.classList.add(cls); };
@@ -175,7 +175,7 @@ export function rhythmGuess(s, act) {
   const key = e => { if (e.code !== 'Space' || e.ctrlKey || e.altKey || e.metaKey || /INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return; e.preventDefault(); if (!e.repeat) tap(); }, up = e => { if (e.code === 'Space') e.preventDefault(); };
   pad.onpointerdown = e => { e.preventDefault(); audio.unlock(); tap(); }; pad.oncontextmenu = e => e.preventDefault(); addEventListener('keydown', key); addEventListener('keyup', up);
   align(s); run();
-  sounding({ syncStudio(n) { const now = Boolean(n.veto); if (now && !paused) silence(); if (!now && paused) { align(n); next = plan.findIndex(e => e.at > clock()); if (next < 0) next = plan.length; taps = taps.filter(t => t < clock() - p.tap); } paused = now; }, destroy() { cancelAnimationFrame(frame); silence(); removeEventListener('keydown', key); removeEventListener('keyup', up); } });
+  sounding({ syncStudio(n) { const now = Boolean(n.frozen); if (now && !paused) silence(); if (!now && paused) { align(n); next = plan.findIndex(e => e.at > clock()); if (next < 0) next = plan.length; taps = taps.filter(t => t < clock() - p.tap); } paused = now; }, destroy() { cancelAnimationFrame(frame); silence(); removeEventListener('keydown', key); removeEventListener('keyup', up); } });
 }
 export function rhythmReveal(s, act, done) {
   const r = s.result, q = r, p = planOf(q), hits = hitsOf(q), rows = [{ name: 'Vorlage', at: hits, color: '#33292b' }, ...r.entries.map((e, i) => ({ name: e.name, at: e.taps || [], color: COLORS[i] }))];
@@ -206,12 +206,12 @@ export function curlingView(s, act) {
   function run() { if (!held) return; power = swing(); $('gauge').style.setProperty('--p', power.toFixed(3)); if (Date.now() + s.offset > s.deadline - 260) return release(); frame = requestAnimationFrame(run); }
   function press() { if (held || gone || paused) return; audio.unlock(); held = performance.now(); $('throw').textContent = 'Loslassen!'; $('throw').classList.add('held'); run(); }
   function release() { if (!held || gone) return; power = swing(); held = 0; gone = true; cancelAnimationFrame(frame); $('throw').disabled = true; $('throw').textContent = 'Und ab!'; audio.play('whoosh', { gain: .5 }); move(s, act, 'throw', { angle: aim.angle, power, spin: aim.spin }); }
-  let paused = Boolean(s.veto); const drop = () => { held = 0; cancelAnimationFrame(frame); if ($('throw') && !gone) { $('throw').textContent = 'Halten zum Schieben'; $('throw').classList.remove('held'); $('gauge').style.setProperty('--p', 0); } };
+  let paused = Boolean(s.frozen); const drop = () => { held = 0; cancelAnimationFrame(frame); if ($('throw') && !gone) { $('throw').textContent = 'Halten zum Schieben'; $('throw').classList.remove('held'); $('gauge').style.setProperty('--p', 0); } };
   const c = $('rink'); let drag = false; c.onpointerdown = e => { drag = true; c.setPointerCapture(e.pointerId); steer(rink.angleAt(e)); }; c.onpointermove = e => { if (drag) steer(rink.angleAt(e)); }; c.onpointerup = c.onpointercancel = () => { drag = false; };
   $('spin').oninput = e => { aim.spin = Number(e.target.value); audio.detent(1.2, 'detent', .3); paint(); };
   $('throw').onpointerdown = e => { e.preventDefault(); $('throw').setPointerCapture(e.pointerId); press(); }; $('throw').onpointerup = release; $('throw').onpointercancel = drop; $('throw').oncontextmenu = e => e.preventDefault();
   const key = e => { if (e.ctrlKey || e.altKey || e.metaKey) return; const k = e.code; if (k === 'Space') { e.preventDefault(); if (e.type === 'keyup') release(); else if (!e.repeat) press(); return; } if (e.type === 'keyup' || document.activeElement === $('spin')) return; if (k === 'ArrowUp' || k === 'KeyW') steer(aim.angle - .01); else if (k === 'ArrowDown' || k === 'KeyS') steer(aim.angle + .01); else if (k === 'ArrowLeft' || k === 'ArrowRight') { aim.spin = Math.max(-1, Math.min(1, Math.round((aim.spin + (k === 'ArrowLeft' ? -.1 : .1)) * 10) / 10)); $('spin').value = aim.spin; paint(); } else return; e.preventDefault(); };
   addEventListener('keydown', key); addEventListener('keyup', key); addEventListener('blur', drop); paint();
-  sounding({ syncStudio(n) { paused = Boolean(n.veto); s = { ...s, deadline: n.deadline, offset: n.offset }; if (paused) drop(); }, destroy() { cancelAnimationFrame(frame); rink.destroy(); removeEventListener('keydown', key); removeEventListener('keyup', key); removeEventListener('blur', drop); } });
+  sounding({ syncStudio(n) { paused = Boolean(n.frozen); s = { ...s, deadline: n.deadline, offset: n.offset }; if (paused) drop(); }, destroy() { cancelAnimationFrame(frame); rink.destroy(); removeEventListener('keydown', key); removeEventListener('keyup', key); removeEventListener('blur', drop); } });
 }
 export function drawResult(s) { const c = $('rink'); if (!c) return; const rink = createRink(c, s.result.rink, { calm: true }); rink.still(s.result.rolls, null, true); sounding({ destroy: rink.destroy, syncStudio() {} }); }

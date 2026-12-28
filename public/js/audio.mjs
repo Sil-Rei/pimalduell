@@ -151,6 +151,7 @@ function songSource(b, gain, offset, rise) {
   const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = b; src.loop = true; g.gain.value = 0; g.gain.setTargetAtTime(gain, ctx.currentTime, rise / 3);
   src.connect(g); g.connect(bus.music); src.start(ctx.currentTime, offset); return { src, g };
 }
+export const mood = () => wanted;
 export function music(mood) { wanted = mood; applyMusic(); }
 /* Sagt der Musik, welches Spiel läuft. Lädt dessen Stück und das Spannungsstück schon vor. */
 export function setting(type, no = null) {

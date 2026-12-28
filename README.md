@@ -37,6 +37,7 @@ node test-desk.js
 node test-party.js
 node test-joker.js
 node test-pick.js
+node test-pause.js
 node test-emote.js
 node test-music.js
 node server.js
@@ -85,6 +86,8 @@ Bei Spielen mit einem einstellbaren Tipp zählt bei Zeitablauf die letzte gespei
 **Joker:** Jeder hat beide einmal pro Duell, in der Lobby lassen sie sich einzeln abschalten. Den *Großmaul-Joker* setzt man bei der Ansage, bevor die erste Frage kommt: Das Spiel zählt einen Punkt mehr, egal wer gewinnt. Das andere Pult hat dann mindestens sieben Sekunden zum Kontern, nur im Stechen gibt es ihn nicht. Der *Klopapier-Joker* wickelt mitten in der Frage den Bildschirm des anderen Pults ein. Von allein fällt es nicht ab: Erst wenn genug weggewischt oder in die Tasten gehauen ist, sieht man wieder alles.
 
 **Spielauswahl:** Vor jedem Spiel hängen drei Vorschläge an der Leine, und abwechselnd sucht ein Pult einen davon aus. Wer anfängt, wird ausgelost, bei der Revanche ist das andere Pult dran. Nach 16 Sekunden ohne Entscheidung wählt Joachim Jürgen. In der Lobby lässt sich stattdessen *Zufall* einstellen.
+
+**Pause:** Der Knopf oben hält das Spiel für beide an, ohne Zeitlimit und ohne Rückfrage. Die Frage ist solange abgedeckt. Weiter geht es, wenn beide *Startklar* sind, nach einem kurzen Countdown. In der Auflösung wird die Pause nur vorgemerkt und beginnt danach.
 
 **Klorollen-Rad:** Nach jedem gewonnenen Spiel kracht ein Wollrad auf die Bühne, und Joachim Jürgen dreht für die Person, die gewonnen hat. Mit 30 % Chance gibt es einen Klopapier-Joker obendrauf, mehrere lassen sich sammeln. Ist der Joker in der Lobby aus oder das Duell entschieden, bleibt das Rad im Keller.
 

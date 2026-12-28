@@ -10,6 +10,7 @@ import { icon } from './icons.mjs';
 import * as jokers from './jokers.mjs';
 import { showWheel, hideWheel } from './wheel.mjs';
 import * as pick from './pick.mjs';
+import * as pause from './pause.mjs';
 import * as emotes from './emotes.mjs';
 const app = $('app'), store = { get(a, k) { try { return a.getItem(k); } catch { return null; } }, set(a, k, v) { try { v === null ? a.removeItem(k) : a.setItem(k, v); } catch {} } };
 let state = null, session = null, view = '', offset = 0, pending = false, seen = {}, studio = null, tension = false, toastTimer, chatterAt = 0, pollId = 0;
@@ -33,7 +34,7 @@ addEventListener('demoend',()=>audio.music('lobby'));
 /* Rückt das Bild nach oben, je nachdem wie viel die Karte verdeckt. */
 function raise() {
   // Beim Studiowechsel ist die Karte unten aus dem Bild geparkt. Gemessen wird immer der Platz, an dem sie landet.
-  const c = app.querySelector('.card'), away = new DOMMatrix(getComputedStyle(app).transform).m42, box = c?.getBoundingClientRect(), rest = c && new DOMRect(box.x, box.y - away, box.width, box.height);
+  const idle = !$('pause').hidden, c = (idle ? $('pause') : app).querySelector('.card'), away = idle ? 0 : new DOMMatrix(getComputedStyle(app).transform).m42, box = c?.getBoundingClientRect(), rest = c && new DOMRect(box.x, box.y - away, box.width, box.height);
   const vh = innerHeight, top = c && (innerWidth <= 820 || !c.classList.contains('door')) ? rest.top - 13 : vh, sub = $('sub'), head = $('top').getBoundingClientRect().bottom;
   const wish = Math.min(vh - 90, top - sub.offsetHeight - 16); sub.style.top = Math.max(head + 6, 8, wish) + 'px'; sub.classList.toggle('cramped', wish < head - 6);
   // Bleibt kaum Platz über der Karte, ist die Bühne Kulisse links und rechts davon.
@@ -42,7 +43,7 @@ function raise() {
   const slim = c && innerWidth <= 820 && !strip && top > 70;
   studio.raise({ top: strip ? head : 0, bottom: strip || slim ? top : vh, card: c && !c.classList.contains('duck') && !document.body.classList.contains('wheeling') ? rest : null });
 }
-new ResizeObserver(raise).observe(app); app.addEventListener('animationend', raise); addEventListener('resize', raise); addEventListener('scroll', raise, { passive: true });
+new ResizeObserver(raise).observe(app); for (const el of [app, $('pause')]) el.addEventListener('animationend', raise); addEventListener('resize', raise); addEventListener('scroll', raise, { passive: true });
 // ---------- Untertitel und Zwischenrufe ----------
 audio.onSpeech((who, line) => {
   if(who==='host')document.body.dataset.speaking=line?'host':'';
@@ -75,7 +76,7 @@ function draftInPlay(job){
 }
 function scheduleDraft(retry=0){
   clearTimeout(draftTimer);
-  if(!draftInPlay(draftJob)||state.veto)return;
+  if(!draftInPlay(draftJob)||state.frozen)return;
   const left=state.deadline-(Date.now()+offset);
   if(left<=0)return;
   const throttle=left<850?0:Math.max(0,100-(performance.now()-lastDraftSend));
@@ -83,7 +84,7 @@ function scheduleDraft(retry=0){
 }
 async function sendDraft(){
   const job=draftJob;
-  if(!draftInPlay(job)||state.veto||Date.now()+offset>=state.deadline)return;
+  if(!draftInPlay(job)||state.frozen||Date.now()+offset>=state.deadline)return;
   lastDraftSend=performance.now();
   try{
     await api('draft',{round:job.round,revision:job.revision,guess:job.guess},true,2500);
@@ -100,7 +101,7 @@ async function sendDraft(){
 }
 // word: Im Fake-Lexikon gehört die Mitschrift zu genau einem Stichwort.
 function saveDraft(guess,word){
-  if(!session||state?.phase!=='guess'||state.myGuess!==null||state.veto)return;
+  if(!session||state?.phase!=='guess'||state.myGuess!==null||state.frozen)return;
   draftRevision=Math.max(Date.now(),draftRevision+1,(state.myDraft?.revision??0)+1);
   draftJob={session,round:state.round,revision:draftRevision,word,guess:word===undefined?guess:{word,text:guess}};
   scheduleDraft();
@@ -118,7 +119,7 @@ async function act(action, data = {}) {
   } finally { pending = false; const next = queued; queued = null; if (next && session) act('play', next); }
 }
 /* Der Zug kam nicht an und die Karte ist noch dieselbe: Knöpfe wieder freigeben, sonst sitzt man fest. */
-function loosen(asked) { if (view === asked && state?.phase === 'guess' && !state.veto && state.desk && state.desk.stage !== 'write' && ['liar', 'lexikon', 'allin', 'ears'].includes(state.desk.kind)) games.renderDesk(state, act, false, saveDraft); }
+function loosen(asked) { if (view === asked && state?.phase === 'guess' && !state.frozen && state.desk && state.desk.stage !== 'write' && ['liar', 'lexikon', 'allin', 'ears'].includes(state.desk.kind)) games.renderDesk(state, act, false, saveDraft); }
 async function enter(action, data) {
   if (pending) return; pending = true; audio.unlock();
   try { const r = await api(action, data, false); session = { code: r.state.code, token: r.token }; store.set(sessionStorage, 'pmd-session', JSON.stringify(session)); store.set(localStorage, 'pmd-name', data.name); history.replaceState(null, '', location.pathname + '?room=' + session.code); state = null; view = ''; commit(r.state); listen(); } catch (e) { toast(e.message); } finally { pending = false; }
@@ -131,14 +132,15 @@ async function listen() {
     catch (e) { if (id !== pollId) return; if (e.status === 404 || e.status === 403) { reset(); toast(e.message); return; } document.body.classList.add('offline'); await new Promise(r => setTimeout(r, 1200)); }
   }
 }
-function reset() { discardDraft(); pollId++; vetoSeen = ''; $('veto').hidden = true; $('vetoOpen').hidden = true; $('paper').hidden = true; emotes.clear(); jokers.unwrapScreen(); wrapped.fill(false); show().jokersOff(); session = null; state = null; view = ''; seen = {}; store.set(sessionStorage, 'pmd-session', null); games.clear(); hideWheel(); audio.hush(); audio.stopTheme(); audio.setting(null); audio.music('lobby'); $('bug').hidden = true; $('leave').hidden = true; document.body.dataset.phase = 'landing'; history.replaceState(null, '', location.pathname); show().setPlayers([]); show().lobby(); show().wall({ mode: 'logo' }); landing(); raise(); }
+function reset() { discardDraft(); pollId++; vetoSeen = ''; $('veto').hidden = true; $('vetoOpen').hidden = true; $('paper').hidden = true; emotes.clear(); pause.clear(); jokers.unwrapScreen(); wrapped.fill(false); show().jokersOff(); session = null; state = null; view = ''; seen = {}; store.set(sessionStorage, 'pmd-session', null); games.clear(); hideWheel(); audio.hush(); audio.stopTheme(); audio.setting(null); audio.music('lobby'); $('bug').hidden = true; $('leave').hidden = true; document.body.dataset.phase = 'landing'; history.replaceState(null, '', location.pathname); show().setPlayers([]); show().lobby(); show().wall({ mode: 'logo' }); landing(); raise(); }
 const PINS = ['map', 'plate', 'flag'];
 const VISUAL_GAMES = ['rhythm','checkout','props','color','dictation','arcade'];
-const keyOf = s => s.phase === 'lobby' ? ['lobby', s.players.length, s.total, s.scoring, s.pick, s.jokers.join(), s.games.join(), s.themes.join()].join(':') : s.phase === 'guess' ? s.desk ? ['desk', s.round, s.desk.stage === 'choose' ? 'choose:' + s.desk.step + ':' + Boolean(s.veto) : s.desk.kind === 'name' ? 'n' : s.desk.kind === 'tug' ? 't' : s.desk.kind === 'customs' ? s.desk.index + s.desk.stage : s.desk.step + (s.desk.kind === 'liar' && s.desk.pick !== null ? 'p' : '') + (s.desk.mine != null ? 'm' : '') + (s.veto && s.desk.stage === 'read' ? 'v' : '')].join(':') : ['guess', s.round, s.myGuess !== null].join(':') : [s.phase, s.round].join(':');
+const keyOf = s => s.phase === 'lobby' ? ['lobby', s.players.length, s.total, s.scoring, s.pick, s.jokers.join(), s.games.join(), s.themes.join()].join(':') : s.phase === 'guess' ? s.desk ? ['desk', s.round, s.desk.stage === 'choose' ? 'choose:' + s.desk.step + ':' + Boolean(s.frozen) : s.desk.kind === 'name' ? 'n' : s.desk.kind === 'tug' ? 't' : s.desk.kind === 'customs' ? s.desk.index + s.desk.stage : s.desk.step + (s.desk.kind === 'liar' && s.desk.pick !== null ? 'p' : '') + (s.desk.mine != null ? 'm' : '') + (s.frozen && s.desk.stage === 'read' ? 'v' : '')].join(':') : ['guess', s.round, s.myGuess !== null].join(':') : [s.phase, s.round].join(':');
 function commit(s) {
   if (!s || !session || s.code !== session.code || state && s.v < state.v) return; const before = state; offset = s.now - Date.now(); s.offset = offset; state = s; $('leave').hidden = false;
   if(draftJob&&!draftInPlay(draftJob))discardDraft();
-  if(draftJob&&before?.veto&&!s.veto)scheduleDraft();
+  if(draftJob&&before?.frozen&&!s.frozen)scheduleDraft();
+  if (!s.pause) pause.lift(s, before);
   const key = keyOf(s), fresh = key !== view; if (fresh) { view = key; document.body.dataset.phase = s.phase; document.body.dataset.side = s.me; bug(s); render(s, before); } else if (s.desk?.kind === 'name' && s.desk.stage === 'play') games.renderDesk(s, act, false);
   else if (s.desk && !fresh) {
     // Drückt das andere Pult, bleibt die Karte stehen. Ein Neubau würde den eigenen Klick verschlucken.
@@ -149,7 +151,7 @@ function commit(s) {
   const frame = stageState(s);
   if (fresh && (before?.phase !== s.phase || before.round !== s.round || s.phase === 'lobby' || before.myGuess !== s.myGuess)) globalThis.director?.cut(frame);
   else globalThis.director?.sync(frame);
-  vetoSheet(s, before); jokerNews(s, before); emotes.react(s, before); notice(s, before); if (fresh) direct(s, false, before); bugPatch(s); show().setPlayers(s.players.map((p, i) => ({ ...p, locked: s.phase === 'guess' && p.locked, score: holdScore(s, i), wins: holdWins(s, i), need: s.need }))); tick(); raise();
+  vetoSheet(s, before); jokerNews(s, before); emotes.react(s, before); notice(s, before); if (fresh) direct(s, false, before); pause.sheet(s, before); bugPatch(s); show().setPlayers(s.players.map((p, i) => ({ ...p, locked: s.phase === 'guess' && p.locked, score: holdScore(s, i), wins: holdWins(s, i), need: s.need }))); tick(); raise();
 }
 /* Einspruch: Einer fechtet an, die Uhr steht, der andere entscheidet. */
 let vetoSeen = '';
@@ -178,7 +180,7 @@ function jokerNews(s, before) {
 }
 /* Das Papier bleibt, bis genug weggewischt ist oder die Frage vorbei ist. Läuft auch mit der Uhr, weil der Knopf davon abhängt. */
 function papers(s, before) {
-  const st = show(), now = s.veto ? s.veto.since : Date.now() + offset, loud = LOUD.includes(s.type), late = !before; jokers.patchButton(s, now);
+  const st = show(), now = s.frozen ? s.frozen.since : Date.now() + offset, loud = LOUD.includes(s.type), late = !before; jokers.patchButton(s, now);
   s.joker.paper.forEach((p, i) => {
     const on = Boolean(p), mine = i === s.me; if (!on && mine) wiped = false; if (on === wrapped[i]) return; wrapped[i] = on; st.wrap(i, on); bugPatch(s);
     if (on) {
@@ -199,7 +201,7 @@ function bug(s) {
   const el = $('bug'), on = !['lobby', 'finished'].includes(s.phase); el.hidden = !on; if (!on) return; const n = ['guess', 'reveal'].includes(s.phase) ? partOf(s) : null;
   el.innerHTML = [0, 1].map(i => `<div class="side${i} ${i === s.me ? 'me' : ''}" id="bug${i}"><i class="face"></i><span class="bug-id"><span class="bug-name">${esc(s.players[i].name)}</span><span id="wins${i}"></span></span><b id="score${i}"></b><small id="state${i}"></small></div>`).join(`<div class="bug-mid"><small>${s.playoff ? 'Letzte Rettung' : `Spiel ${s.game}, Best of ${s.total}`}</small>${s.playoff ? '<b>Stechen</b>' : n ? `<b>${n > (s.desk?.count || Infinity) ? 'Stechen' : (s.type==='arcade'?'Lauf ':s.type==='dictation'?'Satz ':s.type==='rhythm'?'Rhythmus ':s.type==='curling'?'Bahn ':s.type==='lexikon'?'Wort ':s.type==='ears'?'Runde ':s.type==='tug'?'Seil ':s.type==='customs'?'Koffer ':'Frage ') + n}</b>` : ''}</div>`);
 }
-function bugPatch(s) { s.players.forEach((p, i) => { const b = $('score' + i); if (!b) return; const v = String(holdScore(s, i)); if (b.textContent !== v) { if (b.textContent) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } b.textContent = v; } const w = $('wins' + i), marks = ['intro', 'pick'].includes(s.phase) ? '' : pips(holdWins(s, i), s.need); if (w.innerHTML !== marks) w.innerHTML = marks; $('state' + i).textContent = !p.online ? 'Verbindung weg' : wrapped[i] ? 'Eingewickelt' : s.phase === 'guess' && !s.desk && p.locked ? 'Eingeloggt' : s.phase === 'pick' && s.offer.by === i && !s.offer.chosen ? 'Wählt aus' : ['intro', 'announce', 'reveal'].includes(s.phase) && p.ready ? 'Bereit' : ''; $('bug' + i).classList.toggle('locked', s.phase === 'guess' && p.locked); }); const n = $('next'); if (n) { const ready = s.players[s.me].ready; n.disabled = ready || s.phase === 'reveal' && !seen['done' + s.round]; if (ready) n.textContent = 'Warte auf ' + s.players[1 - s.me].name; else if (s.phase === 'announce') n.textContent = 'Bereit'; }
+function bugPatch(s) { s.players.forEach((p, i) => { const b = $('score' + i); if (!b) return; const v = String(holdScore(s, i)); if (b.textContent !== v) { if (b.textContent) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } b.textContent = v; } const w = $('wins' + i), marks = ['intro', 'pick'].includes(s.phase) ? '' : pips(holdWins(s, i), s.need); if (w.innerHTML !== marks) w.innerHTML = marks; $('state' + i).textContent = s.pause ? s.pause.back[i] ? 'Startklar' : s.pause.by === i ? 'Auf dem Klo' : '' : !p.online ? 'Verbindung weg' : wrapped[i] ? 'Eingewickelt' : s.phase === 'guess' && !s.desk && p.locked ? 'Eingeloggt' : s.phase === 'pick' && s.offer.by === i && !s.offer.chosen ? 'Wählt aus' : ['intro', 'announce', 'reveal'].includes(s.phase) && p.ready ? 'Bereit' : ''; $('bug' + i).classList.toggle('locked', s.phase === 'guess' && p.locked); }); const n = $('next'); if (n) { const ready = s.players[s.me].ready; n.disabled = ready || s.phase === 'reveal' && !seen['done' + s.round]; if (ready) n.textContent = 'Warte auf ' + s.players[1 - s.me].name; else if (s.phase === 'announce') n.textContent = 'Bereit'; }
   const ball = $('ball'), words = s.phase === 'announce' && ball ? ballText(s) : ''; if (ball && s.phase === 'announce' && ball.textContent !== words) { ball.textContent = words; ball.hidden = !words; ball.className = 'matchball' + (s.matchballs.length === 1 ? ' side' + s.matchballs[0] : ''); } }
 const ballText = s => s.playoff ? '' : s.matchballs.length > 1 ? 'Wer dieses Spiel gewinnt, gewinnt die Show' : s.matchballs.length ? 'Matchball für ' + s.players[s.matchballs[0]].name : '';
 // ---------- Ansichten ----------
@@ -275,7 +277,7 @@ function directDesk(s, before) {
     if (d.bids.length > b.bids.length) { const l = d.bids.at(-1); audio.play('lock', { gain: .8, rate: 1 + Math.min(.5, d.high * .02) }); st.press(l.by); st.flash(l.by, 1); st.act(l.by, 'point'); st.wall({ mode: 'title', top: d.title, title: String(d.high), color: l.by, titleColor: '#ffffff', size: 420 }); st.focus(1 - l.by); if (d.bids.length > 2) audio.music('tense'); if (d.stage === 'bid' && d.bids.length % 2 === 0) audio.say(host('bid-more'), { cut: true }); }
     if (d.stage === 'proof' && b.stage !== 'proof') { st.focus(d.holder); st.cut('p' + d.holder, .7); st.mood('tense', 9); audio.music('tense'); audio.play('gavel', { gain: .7 }); if (d.called !== null) st.act(d.called, 'point'); audio.say(host(d.called === null ? 'bid-time' : 'bid-call-' + d.called), { cut: true }); }
     if (d.said.length > b.said.length) { audio.play('right', { gain: .4, rate: .9 + d.said.length / d.high * .4 }); st.act(d.holder, 'point'); st.wall({ mode: 'title', top: d.title, title: d.said.length + ' von ' + d.high, titleColor: '#ffffff', size: 330 }); if (d.high - d.said.length === 1) audio.say(host('bid-last'), { cut: true }); }
-    else if (d.reject && d.step !== b.step && !before.veto) { audio.play('wrong', { gain: .5 }); st.hostAct('shrug', 1.4); audio.say(host('reject-' + d.reject.why), { cut: true }); }
+    else if (d.reject && d.step !== b.step && !before.frozen) { audio.play('wrong', { gain: .5 }); st.hostAct('shrug', 1.4); audio.say(host('reject-' + d.reject.why), { cut: true }); }
   } else if (PARTY[d.kind]) PARTY[d.kind](s, d, b, st);
   else if (d.kind === 'name') { if (!b) { audio.say([...pressure(s), { key: 'q-' + d.voice, text: d.prompt }], { cut: true }); st.focus(d.turn); } }
 }
@@ -362,7 +364,7 @@ const PARTY = {
 };
 /* Kleine Ereignisse innerhalb einer Runde: Einloggen, abgelehnte Antwort, neuer Begriff. */
 function notice(s, before) {
-  if (!before || before.round !== s.round || before.phase !== s.phase || before.veto) return; const st = show();
+  if (!before || before.round !== s.round || before.phase !== s.phase || before.frozen) return; const st = show();
   if (s.phase === 'guess' && !s.desk && !VISUAL_GAMES.includes(s.type)) s.players.forEach((p, i) => { if (p.locked && !before.players[i].locked) { audio.play('lock', { gain: .8, rate: i ? 1.06 : 1 }); st.press(i); st.flash(i, 1); setTimeout(() => st.act(i, 'locked'), 420); audio.say(host('lock-' + i)); if (chance(.35)) heckle('locked', { patience: 3500 }); } });
   if (s.desk?.kind === 'name' && s.desk.stage === 'play' && before.desk?.stage === 'play') { const a = before.desk, d = s.desk; if (d.said.length > a.said.length) { const l = d.said.at(-1); audio.play('right', { gain: .4, rate: .95 + (d.said.length % 6) * .05 }); st.act(l.by, 'point'); st.focus(d.turn); if (d.said.length % 7 === 0) { st.mood('clap', 2.5); audio.play('applause', { gain: .5 }); } } else if (d.reject && d.step !== a.step) { audio.play('wrong', { gain: .5 }); st.hostAct('shrug', 1.6); audio.say(host('reject-' + d.reject.why), { cut: true }); } }
 }
@@ -430,9 +432,10 @@ function picked(s) {
 }
 // ---------- Uhr ----------
 function tick() {
-  if (!state) return; const s = state, now = s.veto ? s.veto.since : Date.now() + offset, left = Math.max(0, s.deadline - now), total = s.desk ? s.desk.deadline - s.desk.since : s.phaseMs, sec = Math.ceil(left / 1000), fill = $('tapeFill');
+  if (!state) return; const s = state, now = s.frozen ? s.frozen.since : Date.now() + offset, left = Math.max(0, s.deadline - now), total = s.desk ? s.desk.deadline - s.desk.since : s.phaseMs, sec = Math.ceil(left / 1000), fill = $('tapeFill');
   if (fill && total) { fill.parentElement.style.setProperty('--left', Math.max(0, Math.min(1, left / total)).toFixed(4)); $('tapeNo').textContent = sec; fill.parentElement.classList.toggle('low', s.phase === 'guess' && sec <= 10); }
   papers(s, s); if (s.phase === 'announce') jokers.patchAnnounce(s, act);
+  if (s.pause) return pause.tick(s, Date.now() + offset);
   if (s.veto && $('vetoFill')) { const rest = Math.max(0, s.veto.until - (Date.now() + offset)); $('vetoFill').parentElement.style.setProperty('--left', (rest / (s.veto.until - s.veto.since)).toFixed(4)); $('vetoNo').textContent = Math.ceil(rest / 1000); return; }
   const auto = $('auto'); if (auto) auto.textContent = sec > 0 ? `Weiter in ${sec} s` : '';
   if (s.phase === 'pick' && s.offer.by === s.me && !s.offer.chosen && sec <= 5 && sec > 0 && seen.sec !== 'pick' + s.round + sec) { seen.sec = 'pick' + s.round + sec; audio.play(sec % 2 ? 'tick' : 'tock', { gain: .7 }); }
@@ -497,9 +500,10 @@ function finale(s) {
   open.onclick = () => show(box.hidden); addEventListener('pointerdown', e => { if (!box.hidden && !box.contains(e.target) && e.target !== open) show(false); }); addEventListener('keydown', e => { if (e.key === 'Escape' && !box.hidden) { show(false); open.focus(); } }); paint();
 }
 $('leave').onclick = () => { if (!state) return globalThis.director?.endDemo(); if (['lobby', 'finished'].includes(state.phase) || confirm('Duell wirklich verlassen? Der Raum wird für beide geschlossen.')) act('leave'); };
+pause.setup({ state: () => session && state, show, act, toast, host });
 emotes.setup({ state: () => session && state, show, toast, alive: () => Boolean(session), send: async id => commit(await api('emote', { id })) });
 const wake = () => { audio.unlock(); if (!session && !document.body.classList.contains('demo')) audio.music('lobby'); }; addEventListener('pointerdown', wake, { capture: true }); addEventListener('keydown', wake, { capture: true });
-addEventListener('keydown', e => { if (state?.veto) return; if (/^[1-4]$/.test(e.key) && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) { const b = app.querySelector(`button[data-key="${e.key}"]:not(:disabled)`); if (b) { e.preventDefault(); b.click(); return; } } if (state?.desk?.kind === 'liar' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) { const v = { s: 'true', arrowleft: 'true', l: 'false', arrowright: 'false' }[e.key.toLowerCase()], b = v && app.querySelector(`[data-vote="${v}"]:not(:disabled)`); if (b) { e.preventDefault(); b.click(); } return; } if (e.code === 'Space' && ['read', 'listen'].includes(state?.desk?.stage) && $('buzz') && !e.repeat && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) { e.preventDefault(); $('buzz')?.click(); } });
+addEventListener('keydown', e => { if (state?.frozen) return; if (/^[1-4]$/.test(e.key) && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) { const b = app.querySelector(`button[data-key="${e.key}"]:not(:disabled)`); if (b) { e.preventDefault(); b.click(); return; } } if (state?.desk?.kind === 'liar' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) { const v = { s: 'true', arrowleft: 'true', l: 'false', arrowright: 'false' }[e.key.toLowerCase()], b = v && app.querySelector(`[data-vote="${v}"]:not(:disabled)`); if (b) { e.preventDefault(); b.click(); } return; } if (e.code === 'Space' && ['read', 'listen'].includes(state?.desk?.stage) && $('buzz') && !e.repeat && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) { e.preventDefault(); $('buzz')?.click(); } });
 document.addEventListener('pointerover', e => { if (e.pointerType === 'mouse' && e.target.closest('button:not(:disabled), .game, .seg label') && !e.target.closest('button, .game, .seg label').contains(e.relatedTarget)) audio.detent(1, 'hover', .5); });
 $('zoom').onclick = e => { if (e.target.id === 'zoom' || e.target.tagName === 'IMG') $('zoom').close(); };
 try { session = JSON.parse(store.get(sessionStorage, 'pmd-session') || 'null'); } catch {} if (invite && session?.code !== invite) session = null;

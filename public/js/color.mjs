@@ -86,14 +86,14 @@ export function mountMixer(el,state,submit,draft){
  form.oninput=()=>{mix();draft(color);audio.detent()};
  form.onsubmit=e=>{e.preventDefault();submit(color)};
  function frame(){
-  const left=state.question.until-(state.veto?.since??(Date.now()+state.offset));
+  const left=state.question.until-(state.frozen?.since??(Date.now()+state.offset));
   if(left>0&&q.sample){memory.querySelector('progress').value=left;id=requestAnimationFrame(frame);return}
   editing=true;memory.hidden=true;form.hidden=false;
   el.querySelector('h1').textContent='Misch die Farbe nach!';
   mix(saved);audio.play('flip');ranges[0].focus({preventScroll:true});
  }
  frame();
- return {destroy(){cancelAnimationFrame(id)},syncStudio(next){state=next;if(!editing){cancelAnimationFrame(id);if(!next.veto)frame()}}};
+ return {destroy(){cancelAnimationFrame(id)},syncStudio(next){state=next;if(!editing){cancelAnimationFrame(id);if(!next.frozen)frame()}}};
 }
 
 export function comparison(s){

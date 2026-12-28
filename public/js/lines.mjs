@@ -222,6 +222,9 @@ export const HOST = {
   // Klorollen-Rad
   ...both('pick', ['[excited] {A} sucht das nächste Spiel aus!', '[mischievously] {A} hat die Wahl. {B} hat die Qual.', '[cheerfully] Drei Karten, eine Entscheidung. {A}, bitte!', '[deadpan] {A} darf wählen. Das geht bestimmt schief.', '[dramatically] Was spielen wir jetzt, {A}?']),
   'pick-late': ['[sighs] Zu langsam! Dann wähle halt ich.', '[deadpan] Eingeschlafen? Gut, ich nehme das hier.', '[mischievously] Wer nicht will, der hat schon. Ich entscheide!'],
+  ...both('pause', ['[laughs] Pinkelpause für Pult {A}! {B}, nicht schummeln.', '[deadpan] {A} muss mal. Bitte im Sitzen.', '[excited] Auszeit! {A} rennt, als gäbe es da was umsonst.', '[mischievously] {A} muss kurz weg. Angst oder Blase? Wir werden es nie erfahren.', '[sighs] Pause. {A} hat die Blase eines Hamsters.']),
+  'pause-long': ['[mischievously] Das dauert. Das ist kein kleines Geschäft mehr.', '[deadpan] Soll ich jemanden mit Klopapier reinschicken?', '[sighs] Ich habe studiert. Und jetzt moderiere ich eine Klotür.', '[chuckles] Lasst euch Zeit. Ich werde nach Stunden bezahlt.'],
+  'pause-end': ['[excited] Alle wieder da! Weiter geht es!', '[deadpan] Erleichtert? Gut. Dann weiter.', '[mischievously] Hände gewaschen? Egal, weiter!', '[cheerfully] Da seid ihr ja! Zurück an die Pulte!'],
   'wheel-spin': ['[excited] Und jetzt das Klorollen-Rad!', '[mischievously] Dreh, dreh, dreh! Vielleicht gibt es Nachschub!', '[cheerfully] Wer gewinnt, darf am Rad drehen!', '[dramatically] Dreilagig oder leer ausgehen?'],
   ...both('wheel-hit', ['[excited] Eine Rolle extra für {A}!', '[laughs] {A} hat wieder was zum Wickeln! Vorsicht, {B}!', '[shouting] Nachschub für {A}!']),
   'wheel-miss': ['[chuckles] Niete!', '[deadpan] Nix. Dann halt mit der Hand.', '[mischievously] Leer. Wie das Regal damals.', '[sighs] Schade. Kein Blatt, nirgends.'],

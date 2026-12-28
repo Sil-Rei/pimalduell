@@ -7,7 +7,7 @@ export function mountDictation(el,s,submit,draft){
  field.value=s.myDraft?.guess??'';
  field.oninput=()=>draft(field.value.trim()||null);
  const playLabel='▶ Noch mal hören';
- let recording,source,request=0,paused=Boolean(s.veto),closed=false;
+ let recording,source,request=0,paused=Boolean(s.frozen),closed=false;
  function stop(){
   request++;
   if(source){source.onended=null;source.stop();source=null}
@@ -38,7 +38,7 @@ export function mountDictation(el,s,submit,draft){
  el.querySelector('form').onsubmit=e=>{e.preventDefault();if(field.value.trim())submit(field.value)};
  const timer=setTimeout(listen,350);
  return {
-  syncStudio(next){paused=Boolean(next.veto);if(paused)stop()},
+  syncStudio(next){paused=Boolean(next.frozen);if(paused)stop()},
   destroy(){closed=true;clearTimeout(timer);stop()},
  };
 }
@@ -103,18 +103,18 @@ export function mountRun(el,s,submit){
  const tv=document.createElement('div');tv.className='tv';tv.append(canvas);el.prepend(tv);
  let mask=0,id,retryAt=0;
  function key(e){
-  if(!(e.code in keys)||s.veto||e.ctrlKey||e.altKey||e.metaKey)return;
+  if(!(e.code in keys)||s.frozen||e.ctrlKey||e.altKey||e.metaKey)return;
   e.preventDefault();if(e.type==='keydown')held.add(e.code);else held.delete(e.code);
  }
  el.querySelectorAll('[data-key]').forEach(b=>{
-  b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);if(!s.veto)held.add(b.dataset.key)};
+  b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);if(!s.frozen)held.add(b.dataset.key)};
   b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>held.delete(b.dataset.key);
   b.oncontextmenu=e=>e.preventDefault();
  });
  const blur=()=>held.clear();
  addEventListener('keydown',key);addEventListener('keyup',key);addEventListener('blur',blur);
  function frame(){
-  if(!s.veto){
+  if(!s.frozen){
    const elapsed=s.phaseMs-(s.deadline-Date.now()-s.offset)-countdown;
    const until=Math.min(frames,Math.floor(elapsed*.06));
    const next=[...held].reduce((a,k)=>a|keys[k],0);
@@ -131,7 +131,7 @@ export function mountRun(el,s,submit){
   id=requestAnimationFrame(frame);
  }
  frame();
- return {syncStudio(next){s=next;if(next.veto)blur()},destroy(){
+ return {syncStudio(next){s=next;if(next.frozen)blur()},destroy(){
   cancelAnimationFrame(id);removeEventListener('keydown',key);removeEventListener('keyup',key);removeEventListener('blur',blur);
  }};
 }

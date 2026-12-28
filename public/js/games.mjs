@@ -187,7 +187,7 @@ function buzzerView(s, act) {
   else if (d.stage === 'answer') low = mine ? `<form id="reply" autocomplete="off" class="reply side${s.me}"><input id="field" maxlength="60" placeholder="Deine Antwort" aria-label="Deine Antwort"><button class="go">Antworten</button></form>` : `<p class="other-turn side${1 - s.me}">${esc(other)} hat gebuzzert und muss jetzt liefern.</p>`;
   else { const l = d.last, name = l.by === null ? '' : s.players[l.by].name; low = `<div class="verdict ${l.by === null ? '' : l.right ? 'good' : 'bad'}">${l.by === null ? '<p>Niemand hat gebuzzert.</p>' : `<p><b>${esc(name)}</b> sagt: ${l.text ? `„${esc(l.text)}“` : 'nichts'}</p>`}<strong>${esc(l.answer)}</strong><p>${l.point === null ? 'Geht an niemanden.' : `Geht an ${esc(s.players[l.point].name)}`}</p></div>`; }
   $('app').innerHTML = card('buzzer', `${duelHead(s, slots(d.wins[0], d.need, 0), slots(d.wins[1], d.need, 1))}<h1 class="buzz-q" id="buzzQ">${esc(d.prompt)}</h1>${low}`);
-  if (d.stage === 'read') { const words = d.prompt.split(' '), q = $('buzzQ'); q.innerHTML = words.map(w => `<span>${esc(w)}</span>`).join(' '); const all = [...q.children], begin = d.since - s.offset; const tick = () => { if (!q.isConnected) return; const n = calm() ? 99 : ((s.veto ? s.veto.since - s.offset : Date.now()) - begin) / 190; all.forEach((x, i) => x.classList.toggle('in', i < n)); if (n < all.length) requestAnimationFrame(tick); }; tick(); $('buzz').onclick = () => act('play', { move: 'buzz', step: d.step, round: s.round }); }
+  if (d.stage === 'read') { const words = d.prompt.split(' '), q = $('buzzQ'); q.innerHTML = words.map(w => `<span>${esc(w)}</span>`).join(' '); const all = [...q.children], begin = d.since - s.offset; const tick = () => { if (!q.isConnected) return; const n = calm() ? 99 : ((s.frozen ? s.frozen.since - s.offset : Date.now()) - begin) / 190; all.forEach((x, i) => x.classList.toggle('in', i < n)); if (n < all.length) requestAnimationFrame(tick); }; tick(); $('buzz').onclick = () => act('play', { move: 'buzz', step: d.step, round: s.round }); }
   if (d.stage === 'answer' && mine) { $('field').focus(); $('reply').onsubmit = e => { e.preventDefault(); act('play', { move: 'answer', text: $('field').value, round: s.round }); }; }
 }
 /* Die Leinwand im Studio zeigt dasselbe Rätsel wie die Karte. */
@@ -204,8 +204,8 @@ function pictureView(s, act) {
   $('app').innerHTML = card('picture', `${duelHead(s, slots(d.wins[0], d.need, 0), slots(d.wins[1], d.need, 1))}<div class="puzzle"><figure><div class="puzzle-img" id="puzzle"></div><figcaption id="credit"></figcaption></figure><div class="puzzle-side"><p class="asked">Bild ${d.number}</p><h1>${ask}</h1>${d.hint ? `<p class="hint">Gesucht: <b>${esc(d.hint)}</b></p>` : ''}${wrong}${low}</div></div>`);
   $('puzzle').append(puzzle.canvas); $('puzzle').setAttribute('role', 'img'); $('puzzle').setAttribute('aria-label', d.stage === 'show' ? d.last.answer : 'Das Bild ist noch nicht ganz zu erkennen');
   const p = puzzle; if (d.stage !== 'load' && !p.asked) { p.asked = true; photoData(d.photoId).then(photo => photo?.src ? p.load(photo.src) : Promise.reject()).catch(() => { if (puzzle === p) p.failed = true; }); }
-  p.running = d.stage === 'read' && !s.veto; const began = d.since - s.offset, from = p.progress, shown = d.shown / d.reveal, start = performance.now();
-  const goal = () => d.stage === 'load' ? 0 : d.stage === 'read' ? (d.shown + Math.max(0, (s.veto ? s.veto.since - s.offset : Date.now()) - began)) / d.reveal : d.stage === 'answer' ? shown : from + (1 - from) * Math.min(1, (performance.now() - start) / (calm() ? 1 : 650));
+  p.running = d.stage === 'read' && !s.frozen; const began = d.since - s.offset, from = p.progress, shown = d.shown / d.reveal, start = performance.now();
+  const goal = () => d.stage === 'load' ? 0 : d.stage === 'read' ? (d.shown + Math.max(0, (s.frozen ? s.frozen.since - s.offset : Date.now()) - began)) / d.reveal : d.stage === 'answer' ? shown : from + (1 - from) * Math.min(1, (performance.now() - start) / (calm() ? 1 : 650));
   const run = () => { if (puzzle !== p || !p.canvas.isConnected) return; const k = goal(); p.draw(k); if (p.failed) $('credit').textContent = 'Das Foto lädt bei dir gerade nicht.'; if (d.stage === 'read' || d.stage === 'load' || !p.ready || k < 1 && d.stage === 'show') puzzleLoop = requestAnimationFrame(run); }; run();
   if (d.stage === 'show') photoData(d.photoId, true).then(f => { const el = $('credit'); if (!el || puzzle !== p || !f) return; if (!f.fileUrl) { el.textContent = f.author; return; } const a = document.createElement('a'); a.href = f.fileUrl; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = `${f.author}, ${f.license}`; el.replaceChildren('Foto: ', a); });
   if ($('buzz')) $('buzz').onclick = () => act('play', { move: 'buzz', step: d.step, round: s.round });
@@ -243,7 +243,7 @@ function drawNotes(s, act) {
 function sayIt(s, act, text) { notes.sent = { text, at: s.desk.said.length }; act('play', { move: 'say', text, round: s.round }); }
 function topicChoiceView(s, act) {
   clear();
-  const d = s.desk, mine = d.turn === s.me, canChoose = mine && !s.veto;
+  const d = s.desk, mine = d.turn === s.me, canChoose = mine && !s.frozen;
   const chooser = esc(s.players[d.turn].name);
   $('app').innerHTML = card(d.kind, `<div class="name-head"><h1>Themenwahl</h1><p class="turn side${d.turn}">${mine ? 'Du wählst' : chooser + ' wählt'}</p></div>
     <ul class="name-topics" aria-label="Themen für diese Runde">${d.choices.map((topic, choice) => `<li><button type="button" class="topic-choice" data-topic="${choice}" ${canChoose ? '' : 'disabled'}><strong>${esc(topic.title)}</strong><span>${esc(topic.prompt)}</span></button></li>`).join('')}</ul>

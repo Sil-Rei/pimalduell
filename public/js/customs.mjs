@@ -28,7 +28,7 @@ export function customsView(s, act) {
   const field = (id, label, button) => `<form class="say-form" id="${id}" autocomplete="off"><input id="field" maxlength="90" aria-label="${label}" placeholder="${label}" value="${esc(typed.text)}"><button class="go plain">${button}</button></form>`;
   const wireForm = (id, move) => { const f = $(id); if (!f) return; $('field').oninput = e => { typed.text = e.target.value; audio.detent(.9 + Math.random() * .4, 'tock', .14); }; f.onsubmit = e => { e.preventDefault(); if ($('field').value.trim()) { send(move, { text: $('field').value }); } }; if (matchMedia('(pointer:fine)').matches && thief) $('field').focus({ preventScroll: true }); };
   function paint(n) {
-    if (n.desk?.kind !== 'customs' || n.desk.stage !== 'check' || n.desk.index !== d.index) return; now = n; const q = n.desk, open = q.asked.at(-1)?.a === null, spoken = q.asked.length * 2 - (open ? 1 : 0), next = [spoken, q.dog, Boolean(n.veto)].join(); if (next === sig) return; sig = next;
+    if (n.desk?.kind !== 'customs' || n.desk.stage !== 'check' || n.desk.index !== d.index) return; now = n; const q = n.desk, open = q.asked.at(-1)?.a === null, spoken = q.asked.length * 2 - (open ? 1 : 0), next = [spoken, q.dog, Boolean(n.frozen)].join(); if (next === sig) return; sig = next;
     const box = $('uwe'); if (q.dog !== null) { box.className = 'uwe there ' + (q.dog ? 'bark' : 'calm'); $('uweSays').textContent = q.dog ? 'WAU!' : 'Gähn.'; if (sniffed === null) { sniffed = q.dog; } }
     $('talk').innerHTML = q.asked.length ? q.asked.map(x => `<li class="cop side${1 - q.turn}">${esc(x.q)}</li><li class="thief side${q.turn} ${x.a === null ? 'dots' : ''}">${x.a === null ? '<i></i><i></i><i></i>' : esc(x.a)}</li>`).join('') : `<li class="hush">${thief ? `${rival} mustert deinen Koffer. Ruhig bleiben.` : `${rival} schaut unschuldig. Zu unschuldig?`}</li>`;
     if (spoken > heard && heard) audio.play('flip', { gain: .45 }); heard = spoken || 1; const id = d.index + ':' + spoken; if (typed.id !== id) typed = { id, text: '' };
@@ -39,7 +39,7 @@ export function customsView(s, act) {
       $('dog').onclick = () => { $('dog').disabled = true; send('dog'); }; for (const [id, move] of [['wave', 'wave'], ['tear', 'open']]) $(id).onclick = () => { $('wave').disabled = $('tear').disabled = true; send(move); later(() => { if ($('wave')) $('wave').disabled = $('tear').disabled = false; }, 2000); };
     }
     app.querySelectorAll('[data-line]').forEach(b => b.onclick = () => { app.querySelectorAll('[data-line]').forEach(x => { x.disabled = true; }); send(thief ? 'say' : 'ask', { number: Number(b.dataset.line) }); later(() => app.querySelectorAll('[data-line]').forEach(x => { x.disabled = false; }), 2000); });
-    wireForm('sayForm', 'say'); wireForm('askForm', 'ask'); if (n.veto) $('ctrl').querySelectorAll('button,input').forEach(x => { x.disabled = true; });
+    wireForm('sayForm', 'say'); wireForm('askForm', 'ask'); if (n.frozen) $('ctrl').querySelectorAll('button,input').forEach(x => { x.disabled = true; });
   }
   paint(s); sounding({ syncStudio: paint, destroy() {} });
 }

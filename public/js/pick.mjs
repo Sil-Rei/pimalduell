@@ -24,5 +24,5 @@ export function patch(s) {
   return true;
 }
 addEventListener('keydown', e => {
-  const b = take && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName) && $('app').querySelectorAll('.pick:not(.gone) .offer')[Number(e.key) - 1]; if (b) b.click();
+  const b = take && $('pause').hidden && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName) && $('app').querySelectorAll('.pick:not(.gone) .offer')[Number(e.key) - 1]; if (b) b.click();
 });

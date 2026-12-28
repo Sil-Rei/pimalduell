@@ -15,7 +15,7 @@ export function tugView(s, act) {
   const clock = () => Date.now() + now.offset;
   function pop(i, text, bad) { const el = $('tugPop' + i); el.textContent = text; el.className = 'tug-pop' + (bad ? ' bad' : ''); void el.offsetWidth; el.classList.add('go'); const p = $('puller' + i); p.classList.remove('heave', 'oops'); void p.offsetWidth; p.classList.add(bad ? 'oops' : 'heave'); }
   function answer(k) {
-    const b = app.querySelectorAll('.tug-btn'); if (!b.length || b[0].disabled || now.veto) return; const n = now.desk.n; b.forEach(x => { x.disabled = true; }); b[k].classList.add('mine');
+    const b = app.querySelectorAll('.tug-btn'); if (!b.length || b[0].disabled || now.frozen) return; const n = now.desk.n; b.forEach(x => { x.disabled = true; }); b[k].classList.add('mine');
     act('play', { move: 'pull', n, number: k, round: now.round });
     // Kam der Zug nicht an, sind die Knöpfe gleich wieder da.
     later(() => { if (now.desk?.n === n && !slipping) b.forEach(x => { x.disabled = false; x.classList.remove('mine'); }); }, 1500);
@@ -44,7 +44,7 @@ export function tugView(s, act) {
     });
     if (id !== asked) { asked = id; low(d); }
     slip(d); if ($('tugNote')) $('tugNote').textContent = d.reach === 1 ? 'Ein einziger Zug entscheidet!' : d.reach < d.start ? 'Die Grube wächst!' : d.streak[me] % 3 === 2 ? 'Noch eine richtige, dann gibt es ein Hauruck!' : '';
-    if (n.veto) $('tugLow').querySelectorAll('.tug-btn').forEach(b => { b.disabled = true; }); else if (!slipping && !$('tugLow').querySelector('.mine')) $('tugLow').querySelectorAll('.tug-btn').forEach(b => { b.disabled = false; });
+    if (n.frozen) $('tugLow').querySelectorAll('.tug-btn').forEach(b => { b.disabled = true; }); else if (!slipping && !$('tugLow').querySelector('.mine')) $('tugLow').querySelectorAll('.tug-btn').forEach(b => { b.disabled = false; });
   }
   const key = e => { if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return; const k = { ArrowLeft: 0, KeyA: 0, ArrowRight: 1, KeyD: 1 }[e.code]; if (k === undefined || now.desk?.stage !== 'pull') return; e.preventDefault(); answer(k); };
   addEventListener('keydown', key); paint(s);

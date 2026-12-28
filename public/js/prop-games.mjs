@@ -162,7 +162,7 @@ export function mountProps(el,state,submit,draft){
   countLabel.textContent=preview?'Bühne einprägen':locked?'Eingeloggt':`${placed} von ${count} platziert`;
  }
  function put(id,slot){
-  if(!index.has(id)||preview||locked||state.veto)return;
+  if(!index.has(id)||preview||locked||state.frozen)return;
   const previous=places.indexOf(id);
   if(previous===slot)return;
   if(previous>=0)places[previous]=places[slot];
@@ -173,7 +173,7 @@ export function mountProps(el,state,submit,draft){
   render();
  }
  function dragStart(event,id){
-  if(!id||preview||locked||state.veto){event.preventDefault();return}
+  if(!id||preview||locked||state.frozen){event.preventDefault();return}
   event.dataTransfer.setData('text/plain',id);
   event.dataTransfer.effectAllowed='move';
  }
@@ -194,14 +194,14 @@ export function mountProps(el,state,submit,draft){
  trayEl.ondragover=e=>{if(!preview&&!locked){e.preventDefault();e.dataTransfer.dropEffect='move'}};
  trayEl.ondrop=e=>{
   e.preventDefault();
-  if(preview||locked||state.veto)return;
+  if(preview||locked||state.frozen)return;
   const i=places.indexOf(e.dataTransfer.getData('text/plain'));
   if(i>=0){places[i]=null;chosen=null;save();render()}
  };
  reset.onclick=()=>{places.fill(null);chosen=null;save();render()};
  send.onclick=()=>submit([...places]);
  function tick(){
-  const left=state.question.until-(state.veto?.since??(Date.now()+state.offset));
+  const left=state.question.until-(state.frozen?.since??(Date.now()+state.offset));
   if(left>0){progress.value=left;frame=requestAnimationFrame(tick);return}
   preview=false;
   audio.play('flip',{gain:.55});
