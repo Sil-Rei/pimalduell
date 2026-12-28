@@ -1,6 +1,6 @@
 # Pi mal Duell
 
-Browserbasierte 1v1-Gameshow zum Selfhosting: 23 Spiele mit 14.100 spielbaren Fragen und Aufgaben. Keine npm-Abhängigkeiten. Die Spielmechanik läuft vollständig lokal.
+Browserbasierte 1v1-Gameshow zum Selfhosting: 23 Spiele mit 16.640 spielbaren Fragen und Aufgaben. Keine npm-Abhängigkeiten. Die Spielmechanik läuft vollständig lokal.
 
 ## Studio ansehen
 
@@ -48,21 +48,21 @@ Lokal läuft der Server auf Port 8080, im Compose-Setup auf 18743. Änderbar üb
 | Kassensturz | 144 Warenkörbe mit je sechs Artikeln und 35 Sekunden Zeit. Wer mehr vom Budget ausgibt, ohne es zu überschreiten, gewinnt. |
 | Requisiten-Memory | 144 Bühnenaufbauten auf acht unterschiedlichen Anordnungen. Fünf Sekunden einprägen, dann 25 Sekunden zum Zurückstellen. Jeder richtige Platz zählt. |
 | Farbgefühl | Acht Märchenfiguren mit 32 Wollfarben. 4,5 Sekunden merken, dann 25 Sekunden nachmischen. Der kleinere Abstand in OKLab gewinnt. |
-| Diktat | 380 deutsche Aufnahmen mit der Windows-Stimme Katja. Standard, anspruchsvolle Rechtschreibung und Fachwörter wechseln sich ab. 45 Sekunden pro Satz. Weniger Zeichenfehler gewinnen. Bei gleich vielen Fehlern endet die Frage unentschieden. Leerzeichen werden vereinheitlicht. |
+| Diktat | 428 deutsche Aufnahmen mit der Windows-Stimme Katja. Standard, anspruchsvolle Rechtschreibung und Fachwörter wechseln sich ab. 45 Sekunden pro Satz. Weniger Zeichenfehler gewinnen. Bei gleich vielen Fehlern endet die Frage unentschieden. Leerzeichen werden vereinheitlicht. |
 | Gametime · Wollflucht | 64 Strecken, zwei gewonnene Läufe entscheiden. Nach drei Sekunden Countdown läuft die Strecke 20 Sekunden. A/D oder Pfeile zum Laufen, S oder ↓ zum Ducken, Leertaste oder ↑ zum Springen. Jedes überstandene Hindernis zählt 75 Punkte, jedes Knäuel 25. Der Server wertet die Tasteneingaben aus. |
-| Pi mal Daumen | 594 Schätzfragen. Die Einheit steht direkt am Eingabefeld, mitgetippte Einheiten werden umgerechnet. |
+| Pi mal Daumen | 636 Schätzfragen. Die Einheit steht direkt am Eingabefeld, mitgetippte Einheiten werden umgerechnet. |
 | Was kostet der Spaß? | 70 Preise mit Foto und Beschreibung: Startpreise, Auktionen, Bauwerke, Ablösen. |
 | Zeitreise | 82 historische Bilder auf einem Zeitstrahl von 1820 bis heute einordnen. |
-| Wo liegt das denn? | 750 Ziele in Deutschland, Europa und der Welt per Pin finden: Städte, Flüsse, Gebirge, Landschaften, historische Orte und Ereignisse, Drehorte, Stadien. Bei Flüssen und Gebirgen zählt die nächste Stelle. |
+| Wo liegt das denn? | 1.000 Ziele in Deutschland, Europa und der Welt per Pin finden: Städte, Flüsse, Gebirge, Landschaften, historische Orte und Ereignisse, Drehorte, Stadien. Bei Flüssen und Gebirgen zählt die nächste Stelle. |
 | Falsch geparkt | 262 Kennzeichen zuordnen: deutsche Städte und Kreise, Österreich, Schweiz, 56 Länder, US-Bundesstaaten, Kanada und Australien. |
 | Flagge zeigen | 195 Flaggen dem richtigen Land zuordnen. |
 | Augenmaß | 134 Proben ohne Wissen: Uhr blind stoppen, Maß zapfen, Winkel öffnen, Kreise angleichen, Tomaten zählen. |
-| Ordnung muss sein | 63 Themen in 1.403 Zusammenstellungen, fünf Karten, 35 Sekunden. |
-| Nenn mir was | 235 Einzellisten und 3.978 spielbare Themenrunden. Bei zwei Themen wählt der Startspieler eines für beide aus. Wem in 16 Sekunden nichts einfällt, der verliert. |
-| Große Klappe | 2.831 Themenrunden. Bei zwei Themen wählt, wer das Bieten eröffnet. Jedes Thema hat mindestens 14 Einträge. Überbietet euch, wie viele Begriffe ihr schafft, bis einer „Zeig’s mir!“ sagt. Dann muss der andere liefern. |
+| Ordnung muss sein | 87 Themen in 1.976 Zusammenstellungen, fünf Karten, 35 Sekunden. |
+| Nenn mir was | 262 Einzellisten und 4.878 spielbare Themenrunden. Bei zwei Themen wählt der Startspieler eines für beide aus. Wem in 16 Sekunden nichts einfällt, der verliert. |
+| Große Klappe | 3.546 Themenrunden. Bei zwei Themen wählt, wer das Bieten eröffnet. Jedes Thema hat mindestens 14 Einträge. Überbietet euch, wie viele Begriffe ihr schafft, bis einer „Zeig’s mir!“ sagt. Dann muss der andere liefern. |
 | Buzzer-Duell | 710 Fragen. Bei falscher Antwort geht die Frage an das andere Pult. |
 | Was seh ich da? | 166 Bilder, die langsam erkennbar werden: unscharf, verdeckt, verpixelt oder ganz nah dran. Wer falsch buzzert, ist bei diesem Bild raus. |
-| Wer lügt? | 145 Behauptungen mit je bis zu zehn Namen. Beide sagen verdeckt Stimmt oder Lügt. Alle Namen werden durchgespielt, wer öfter recht hat, gewinnt. |
+| Wer lügt? | 157 Behauptungen mit je bis zu zehn Namen. Beide sagen verdeckt Stimmt oder Lügt. Alle Namen werden durchgespielt, wer öfter recht hat, gewinnt. |
 | Alles oder nichts | 1.083 Fragen aus 86 Themen. Beide starten mit 100 Wollknäueln und sehen erst nur das Thema. Dann wird verdeckt gesetzt, der Mindesteinsatz steigt von 5 auf 40. Fiese Fragen zahlen doppelt. Wer pleite ist, bekommt einmal 25 Knäuel vom Pfandleiher. Nach sechs Fragen gewinnt der größere Haufen. |
 | Fake-Lexikon | 149 Wörter, die es wirklich gibt. Beide erfinden eine Erklärung, dazu kommen die echte und zwei vom Haus. Die Wahrheit finden bringt einen Punkt, das andere Pult reinlegen auch. Bei drei Punkten ist Schluss, sofern einer vorn liegt, spätestens nach fünf Wörtern. |
 | Ohren auf! | 348 Klänge: 149 Geräusche, 151 rückwärts gesprochene Sätze und 48-mal drei Atzen auf einmal. Buzzern, dann eine von vier Antworten wählen. Bei falscher Antwort darf das andere Pult. |
@@ -116,6 +116,9 @@ Referenzen für neue Aufzählthemen:
 - [Mario-Kart-Strecken bei Nintendo](https://www.nintendo.com/ph/switch/aabp/course/index.html), [Pokédex](https://www.pokemon.com/de/pokedex) und [Studio-Ghibli-Filmografie](https://www.ghibli.jp/works/)
 - [Formel-1-Rennkalender 2024](https://www.formula1.com/en/racing/2024), [Olympische Sommerspiele](https://stillmed.olympics.com/media/Documents/Olympic-Games/Factsheets/The-Games-of-the-Olympiad.pdf) und [Olympische Winterspiele](https://stillmed.olympics.com/media/Documents/Olympic-Games/Factsheets/The-Olympic-Winter-Games.pdf)
 - Neue Wissens- und Sportthemen stützen sich unter anderem auf diese Kataloge. [IUPAC-Periodensystem](https://iupac.org/what-we-do/periodic-table-of-elements/), [USGS-Atlas der Mondnamen](https://planetarynames.wr.usgs.gov/Page/Moon1to1MAtlas), [Indische Verfassung, achter Anhang](https://www.indiacode.nic.in/bitstream/123456789/16124/1/the_constitution_of_india.pdf#page=222), [Offizieller Pokédex](https://www.pokemon.com/de/pokedex/chelast), [FIFA-Spielplan der Frauen-WM 2023](https://www.fifa.com/en/articles/fifa-womens-world-cup-australia-and-new-zealand-2023-match-schedule-football-soccer).
+
+- Runde zwei nutzt die Ortskoordinaten von Natural Earth, die Welterbe-Daten der UNESCO und benannte Monde aus der Entdeckungsliste des Jet Propulsion Laboratory. [Natural Earth Populated Places](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-populated-places/), [UNESCO World Heritage List](https://data.unesco.org/explore/dataset/whc001/), [JPL Planetary Satellite Discovery Circumstances](https://ssd.jpl.nasa.gov/sats/discovery.html).
+- Die neuen Sortierthemen nutzen unter anderem dokumentierte Starts und Preisverleihungen. [NASA-Missionsarchiv](https://science.nasa.gov/missions/), [Academy Awards Database](https://awardsdatabase.oscars.org/), [BVG-Linienübersicht](https://www.bvg.de/de/verbindungen/linienuebersicht), [Bundesliga-Archiv](https://www.bundesliga.com/de/bundesliga/tabelle/2024-2025).
 
 Weitere Referenzen für Buzzer, Schätzfragen, Sortieren und Aufzählspiele:
 

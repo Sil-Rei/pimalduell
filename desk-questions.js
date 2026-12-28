@@ -171,7 +171,7 @@ function readList({themes,title,prompt,raw},i){
   }
   return {id:'name-'+i,title,prompt,themes:themes||forName({title}),entries};
 }
-const singleNames = [...lists.map(([title,prompt,raw])=>({title,prompt,raw})),...require('./name-extra-questions'),...require('./name-studio-questions'),...require('./name-duell-questions'),...require('./name-finale-questions'),...require('./name-version2-questions')].map(readList);
+const singleNames = [...lists.map(([title,prompt,raw])=>({title,prompt,raw})),...require('./name-extra-questions'),...require('./name-studio-questions'),...require('./name-duell-questions'),...require('./name-finale-questions'),...require('./name-version2-questions'),...require('./name-round2-questions')].map(readList);
 const names = [...singleNames,...require('./name-combinations-questions')(singleNames)];
 // Hersteller und Oberbegriffe dürfen dabeistehen oder fehlen: „Nintendo Wii“ zählt als „Wii“, „Gouda Käse“ als „Gouda“.
 const EXTRA=new Set('der die das ein eine nintendo sony microsoft sega atari google apple samsung konsole spielkonsole handy kaese brot salat stadt land insel see fluss gebirge berg baum pflanze blume tier hund hunderasse fisch vogel wurst bier wein getraenk saft likoer schokolade eis suppe sauce sosse nudeln pizza burger gewuerz obst gemuese beere film serie spiel videospiel band rapper rapperin saenger saengerin trainer spieler team verein fc sv vfl vfb tsg borussia auto marke app'.split(' '));

@@ -3,6 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('nod
 process.env.PMD_PHOTO_CACHE_DIR=fs.mkdtempSync(path.join(os.tmpdir(),'pmd-'));
 const {post,get,match,next,toGuess,run,rooms,forward,dealt,current}=require('./test-helpers');
 const {bank,GAMES}=require('./server'),deck=require('./deck'),{THEMES}=require('./themes'),time=require('./time-questions'),price=require('./price-questions');
+const namesForPhotoTest=['PmdPrivatRot9c4a','PmdPrivatBlau9c4a'];
 const asked=[],jpeg=Buffer.from([0xff,0xd8,0xff,0xd9]);
 // Nachgestelltes Wikimedia: Titelbild suchen, Dateiangaben lesen, Vorschaubild laden.
 globalThis.fetch=async url=>{
@@ -19,14 +20,21 @@ run('Ablauf, Wertung, Fotos, Raumrechte',async()=>{
   for(const p of ['/','/style.css','/js/main.mjs','/stage.js','/atelier.js','/cast.js','/studio/stage.mjs','/studio/wool.mjs','/studio/figures.mjs','/studio/crowd.mjs','/studio/set.mjs','/studio/fx.mjs','/studio/arena.mjs','/studio/gags.mjs','/studio/post.mjs','/studio/worlds.mjs','/js/icons.mjs','/stage-audio.js','/show.js','/craft.css','/js/picture.mjs','/js/games.mjs','/js/splat.mjs','/audio/splat.mp3','/audio/gavel.mp3','/js/eye.mjs','/media/map-states.json','/js/map.mjs','/three.js','/fonts/anybody.woff2','/audio/theme.mp3','/media/map-world.json','/media/atlas-a.png']){const r=await get(p);assert.equal(r.status,200,p);await r.arrayBuffer();}
   for(const p of ['/server.js','/time-questions.js','/sign-art.json','/geo-shapes.json','/../server.js','/%2e%2e/server.js','/js/../../server.js','/voice/index.json'])assert.equal((await get(p)).status,404,p);
   // Raum und Rechte
-  const [cs,c]=await post('create',{name:'Ada',total:5,games:['estimate','quatsch'],themes:['wissen']});assert.equal(cs,200);assert.deepEqual(c.state.games,['estimate']);
+  const [cs,c]=await post('create',{name:namesForPhotoTest[0],total:5,games:['estimate','quatsch'],themes:['wissen']});assert.equal(cs,200);assert.deepEqual(c.state.games,['estimate']);
   const a={code:c.state.code,token:c.token};assert.equal((await post('start',a))[0],400);
-  const [,j]=await post('join',{code:a.code,name:'Bob'}),b={code:a.code,token:j.token};
+  const [,j]=await post('join',{code:a.code,name:namesForPhotoTest[1]}),b={code:a.code,token:j.token};
   assert.equal((await post('join',{code:a.code,name:'Cem'}))[0],409);assert.equal((await post('state',{code:a.code,token:'x'}))[0],403);assert.equal((await post('settings',{...b,total:9}))[0],400);
   // wait antwortet sofort bei alter Version und sonst erst bei einer Änderung
   const v=(await post('state',a))[1].v,waiting=post('wait',{...a,v});await new Promise(r=>setTimeout(r,60));await post('settings',{...a,scoring:'rising'});const [,woken]=await waiting;assert.equal(woken.scoring,'rising');assert.ok(woken.v>v);
   const [,s]=await post('start',a),room=rooms.get(a.code),m={a,b,room};assert.equal(s.phase,'intro');assert.ok(!s.question);
   assert.equal((await next(m,'intro')).phase,'announce');assert.equal(room.firstTime,true);
+  // Für den Fototest braucht die erste Schätzfrage ein Bild.
+  const cards=dealt(m),photoIndex=cards.findIndex(q=>q.imageTitle);
+  if(photoIndex>0)[cards[0],cards[photoIndex]]=[cards[photoIndex],cards[0]];
+  if(photoIndex<0){
+    const dealtIds=new Set(room.sets.flatMap(set=>set.questions.map(q=>q.id)));
+    cards[0]=bank.find(q=>q.imageTitle&&q.themes.includes('wissen')&&!dealtIds.has(q.id));
+  }
   const g=await toGuess(m);assert.equal(g.phase,'guess');assert.ok(!('answer'in g.question)&&!('note'in g.question));assert.ok(g.deadline-g.now<=60000);
   const photo=await (await get('/api/photo/'+g.question.photoId)).json();assert.ok(photo.photo.src.startsWith('data:image/jpeg'));assert.equal(photo.photo.author,'Test Author');
   assert.equal((await get('/api/photo/time-0')).status,404);
@@ -86,6 +94,6 @@ run('Ablauf, Wertung, Fotos, Raumrechte',async()=>{
   // Augenmaß: freie Zahl auf der Skala, Lösungen zum Schätzen bleiben geheim
   k=await match({games:['eye'],total:9});const kinds=new Set();for(const g of k.room.sets)for(const q of g.questions)kinds.add(q.kind);assert.equal(kinds.size,7);y=await toGuess(k);{const q=current(k);assert.ok(!('answer'in y.question));assert.equal((await post('guess',{...k.a,round:1,guess:q.max+1}))[0],400);assert.equal((await post('guess',{...k.a,round:1,guess:'5'}))[0],400);await post('guess',{...k.a,round:1,guess:q.answer});y=(await post('guess',{...k.b,round:1,guess:q.answer*.8}))[1];assert.equal(y.result.entries[0].won,true);assert.ok(y.result.setup.kind);}
   assert.equal((await post('leave',mix.b))[0],200);assert.equal((await post('state',mix.a))[0],404);
-  assert.ok(asked.length>0&&asked.every(u=>!/Ada|Bob/.test(u)));
+  assert.ok(asked.length>0&&asked.every(url=>namesForPhotoTest.every(name=>!url.includes(name))));
   return Object.entries(deck.counts()).map(([k,n])=>k+' '+n).join(', ');
 });
