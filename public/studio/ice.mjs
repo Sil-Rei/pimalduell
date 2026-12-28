@@ -48,7 +48,7 @@ function cart() {
   return k;
 }
 export function createIce(scene, shadows, host) {
-  let plain = null, dressed = null, mesh = null, shade, bones, on = false, from = -99, off = -99, thud = false;
+  let dressed = null, mesh = null, shade, bones, on = false, from = -99, off = -99, thud = false;
   function make() {
     // Die Glocken hängen am Bügel und schwingen einzeln
     const k = cart(); k.tube([[-1.24, 2.14, -.3], [0, 2.2, -.3], [1.24, 2.14, -.3]], .03, { color: BRASS, mat: YARN, steps: 10, seg: 7 }); const joints = [[-1, 0, 0, 0]]; [-1.02, -.76, .76, 1.02].forEach((x, i) => { joints.push([0, x, 2.14, -.3]); k.group({ at: [x, 2.14, -.3], bone: i + 1 }, () => { k.tube([[0, 0, 0], [0, -.08, 0]], .012, { color: DARK, steps: 2, seg: 4 }); k.lathe([[.03, -.07], [.075, -.12], [.09, -.23], [.135, -.3]], { color: BRASS, mat: FOIL, seg: 18 }); k.ball(.035, undefined, undefined, { color: DARK, seg: 7, at: [0, -.31, 0] }); }); });
@@ -57,8 +57,8 @@ export function createIce(scene, shadows, host) {
   const wearIt = g => { host.group.geometry = host.caster.geometry = g; };
   return {
     get on() { return on; },
-    start(t) { if (on) return; if (!mesh) make(); plain ||= host.group.geometry; dressed ||= buildPerson(SELLER); wearIt(dressed); on = true; from = t; thud = false; },
-    stop(t) { if (!on) return; on = false; off = t; wearIt(plain); if (host.busy?.kind === 'dondurma') host.busy = null; },
+    start(t) { if (on) return; if (!mesh) make(); host.plain ||= host.group.geometry; dressed ||= buildPerson(SELLER); wearIt(dressed); on = host.iced = true; from = t; thud = false; },
+    stop(t) { if (!on) return; on = host.iced = false; off = t; wearIt(host.wear || host.plain); if (host.busy?.kind === 'dondurma') host.busy = null; },
     update(t, calm, bang) {
       if (!mesh) return; const a = t - from, b = t - off; mesh.visible = shade.visible = on || b < .7; if (!mesh.visible) return;
       if (on && !(host.busy && t < host.busy.until)) host.gesture('dondurma', 60, t);

@@ -12,6 +12,7 @@ import { CURTAIN } from './partyworlds.mjs';
 import { createJokers } from './jokers.mjs';
 import { createWheel } from './wheel.mjs';
 import { createIce } from './ice.mjs';
+import { createRapper } from './rapper.mjs';
 import { createTower } from './tower.mjs';
 import { createBlanks } from './blanks.mjs';
 import { createEmotes, EMOTES } from './emotes.mjs';
@@ -98,7 +99,7 @@ function build() {
     if (!morph.active) { dressing.settle(t); light.uFloorA.value = light.uFloorB.value; light.uWipe.value.set(99, 99, 0); roll.v = 0; post.flash.value = 0; for (const a of [...players, host]) a.panic = 0; }
   }
   function endIntro() { if (!intro) return; intro = null; post.flash.value = 0; plane.boom.visible = false; gags.six(null); confetti.stop(); plane.mesh.visible = plane.shade.visible = false; host.group.visible = true; roll.v = 0; card3(''); players.forEach(p => p.play('idle', t)); fromCam = null; shot = 'none'; go('wide', .1); shotAt = t; }
-  const jokers = createJokers(scene, shadows, players, DESK_X, DESK_Z), emotes = createEmotes(shadows, players, renderer, light), spinner = createWheel(scene, shadows, players), stand = createIce(scene, shadows, host), tower = createTower(scene, shadows), blanks = createBlanks(scene, shadows, players, host, { shake(v) { shake = max(shake, v); }, play: sound });
+  const jokers = createJokers(scene, shadows, players, DESK_X, DESK_Z), emotes = createEmotes(shadows, players, renderer, light), spinner = createWheel(scene, shadows, players), stand = createIce(scene, shadows, host), rapper = createRapper(host), tower = createTower(scene, shadows), blanks = createBlanks(scene, shadows, players, host, { shake(v) { shake = max(shake, v); }, play: sound });
   // ---------- Kommandos ----------
   let held = null, lastWall = null;
   const cues = {
@@ -178,7 +179,7 @@ function build() {
     const speaking = body.dataset.speaking === 'host'; host.talk = mix(host.talk, speaking ? clamp(level() * 1.25) : 0, 1 - Math.exp(-dt * 26)); const demoTalk = body.classList.contains('demo') && globalThis.StageAudio?.speaking?.(); if (demoTalk) host.talk = .5 + .5 * sin(t * 17);
     const lean = focus === 0 ? -1 : focus === 1 ? 1 : 0; host.gaze[0] = mix(host.gaze[0], lean * .9, 1 - Math.exp(-dt * 5)); host.look[0] = lean * .5; players.forEach((p, i) => { const other = focus !== null && focus !== i ? (i ? -1 : 1) : speaking && sin(t * .7 + i * 2) > .1 ? (i ? -.6 : .6) : 0; p.gaze[0] = mix(p.gaze[0], other * 1.25, 1 - Math.exp(-dt * 4)); p.look[0] = other * .8; });
     if (intro) { const a = t - intro.from; host.group.position.set(a > 3.9 && a < LAND ? plane.hostX(a) : 0, a > 3.9 && a < LAND ? plane.hostY(a) : .37, -.75); if (a > 3.9 && a < LAND) host.act = 'cheer'; else if (host.act === 'cheer') host.act = 'idle'; } else { if (host.act === 'cheer') host.act = 'idle'; host.group.position.set(0, .37, -.75); }
-    for (const a of players) a.update(t, dt, rest); host.update(t, dt, rest); catUpdate(dt); desks.update(t); wall.update(t); if (wall.mode === 'picture' && (ready & 7) === 0) wall.refresh(); air.update(rest ? 0 : t); dressing.update(rest ? 60 : t, dt, light); crowd.update(t, dt, tower.on ? 0 : crowdTalks()); confetti.update(t); trophy.update(t); tomatoes.update(t, players); rescue.update(t); jokers.update(t); emotes.update(t); spinner.update(t); stand.update(t, rest, () => { shake = max(shake, .8); sound('hit', { gain: .5, rate: .8 }); }); blanks.update(t); tower.update(t, dt, rest, tower.on && crowdTalks() ? .45 + .4 * abs(sin(t * 13) * sin(t * 5.3)) : 0, () => { shake = max(shake, .5); });
+    for (const a of players) a.update(t, dt, rest); host.update(t, dt, rest); catUpdate(dt); desks.update(t); wall.update(t); if (wall.mode === 'picture' && (ready & 7) === 0) wall.refresh(); air.update(rest ? 0 : t); dressing.update(rest ? 60 : t, dt, light); if (!morph.active || morph.age > MORPH[dressing.id][1]) rapper.update(dressing.id === 'rhyme'); crowd.update(t, dt, tower.on ? 0 : crowdTalks()); confetti.update(t); trophy.update(t); tomatoes.update(t, players); rescue.update(t); jokers.update(t); emotes.update(t); spinner.update(t); stand.update(t, rest, () => { shake = max(shake, .8); sound('hit', { gain: .5, rate: .8 }); }); blanks.update(t); tower.update(t, dt, rest, tower.on && crowdTalks() ? .45 + .4 * abs(sin(t * 13) * sin(t * 5.3)) : 0, () => { shake = max(shake, .5); });
     if (intro) playIntro(dt); frameWhenFree(dt); morphStep(dt); if (after && !morph.active) { go(...after); after = null; } applyCamera(); post.focus.set(eye.distanceTo(aim), shot === 'gag' || /^(p\d|roll|crowd)/.test(shot) ? 3.2 : 7.5, morph.active ? .3 : 1); gags.update(t, dt, rest, camera, energy);
     // Flaum, solange die Grafikkarte Luft hat
     { const v = look.fuzz && !near; for (const a of [...players, host]) a.fluffy(v); gagStar?.fluffy(look.fuzz && shot === 'gag'); }

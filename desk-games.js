@@ -17,6 +17,7 @@ const bidRound=item=>({id:'bid-'+item.id,type:'bid',category:'Große Klappe',ite
 const partyDuel=(type,items)=>({id:type+'-'+items[0].id,type,category:items[0].category,items});
 const curlingRound=item=>({id:item.id,type:'curling',category:'Klorollen-Curling',items:[item]});
 const tugRound=item=>({id:item.id,type:'tug',category:'Tauziehen',items:[item]});
+const rhymeRound=item=>({id:item.id,type:'rhyme',category:'Reim dich!',items:[item]});
 const liarRound=topic=>({id:topic.id,type:'liar',category:'Wer lügt?',topic,cards:dealCards(topic)});
 /* Zehn Namen, etwa halb wahr, halb gelogen. Leichte kommen zuerst, und nie mehr als dreimal dasselbe hintereinander. */
 function dealCards(topic){
@@ -118,7 +119,7 @@ function redo(d,q,item,now){
   set(d,'read',T.read,now);
 }
 /* Kann dieses Pult gerade etwas tun? Nur dann lohnt sich der Klopapier-Joker. */
-const BUSY={pull:()=>true,pack:(d,i)=>d.turn===i,check:(d,i)=>d.turn!==i||d.asked.at(-1)?.a===null,read:(d,i)=>!d.out?.[i],answer:(d,i)=>d.by===i,listen:()=>true,guess:(d,i)=>d.by===i,stake:(d,i)=>d.stakes[i]===null,ask:(d,i)=>d.picks[i]===null,write:(d,i)=>d.texts[i]===null,vote:(d,i)=>d.picks[i]===null,aim:(d,i)=>d.turn===i,choose:(d,i)=>d.turn===i,play:(d,i)=>d.turn===i,bid:(d,i)=>d.turn===i,proof:(d,i)=>d.turn===i};
+const BUSY={pull:()=>true,judge:(d,i)=>d.turn!==i,pack:(d,i)=>d.turn===i,check:(d,i)=>d.turn!==i||d.asked.at(-1)?.a===null,read:(d,i)=>!d.out?.[i],answer:(d,i)=>d.by===i,listen:()=>true,guess:(d,i)=>d.by===i,stake:(d,i)=>d.stakes[i]===null,ask:(d,i)=>d.picks[i]===null,write:(d,i)=>d.texts[i]===null,vote:(d,i)=>d.picks[i]===null,aim:(d,i)=>d.turn===i,choose:(d,i)=>d.turn===i,play:(d,i)=>d.turn===i,bid:(d,i)=>d.turn===i,proof:(d,i)=>d.turn===i};
 const busy=(d,i)=>!d.done&&Boolean(BUSY[d.stage]?.(d,i));
 /* Während eines Einspruchs steht die Uhr. */
 function pause(d,ms){d.since+=ms;d.deadline+=ms;d.step++;if(d.slip)d.slip=d.slip.map(t=>t&&t+ms);}
@@ -210,4 +211,4 @@ function result(d,q){
   const rest=list.entries.filter((_,i)=>!d.taken.has(i)).map(e=>e.label);
   return {title:list.title,question:list.prompt,detail:d.said.length+' von '+list.entries.length+' genannt',missing:rest.slice(0,14),more:Math.max(0,rest.length-14),tallies:[0,1].map(i=>d.said.filter(s=>s.by===i).length+' genannt'),reason,winner};
 }
-module.exports={busy,partyDuel,curlingRound,tugRound,bidRound,redo,pause,buzzerDuel,nameRound,pictureDuel,liarRound,ready,nextPicture,begin,tick,play,draft,view,result,T};
+module.exports={busy,partyDuel,curlingRound,tugRound,rhymeRound,bidRound,redo,pause,buzzerDuel,nameRound,pictureDuel,liarRound,ready,nextPicture,begin,tick,play,draft,view,result,T};

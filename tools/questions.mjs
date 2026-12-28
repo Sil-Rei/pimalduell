@@ -33,7 +33,6 @@ const stable = q => {
   if (q.type === 'tug') return q.asks;
   if (q.type === 'customs') return q.goods;
   if (q.type === 'rhythm') return q.pattern;
-  if (q.type === 'arcade') return q.seed;
   if (q.type === 'color') return [q.figure,q.answer];
   if (q.type === 'ears') return [q.keys,xtext(q)];
   if (q.type === 'plate' || q.type === 'flag') return q.svg();
@@ -43,7 +42,7 @@ const stable = q => {
   return normalize(xtext(q)) || normalize(q.answer);
 };
 function xtext(q){return q.claim || q.word || q.prompt || q.title || q.answer;}
-const isText = q => ['allin','buzzer','estimate','map','time','liar','name','bid','lexikon','dictation'].includes(q.type);
+const isText = q => ['allin','buzzer','estimate','map','time','liar','name','bid','lexikon','dictation','rhyme'].includes(q.type);
 const inventory = [], counts = {}, issues = [];
 for (const mode of modes) {
   const pool = deck.catalogue(mode);

@@ -75,12 +75,6 @@ export const HOST = {
     '[deadpan] Wir schreiben ein Diktat. Autokorrektur gilt als Betrug und als Charakterschwäche. Weniger Fehler gewinnen.',
   ],
   'title-dictation': ['[sternly] Hefte raus, Diktat!', '[mischievously] Seite, Datum, Rand lassen!', '[deadpan] Das Komma ist auch nur ein Mensch.', '[cheerfully] Spitzt die Stifte, spitzt die Ohren!', '[sternly] Und keiner guckt beim Nachbarn!'],
-  'rules-arcade': [
-    '[excited] Gametime! Lauft los, springt über die Kisten, duckt euch unter den Ästen. Jedes Hindernis bringt Punkte, jedes Wollknäuel noch mehr!',
-    '[excited] Jetzt wird gezockt! Springen, ducken, Wolle sammeln. Wer mehr Punkte erläuft, gewinnt. [deadpan] Endlich Sport. Im Sitzen.',
-    '[mischievously] Finger warm machen! Ihr rennt, ihr springt, ihr duckt euch. Wer mit dem Kopf bremst, ist selber schuld.',
-  ],
-  'title-arcade': ['[excited] Gametime!', '[excited] Finger warm, es wird gerannt!', '[mischievously] Lauf, kleines Wollknäuel, lauf!', '[deadpan] Und Mama sagte, davon wird man nichts.', '[excited] Auf die Plätze, fertig, Wolle!'],
   'rules-time': [
     '[cheerfully] Zeitreise! Ihr seht ein historisches Bild und schiebt den Zeiger auf das richtige Jahr. Je näher, desto besser.',
     '[mischievously] Wir reisen durch die Zeit! Bild ansehen, Jahr einstellen, wer näher landet, gewinnt. Bitte unterwegs keine Vorfahren überfahren.',
@@ -234,6 +228,22 @@ export const HOST = {
   'wheel-fisch': ['[laughs] Klatsch! Frischer Fisch, frisch ins Gesicht!', '[deadpan] Ein Fisch. Der guckt genauso dumm wie du.'],
   'wheel-furz': ['[laughs] Ein Furzkissen! Und weg ist es!', '[deadpan] Das war das Kissen. Ganz sicher.'],
   'wheel-miss': ['[chuckles] Niete!', '[deadpan] Nix. Dann halt mit der Hand.', '[mischievously] Leer. Wie das Regal damals.', '[sighs] Schade. Kein Blatt, nirgends.'],
+  // Reim dich!
+  'rules-rhyme': [
+    '[excited] Reim dich! Ich werfe euch ein Wort hin, und ihr reimt abwechselnd. Mit jedem Reim wird die Zeit knapper. Wem nichts mehr einfällt, der fliegt!',
+    '[mischievously] Reim dich, oder ich fress dich! Immer im Wechsel, nichts doppelt. Kennt keiner euer Wort, entscheidet das andere Pult. Also schön überzeugend lügen!',
+    '[deadpan] Jetzt wird gereimt. Goethe konnte das. Goethe war aber auch nüchtern. Abwechselnd reimen, wer zuerst schweigt, hat verloren.',
+  ],
+  'title-rhyme': ['[excited] Reim dich!', '[mischievously] MC Joachim Jürgen ist am Mikrofon! Jo!', '[deadpan] Reim dich, oder ich fress dich.', '[excited] Mikro an, Hirn an, los!', '[cheerfully] Lyrik! Aber die gute, vom Klo!'],
+  ...both('rhyme-go', ['[excited] {A}, leg los!', '[mischievously] {A} zuerst. Sprich dich aus!', '[excited] Mikro frei für {A}!', '[deadpan] {A}, blamier dich.']),
+  'rhyme-flow': ['[excited] Das flutscht ja richtig!', '[laughs] Zwei Dichter! Und keiner ganz dicht!', '[surprised] Hört, hört! Schiller dreht sich im Grab. Im Takt!', '[excited] Weiter, weiter! Die Bude kocht!'],
+  'rhyme-fast': ['[mischievously] So, jetzt drehe ich die Uhr schneller.', '[excited] Die Zeit wird knapp! Reimen, nicht denken!', '[dramatically] Jetzt wird gehechelt!'],
+  'rhyme-same': ['[chuckles] Das ist dasselbe Wort, du Schlawiner!', '[deadpan] Ein Wort auf sich selbst reimen. Mutig.', '[mischievously] Netter Versuch. Das hab ich doch gerade gesagt!'],
+  'rhyme-taken': ['[laughs] Hatten wir schon!', '[deadpan] Das war schon dran. Zuhören hilft.', '[mischievously] Gebraucht! Ich will Neuware!'],
+  'rhyme-no': ['[laughs] Das reimt sich ja überhaupt nicht!', '[wincing] Aua! Meine Ohren!', '[deadpan] In welchem Dorf reimt sich das?', '[surprised] Das war kein Reim, das war ein Unfall!'],
+  ...both('rhyme-judge', ['[conspiratorially] Noch nie gehört! {A}, gilt das?', '[mischievously] Das steht in keinem Wörterbuch. {A} entscheidet!', '[surprised] Was soll das sein? {A}, dein Urteil!', '[deadpan] Ein Wort aus eigener Herstellung. {A}, lässt du das durch?']),
+  ...both('rhyme-veto', ['[laughs] {A} sagt nein! Neuer Reim, {B}, zack zack!', '[dramatically] Abgelehnt! {B}, die Uhr läuft!', '[mischievously] {A} kennt keine Gnade!', '[deadpan] Erfunden und erwischt. Weiter, {B}.']),
+  'rhyme-pass': ['[chuckles] Na gut. Der Duden weint.', '[laughs] Durchgewinkt! Hier darf ja jeder dichten!', '[surprised] Das geht durch? In meiner Show?', '[deadpan] Gilt. Ich schäme mich für uns alle.'],
   // Klorollen-Curling
   'rules-curling': [
     '[excited] Klorollen-Curling! Jeder hat drei Rollen, geschoben wird abwechselnd. Wessen Rolle am Ende am nächsten an der Mitte liegt, der gewinnt. Wegkicken ist ausdrücklich erwünscht!',
@@ -371,6 +381,9 @@ export const CROWD = {
   mud: [
     ['ultra', '[shouting] Platsch! Platsch! Platsch!'], ['berlin', '[laughs] Kiek ma, ne Moorleiche!'], ['klara', '[outraged] Das hat mir auf den Mantel gespritzt!'], ['inge', '[mischievously] Schätzchen, dafür zahl ich im Kurbad achtzig Euro!'], ['kaan', '[laughs] Bruder, die Sneaker! Die Sneaker!'], ['opa', '[laughs] Endlich mal ein Sport, den ich verstehe!'],
   ],
+  rap: [
+    ['kaan', '[excited] Bruder, der hat Flow!'], ['berlin', '[laughs] Dit reimt sich nich, dit stolpert!'], ['prof', '[thoughtfully] Rilke hätte geweint. Aber anders.'], ['opa', '[laughs] Mach mal lauter! Und dann aus!'], ['ultra', '[shouting] Eins, zwei, drei, mehr Bier herbei!'], ['klara', '[outraged] Und dafür zahle ich Rundfunkbeitrag?'], ['wien', '[arrogant] Poesie, meine Lieben, trägt eigentlich Krawatte.'],
+  ],
   border: [
     ['kaan', '[laughs] Digga, mein Cousin hat das auch so gemacht!'], ['grischa', '[deadpan] Amateur. Ich hatte mal ein ganzes Auto dabei.'], ['klara', '[outraged] Und bei mir haben sie die Nagelschere eingezogen!'], ['opa', '[laughs] Neunzehnhundertsechzig! Zwölf Pfund Kaffee! In der Hose!'], ['wien', '[arrogant] Schmuggeln ist auch nur Reisen mit Stil.'], ['fiona', '[laughs] Der Dackel hat es die ganze Zeit gewusst!'],
   ],
@@ -437,6 +450,8 @@ export const CROWD = {
   ],
 };
 /* Fake-Lexikon: Dasselbe Wort wird immer gleich angekündigt, damit Text und Aufnahme zusammenpassen. */
+/* Reim dich!: erst der Zweizeiler, dann noch einmal das Wort, auf das gereimt wird */
+export const rhymeAsk = (verse, word) => `[mischievously] ${verse.join(' ')} [excited] Reimt auf: ${word}!`;
 export const lexAsk = word => [`Was bitte bedeutet ${word}?`, `Das Wort lautet: ${word}!`, `Na, wer kennt das? ${word}!`, `Was zur Hölle heißt ${word}?`][[...word].reduce((n, c) => n + c.codePointAt(0), 0) % 4];
 export const hostKey = (group, i) => 'h-' + group.replace(/_/g, '-') + '-' + i;
 export const crowdKey = (group, i) => 'c-' + group + '-' + i;

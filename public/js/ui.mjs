@@ -13,7 +13,6 @@ export const GAMES = {
   props:{name:'Requisiten-Memory',short:'Requisiten',rule:'Präge dir die Bühne fünf Sekunden lang ein. Setze danach die Requisiten auf ihre ursprünglichen Plätze. Jeder richtige Platz zählt.'},
   color:{name:'Farbgefühl',short:'Farbgefühl',rule:'Präge dir die bunte Wolle ein. Nach viereinhalb Sekunden verschwindet die Farbe. Mische sie mit den drei Reglern nach. Der kleinere Farbabstand gewinnt.'},
   dictation:{name:'Diktat',short:'Diktat',rule:'Schreib den Satz samt Satzzeichen auf. Jeder falsche, fehlende oder zusätzliche Buchstabe zählt. Bei gleich vielen Fehlern ist die Runde unentschieden.'},
-  arcade:{name:'Gametime',short:'Gametime',rule:'Lauf mit A/D, spring mit Leertaste über Kisten und duck dich mit S unter Ästen. Jedes Hindernis bringt 75 Punkte. Sammle Wollknäuel für je 25 Extrapunkte.'},
   estimate: { name: 'Pi mal Daumen', short: 'Schätzen', rule: 'Schätze die Zahl. Wer näher dran ist, gewinnt die Frage.' },
   price: { name: 'Was kostet der Spaß?', short: 'Preis raten', rule: 'Foto und Beschreibung ansehen, Preis nennen. Der nähere Tipp gewinnt.' },
   time: { name: 'Zeitreise', short: 'Zeitstrahl', rule: 'Ordne das historische Bild auf dem Zeitstrahl ein. Jedes Jahr zählt.' },
@@ -33,6 +32,7 @@ export const GAMES = {
   curling: { name: 'Klorollen-Curling', short: 'Schieben', rule: 'Jeder schiebt abwechselnd drei Klorollen Richtung Schüssel. Gegnerische Rollen wegkicken ist ausdrücklich erwünscht. Wer am Ende am nächsten liegt, gewinnt.' },
   tug: { name: 'Tauziehen', short: 'Schnelle Fragen', rule: 'Schnelle Fragen, zwei Antworten, jeder in seinem Tempo. Richtig zieht das Seil zu dir, falsch lässt dich ausrutschen. Drei richtige am Stück ziehen doppelt. Wer in die Matschgrube fällt, verliert.' },
   customs: { name: 'Zoll!', short: 'Schmuggeln und bluffen', rule: 'Einer packt heimlich einen Koffer, der andere kontrolliert. Durchgewinkte Schmuggelware bringt ein bis drei Punkte, erwischte bekommt der Zoll. Reißt er einen harmlosen Koffer auf, gibt es zwei Punkte Schmerzensgeld.' },
+  rhyme: { name: 'Reim dich!', short: 'Reim-Battle', rule: 'Ein Wort, und ihr reimt abwechselnd darauf. Mit jedem Reim wird die Zeit knapper. Kennt keiner das Wort, entscheidet das andere Pult, ob es gilt. Wem nichts mehr einfällt, der verliert.' },
   liar: { name: 'Wer lügt?', short: 'Wahrheit oder Lüge', rule: 'Eine Behauptung, viele Namen. Zehn Mal stimmt oder gelogen. Wer öfter richtig liegt, gewinnt.' },
 };
 export const tape = () => '<div class="tape" id="tape" aria-hidden="true"><i id="tapeFill"></i><b id="tapeNo"></b></div>';

@@ -39,7 +39,6 @@ const retired=new Set([139,140,141,142,150,153,158,170,171,172,173,175,176,188,1
 const dictation=[...standard,...require('./dictation-hard-questions'),...require('./dictation-duell-questions'),...require('./dictation-round2-questions'),...require('./dictation-exam-questions')].map(({answer,difficulty},i)=>({
  type:'dictation',id:'satz-'+i,answer,difficulty,themes,prompt:'Schreibe den gehörten Satz auf.',category:'Diktat'
 })).filter((q,i)=>q.difficulty==='standard'?warmups.has(i):!retired.has(i));
-const arcade=Array.from({length:64},(_,i)=>({type:'arcade',id:'lauf-'+i,seed:i+1,themes,answer:1200,prompt:'Wollflucht · Strecke '+(i+1),category:'Gametime'}));
 const clean=s=>s.normalize('NFC').trim().replace(/\s+/gu,' ');
 function compareDictation(guess, answer) {
  const typed=[...guess], expected=[...answer];
@@ -80,4 +79,4 @@ function compareDictation(guess, answer) {
  }
  return {error:grid[typed.length][expected.length],edits};
 }
-module.exports={dictation,arcade,clean,compareDictation};
+module.exports={dictation,clean,compareDictation};

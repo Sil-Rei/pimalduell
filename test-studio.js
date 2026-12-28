@@ -1,9 +1,8 @@
 const assert=require('node:assert/strict');
 const {match,current,toGuess,post,run,forward,get,dealt}=require('./test-helpers');
 const deck=require('./deck');
-const {replay,course}=require('./public/js/run.mjs');
 const {compareDictation,clean,dictation}=require('./studio-questions');
-run('Diktat und Gametime',async()=>{
+run('Diktat',async()=>{
  for(const q of dictation){
   const res=await get('/dictation/'+q.id+'.wav');
   assert.equal(res.status,200);assert.ok((await res.arrayBuffer()).byteLength>16000);
@@ -45,17 +44,4 @@ run('Diktat und Gametime',async()=>{
  assert.deepEqual(scored.result.entries[0].edits.at(-1),{kind:'missing',typed:'',expected:text.at(-1)});
  assert.deepEqual(scored.result.entries[1].edits,[{kind:'correct',typed:text,expected:text}]);
  assert.deepEqual(scored.wins,[0,1]);
- const a=await match({games:['arcade']});
- const q=await toGuess(a),seed=q.question.seed;
- assert.equal((await send(a.a,[]))[0],400);
- forward(23000);
- assert.equal((await send(a.a,1200))[0],400);
- assert.equal((await send(a.a,[32,16]))[0],400);
- for(let i=1;i<=64;i++){
-  const input=course(i).flatMap(o=>[(o.at-15)*16+(o.high?8:4),(o.at+8)*16]);
-  assert.ok(replay(i,input)>=900);
- }
- await send(a.a,[]);const res=(await send(a.b,[8]))[1].result;
- assert.equal(res.entries[0].guess,replay(seed,[]));
- assert.equal(res.entries[1].guess,replay(seed,[8]));
 });

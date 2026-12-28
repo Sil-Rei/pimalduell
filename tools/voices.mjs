@@ -10,7 +10,7 @@ import { HOST, CROWD, hostKey, crowdKey } from '../public/js/lines.mjs';
 import ears from '../ears-questions.js';
 import deck from '../deck.js';
 import { fmt } from '../public/js/units.mjs';
-import { lexAsk } from '../public/js/lines.mjs';
+import { lexAsk, rhymeAsk } from '../public/js/lines.mjs';
 
 export const VOICES = {
   host: ['Jay', 'obyuvMAc6jLqllEAMDlv'],
@@ -26,7 +26,7 @@ const each = (table, keyOf, pick) => Object.entries(table).flatMap(([group, list
 /* Diese Spiele liest Joachim Jürgen selbst vor. Alle anderen Fragen sprechen noch die alten Stimmen, die im Index keinen Fingerabdruck haben.
    Vorgelesen wird, was auch auf der Karte steht, nur Kürzel und Zahlen sind so geschrieben, wie man sie spricht. */
 const aloud = text => text.replace(/\b([SU])(\d)\b/g, '$1 $2').replace(/\b(\d{4})\/(\d\d)\b/g, '$1 auf $2').replace(/7TV/g, 'Seven TV').replace(/BTTV/g, 'B T T V').replace(/Smash Bros\./g, 'Smash Brothers').replace(/Formel-1/g, 'Formel Eins').replace(/km\/h/g, 'Kilometer pro Stunde').replace(/(\d)\.(\d{3})/g, '$1$2').replace(/\s+/g, ' ').trim();
-const ask = { name: q => ['q-' + q.id, q.prompt], liar: q => ['q-' + q.id, q.claim], time: q => ['q-' + q.id, q.prompt], price: q => ['q-' + q.id, q.prompt + '. ' + q.desc], sort: q => ['q-sort-' + q.group, q.prompt], eye: q => ['q-' + (q.voice || q.id), q.prompt], plate: q => ['q-' + q.voice, q.prompt], flag: q => ['q-' + q.voice, q.prompt], lexikon: q => ['q-' + q.id, lexAsk(q.word)] };
+const ask = { name: q => ['q-' + q.id, q.prompt], liar: q => ['q-' + q.id, q.claim], time: q => ['q-' + q.id, q.prompt], price: q => ['q-' + q.id, q.prompt + '. ' + q.desc], sort: q => ['q-sort-' + q.group, q.prompt], eye: q => ['q-' + (q.voice || q.id), q.prompt], plate: q => ['q-' + q.voice, q.prompt], flag: q => ['q-' + q.voice, q.prompt], lexikon: q => ['q-' + q.id, lexAsk(q.word)], rhyme: q => ['q-' + q.id, rhymeAsk(q.verse, q.word)] };
 const answer = { time: q => 'Es war das Jahr ' + q.answer + '.', price: q => 'Richtig sind ' + fmt(q.answer) + ' ' + q.unit + '.', eye: q => ['share', 'count'].includes(q.kind) && 'Richtig sind ' + q.answer + ' ' + (q.unit === '%' ? 'Prozent' : q.unit) + '.', lexikon: q => q.word + ': ' + q.meaning + '.' };
 const questions = [...new Map(Object.keys(ask).flatMap(game => deck.catalogue(game).filter(q => !q.choices).flatMap(q => { const said = answer[game]?.(q); return [ask[game](q), ...said ? [['a-' + q.id, said]] : []]; })).map(([key, text]) => [key, { key, who: 'host', text: aloud(text) }])).values()];
 export const lines = [...questions, ...each(HOST, hostKey, text => ({ who: 'host', text })), ...each(CROWD, crowdKey, ([who, text]) => ({ who, text })),

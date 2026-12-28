@@ -18,19 +18,19 @@ const BEST={need:3,deal:7};
 const SHORT={need:2,deal:4};
 const studio=require('./studio-questions');
 const propGames=require('./prop-questions');
-const RULES={checkout:BEST,props:BEST,color:BEST,dictation:BEST,arcade:SHORT,estimate:BEST,price:BEST,time:BEST,map:BEST,plate:BEST,flag:BEST,sort:BEST,eye:BEST,liar:SHORT,name:SHORT,bid:SHORT,buzzer:{...BEST,single:true},picture:{need:3,deal:10,single:true},
-  allin:{need:1,deal:8,single:true},lexikon:{need:3,deal:5,single:true},rhythm:BEST,ears:{...BEST,single:true},curling:SHORT,tug:SHORT,customs:{need:5,deal:6,single:true}};
+const RULES={checkout:BEST,props:BEST,color:BEST,dictation:BEST,estimate:BEST,price:BEST,time:BEST,map:BEST,plate:BEST,flag:BEST,sort:BEST,eye:BEST,liar:SHORT,name:SHORT,bid:SHORT,buzzer:{...BEST,single:true},picture:{need:3,deal:10,single:true},
+  allin:{need:1,deal:8,single:true},lexikon:{need:3,deal:5,single:true},rhythm:BEST,ears:{...BEST,single:true},curling:SHORT,tug:SHORT,customs:{need:5,deal:6,single:true},rhyme:SHORT};
 // Spiele, bei denen alle Fragen in einer einzigen Runde stecken.
 const DUELS=['allin','lexikon','ears','customs'];
 const GAMES=Object.keys(RULES);
 const drawn=type=>RULES[type].deal;
-const groupOf={allin:q=>q.topic,rhythm:q=>q.level,ears:q=>q.sort,curling:q=>q.kind,props:q=>q.layout.id,name:q=>q.choices?'duo':'single',bid:q=>q.choices?'duo':'single',dictation:q=>q.difficulty,color:q=>q.figure,estimate:q=>q.category,price:q=>q.unit,time:q=>Math.floor((q.answer-1820)/35),map:q=>q.region,plate:q=>q.topic,flag:q=>q.region,eye:q=>q.kind,sort:q=>q.group,picture:q=>q.kind};
+const groupOf={rhyme:q=>q.family,allin:q=>q.topic,rhythm:q=>q.level,ears:q=>q.sort,curling:q=>q.kind,props:q=>q.layout.id,name:q=>q.choices?'duo':'single',bid:q=>q.choices?'duo':'single',dictation:q=>q.difficulty,color:q=>q.figure,estimate:q=>q.category,price:q=>q.unit,time:q=>Math.floor((q.answer-1820)/35),map:q=>q.region,plate:q=>q.topic,flag:q=>q.region,eye:q=>q.kind,sort:q=>q.group,picture:q=>q.kind};
 // Ohne Aufnahme kann man nichts hören. Was noch nicht eingesprochen ist, kommt gar nicht erst in den Topf.
 const voices=(()=>{try{return require('./voice/index.json');}catch{return {};}})();
 const recorded=q=>q.keys.every(k=>Object.hasOwn(voices,k));
-const pools={checkout:()=>propGames.checkout,props:()=>propGames.props,color:()=>require('./color-questions').questions,dictation:()=>studio.dictation,arcade:()=>studio.arcade,
+const pools={checkout:()=>propGames.checkout,props:()=>propGames.props,color:()=>require('./color-questions').questions,dictation:()=>studio.dictation,
   estimate:()=>bank,price:()=>PRICES,time:()=>TIMES,map:()=>geo.questions,sort:()=>sorting.questions,plate:()=>plates,flag:()=>flags,eye:()=>eye.questions,name:()=>names,bid:()=>BIDS,buzzer:()=>buzzer,liar:()=>topics,
-  allin:()=>require('./allin-questions').questions,lexikon:()=>require('./lexikon-questions').questions,rhythm:()=>require('./rhythm-questions').questions,ears:()=>require('./ears-questions').questions.filter(recorded),curling:()=>require('./curling-questions').questions,tug:()=>require('./tug-questions').questions,customs:()=>require('./customs-questions').questions,
+  allin:()=>require('./allin-questions').questions,lexikon:()=>require('./lexikon-questions').questions,rhythm:()=>require('./rhythm-questions').questions,ears:()=>require('./ears-questions').questions.filter(recorded),curling:()=>require('./curling-questions').questions,tug:()=>require('./tug-questions').questions,customs:()=>require('./customs-questions').questions,rhyme:()=>require('./rhyme-questions').questions,
   picture:()=>[...PICTURES,...themed(pictures.own(),forPicture)],
 };
 // Fürs Reizen braucht ein Thema genug Einträge, sonst ist nach zwei Geboten Schluss.
@@ -100,7 +100,7 @@ function dealGame(room,type){
   if(type==='rhythm')items.sort((a,b)=>a.level-b.level);
   return items.map(wrap(type));
 }
-const wrap=type=>({name:desk.nameRound,bid:desk.bidRound,liar:desk.liarRound,curling:desk.curlingRound,tug:desk.tugRound})[type]||(q=>q);
+const wrap=type=>({name:desk.nameRound,bid:desk.bidRound,liar:desk.liarRound,curling:desk.curlingRound,tug:desk.tugRound,rhyme:desk.rhymeRound})[type]||(q=>q);
 /* Ersatz für eine annullierte Frage oder Nachschub, wenn ein Spiel länger dauert. Beim Buzzern und beim Bilderrätsel ist es eine einzelne Frage, sonst eine ganze Runde. */
 const spare=(room,type)=>wrap(type)(draw(room,type,1)[0]);
 const deal=(room,type)=>({type,...RULES[type],questions:dealGame(room,type)});

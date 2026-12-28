@@ -7,7 +7,7 @@ const list=name=>require(`./${name}-questions`).questions;
 const state=async p=>(await post('state',p))[1],play=(p,round,data)=>post('play',{...p,round,...data});
 
 function catalogues(){
-  for(const name of ['allin','lexikon','rhythm','ears','curling','tug','customs']){const all=list(name);assert.equal(new Set(all.map(q=>q.id)).size,all.length,name+': doppelte Kennung');}
+  for(const name of ['allin','lexikon','rhythm','ears','curling','tug','customs','rhyme']){const all=list(name);assert.equal(new Set(all.map(q=>q.id)).size,all.length,name+': doppelte Kennung');}
   for(const q of list('allin')){assert.equal(new Set([q.answer,...q.wrong]).size,4,q.prompt);assert.ok([1,2,3].includes(q.level),q.prompt);}
   for(const q of list('lexikon')){
     assert.ok(lexikon.tooTrue(q.meaning,q),q.word+': Die echte Erklärung ginge als Lüge durch');

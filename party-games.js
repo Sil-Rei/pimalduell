@@ -1,11 +1,11 @@
 'use strict';
-/* Die Pult-Spiele mit eigenem Spielbrett: Alles oder nichts, Fake-Lexikon, Ohren auf, Klorollen-Curling, Tauziehen und Zoll!.
+/* Die Pult-Spiele mit eigenem Spielbrett: Alles oder nichts, Fake-Lexikon, Ohren auf, Klorollen-Curling, Tauziehen, Zoll! und Reim dich!
    Jedes liefert begin, tick, play, view, result und redo. Entschieden wird nur hier auf dem Server. */
 const crypto=require('node:crypto');
 const {mixed,set,finish,NEED,reached,ahead}=require('./desk-core');
 const lexikon=require('./lexikon-questions');
-const curl=require('./public/js/curling.mjs'),rope=require('./tug-questions'),{ASK,SAY}=require('./customs-questions');
-const T={stake:18_000,ask:20_000,pay:6_500,write:55_000,vote:32_000,truth:15_000,listen:26_000,guess:9_000,heard:5_500,aim:22_000,ready:3_600,pull:40_000,squeeze:7_000,slip:1_500,splash:3_200,pack:22_000,check:50_000,answer:16_000,open:10_500};
+const curl=require('./public/js/curling.mjs'),rope=require('./tug-questions'),{ASK,SAY}=require('./customs-questions'),rhymes=require('./rhyme-questions');
+const T={stake:18_000,ask:20_000,pay:6_500,write:55_000,vote:32_000,truth:15_000,listen:26_000,guess:9_000,heard:5_500,aim:22_000,ready:3_600,pull:40_000,squeeze:7_000,slip:1_500,splash:3_200,pack:22_000,check:50_000,answer:16_000,open:10_500,judge:9_000};
 const other=i=>1-i;
 
 /* ---------- Alles oder nichts ---------- */
@@ -269,5 +269,46 @@ const customs={
     q.items[d.index]=item;d.done=null;suitcase(d,q);set(d,'pack',T.pack,now);
   },
 };
-const GAMES={allin,lexikon:lexikonGame,ears,curling,tug,customs};
+
+/* ---------- Reim dich! ---------- */
+// Abwechselnd reimen, die Uhr wird mit jedem Wort kürzer. Kennt das Spiel ein Wort nicht, entscheidet das andere Pult, ob es gilt.
+const rhymeMs=n=>n>=70?3_000:n>=45?4_500:Math.max(6_500,16_000-n*600);
+// Nach einem abgelehnten Wort gibt es etwas Zeit zurück, aber nur zweimal, sonst raten sich manche ewig durch.
+const GRACE=6_000,RETRIES=2,poemMs=q=>3_400+q.items[0].prompt.length*72;
+function rhymed(d,by,found,wild,now){found.uses.forEach(word=>d.used.add(word));d.said.push({by,text:found.text,wild});d.reject=d.claim=null;d.tries=0;d.turn=other(by);d.time=rhymeMs(d.said.length);set(d,'play',d.time,now);}
+const rhyme={
+  begin:(q,turn,now)=>({kind:'rhyme',step:0,stage:'poem',since:now,deadline:now+poemMs(q),turn:turn%2,said:[],used:new Set(),reject:null,claim:null,tries:0,fails:0,left:0,time:rhymeMs(0)}),
+  tick(d,q,now){
+    if(d.stage==='poem')return set(d,'play',d.time,now);
+    // Wer zu einem fremden Wort schweigt, hat es durchgewinkt.
+    if(d.stage==='judge')return rhymed(d,d.claim.by,d.claim,true,now);
+    finish(d,other(d.turn),'timeout');
+  },
+  play(d,q,who,b,now,fail){
+    if(b.move==='verdict'){
+      if(d.stage!=='judge'||b.step!==d.step)fail('Das ist schon entschieden.',409);
+      if(who===d.turn)fail('Das entscheidet das andere Pult.',409);
+      if(typeof b.ok!=='boolean')fail('Gilt oder gilt nicht?');
+      if(b.ok)return rhymed(d,d.turn,d.claim,true,now);
+      d.reject={by:d.turn,text:d.claim.text,why:'veto'};d.claim=null;d.tries++;d.fails++;
+      return set(d,'play',Math.max(d.left,d.tries<=RETRIES?GRACE:1_500),now);
+    }
+    if(b.move!=='say'||d.stage!=='play')fail('Das geht gerade nicht.',409);
+    if(who!==d.turn)fail('Du bist gerade nicht dran.',409);
+    const text=typeof b.text==='string'?b.text.trim().slice(0,40):'';if(!text)fail('Tipp einen Reim ein.');
+    const found=rhymes.check(q.items[0],text,d.used);
+    if(found.verdict==='ok')return rhymed(d,who,found,false,now);
+    if(found.verdict==='maybe'){d.left=d.deadline-now;d.reject=null;d.claim={by:who,text:found.text,why:found.why,uses:found.uses};return set(d,'judge',T.judge,now);}
+    d.reject={by:who,text,why:found.verdict,base:found.base||null};d.fails++;d.step++;
+  },
+  view(d,q){
+    const item=q.items[0],{claim}=d;
+    return {word:item.word,verse:item.verse,voice:item.id,turn:d.turn,said:d.said,reject:d.reject,fails:d.fails,claim:claim&&{by:claim.by,text:claim.text,why:claim.why},time:d.time};
+  },
+  result(d,q){
+    const item=q.items[0],rest=mixed([...item.list].filter(([key,word])=>word!==item.word&&!d.used.has(key)).map(([,word])=>word)),n=d.said.length;
+    return {title:'Reim dich!',question:item.word,detail:`${n} ${n===1?'Reim':'Reime'} auf „${item.word}“`,poem:d.said.map(s=>({by:s.by,text:s.text})),missing:rest.slice(0,14),more:Math.max(0,rest.length-14),tallies:[0,1].map(i=>{const own=d.said.filter(s=>s.by===i).length;return own+(own===1?' Reim':' Reime');})};
+  },
+};
+const GAMES={allin,lexikon:lexikonGame,ears,curling,tug,customs,rhyme};
 module.exports={GAMES,T,START,ROUNDS,BLINDS,LOAN,ROLLS,REACH,BORDER};

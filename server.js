@@ -7,7 +7,6 @@ const sorting = require('./sort-questions');
 const timeline = require('./time-questions');
 const desk = require('./desk-games');
 const {compareDictation,clean}=require('./studio-questions');
-const {replay}=require('./public/js/run.mjs');
 const colors=require('./color-questions');
 const propGames=require('./prop-questions');
 const PROP_ROUND_MS={checkout:35000,props:propGames.previewMs+25000};
@@ -31,7 +30,7 @@ const COUNTER_MS = 7_000, AWAY_MS = 60_000, JOKERS = ['double','paper','ice'];
 // Das Klorollen-Rad nach jedem gewonnenen Spiel: drei von zehn Feldern bringen eine Rolle. Solange es dreht, geht es nicht weiter.
 // Was auf dem Rad klebt: zweimal Klopapier, zweimal Törken Tücke und vier Nieten, jede mit eigenem Auftritt.
 const WHEEL = ['haufen','paper','kaktus','ice','fisch','paper','furz','ice'], WHEEL_MS = 12_500, ICE_MS = 12_000;
-const DESK = new Set(['name','bid','buzzer','picture','liar','allin','lexikon','ears','curling','tug','customs']), PINS = new Set(['map','plate','flag']);
+const DESK = new Set(['name','bid','buzzer','picture','liar','allin','lexikon','ears','curling','tug','customs','rhyme']), PINS = new Set(['map','plate','flag']);
 const rooms = new Map();
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const token = () => crypto.randomBytes(24).toString('base64url');
@@ -113,7 +112,7 @@ function openRound(room) {
     do { order = shuffled(current.items); error = sorting.inversions(order.map(x=>x.id),current.answer); } while (error<3||error>7);
     room.sortItems = order;
   }
-  setPhase(room, 'guess', PROP_ROUND_MS[current.type] ?? (current.type==='rhythm' ? beat.planOf(current).total : null) ?? (current.type==='color'?colors.previewMs+25000:current.type==='arcade'?27000:current.type==='dictation'?45000:current.type === 'sort' ? SORT_MS : ROUND_MS)); room.opened = Date.now();
+  setPhase(room, 'guess', PROP_ROUND_MS[current.type] ?? (current.type==='rhythm' ? beat.planOf(current).total : null) ?? (current.type==='color'?colors.previewMs+25000:current.type==='dictation'?45000:current.type === 'sort' ? SORT_MS : ROUND_MS)); room.opened = Date.now();
   if (DESK.has(current.type)) { room.desk = desk.begin(current, room.gameIndex + room.part, Date.now()); room.deadline = room.desk.deadline; }
 }
 /* ---------- Einspruch ---------- */
@@ -242,7 +241,7 @@ function revealDesk(room) {
 /* Utopisch daneben: Zahlen um mehr als das Zehnfache, Jahre um ein Jahrhundert, Orte am anderen Ende der Karte. Dann fliegen Tomaten. */
 const WILD_KM = { germany: 480, europe: 2200, world: 9000, america: 3000 };
 function isWild(type, q, { guess, error }) {
-  if (type==='checkout'||type==='props'||type==='color'||type==='arcade'||type==='dictation') return false;
+  if (type==='checkout'||type==='props'||type==='color'||type==='dictation') return false;
   if (type==='rhythm') return error !== null && error >= 170;
   if (guess === null || !error) return false;
   if (PINS.has(type)) return error >= WILD_KM[q.region];
@@ -341,7 +340,6 @@ function publicQuestion(room, q) {
   }
   if(type==='rhythm')return {...base,bpm:q.bpm,sound:q.sound,pattern:q.pattern,level:q.level,opened:room.opened};
   if(type==='dictation')return {...base,clip:q.id};
-  if(type==='arcade')return {...base,seed:q.seed};
   if (type==='eye') return {...base,...eye.setup(q),kind:q.kind};
   if (type==='sort') return {...base,items:room.sortItems.map(sorting.publicItem),low:q.low,high:q.high};
   if (type==='time') return {...base,photoId:q.id,range:timeline.RANGE};
@@ -371,10 +369,6 @@ function validateGuess(room, q, guess) {
     if(!beat.validTaps(guess,q)||!guess.length)fail('Klopf mindestens einmal.');
     if(Date.now()-room.opened<beat.planOf(q).tap-700)fail('Erst zuhören, dann klopfen.');
     return [...guess];
-  }else if(q.type==='arcade'){
-    const points=replay(q.seed,guess);
-    if(points===null||Date.now()-room.opened<22600)fail('Ungültiger Lauf.');
-    return points;
   }else if(q.type==='eye'){
     if(!eye.validGuess(guess,q))fail('Das liegt außerhalb der Skala.');
     return guess;
@@ -554,7 +548,7 @@ const server = http.createServer(async (req,res) => {
     if (action === 'draft') {
       if (room.phase !== 'guess' || b.round !== room.roundIndex + 1 || room.guesses.has(p.id)) fail('Diese Runde nimmt keine Tipps mehr an.',409);
       const q=question(room);
-      if(q.type==='arcade' || (q.type==='eye' && q.kind==='clock')) fail('In diesem Modus gibt es keinen Zwischenstand.');
+      if(q.type==='eye' && q.kind==='clock') fail('In diesem Modus gibt es keinen Zwischenstand.');
       if(!Number.isSafeInteger(b.revision) || b.revision<1)fail('Ungültiger Zwischenstand.');
       if(room.desk){
         if(!desk.draft(room.desk,q,room.players.indexOf(p),b.guess,b.revision))fail('Hier wird gerade nichts mitgeschrieben.',409);
