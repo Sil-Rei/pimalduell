@@ -33,9 +33,12 @@ const standard=[
 'Wer zuletzt lacht, hat den Witz zu spät verstanden.',
 'Der Papierflieger landete mitten im Kartoffelsalat.'
 ].concat(require('./dictation-extra-questions')).map(answer => ({answer, difficulty:'standard'}));
-const dictation=[...standard,...require('./dictation-hard-questions'),...require('./dictation-duell-questions'),...require('./dictation-round2-questions')].map(({answer,difficulty},i)=>({
+// Die Aufnahmen behalten ihre Satznummern. Nur ausgewählte Einstiege kommen in den Spielpool.
+const warmups=new Set([9,12,39,55,61,73,102,114]);
+const retired=new Set([139,140,141,142,150,153,158,170,171,172,173,175,176,188,190,193,195,196,202,205,217,225,248,336,345,352,353,369,372,380,383,386,388,390,391]);
+const dictation=[...standard,...require('./dictation-hard-questions'),...require('./dictation-duell-questions'),...require('./dictation-round2-questions'),...require('./dictation-exam-questions')].map(({answer,difficulty},i)=>({
  type:'dictation',id:'satz-'+i,answer,difficulty,themes,prompt:'Schreibe den gehörten Satz auf.',category:'Diktat'
-}));
+})).filter((q,i)=>q.difficulty==='standard'?warmups.has(i):!retired.has(i));
 const arcade=Array.from({length:64},(_,i)=>({type:'arcade',id:'lauf-'+i,seed:i+1,themes,answer:1200,prompt:'Wollflucht · Strecke '+(i+1),category:'Gametime'}));
 const clean=s=>s.normalize('NFC').trim().replace(/\s+/gu,' ');
 function compareDictation(guess, answer) {

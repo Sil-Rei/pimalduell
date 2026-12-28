@@ -50,12 +50,17 @@ function available(themes){
   })));
   return counted.get(key);
 }
+const dictationOrder=['spelling','advanced','spelling','advanced','spelling','advanced','advanced'];
 const pick=list=>list[crypto.randomInt(list.length)];
 function shuffled(list){const a=[...list];for(let i=a.length-1;i>0;i--){const j=crypto.randomInt(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;}
 function weighted(options){let r=crypto.randomInt(1e6)/1e6*options.reduce((s,o)=>s+o[1],0);for(const [x,w] of options)if((r-=w)<0)return x;return options.at(-1)[0];}
 /* Zieht Fragen für ein Spiel. Kategorien wechseln sich ab, größere kommen etwas öfter; danach zählen Untergruppen und Motive. */
 function draw(room,type,count){
-  const pool=inThemes(type,room.themes),group=groupOf[type]||(()=>''),seenThemes={},seenGroups={},subjects=new Set(),out=[];
+  const available=inThemes(type,room.themes);
+  const warmups=type==='dictation'&&count>1 ? available.filter(q=>q.difficulty==='standard'&&!room.used.has(q.id)&&!room.dealt.has(q.id)) : [];
+  const warmup=warmups.length&&crypto.randomInt(4)===0 ? pick(warmups) : null;
+  const pool=type==='dictation'?available.filter(q=>q.difficulty!=='standard'||q===warmup):available;
+  const group=groupOf[type]||(()=>''),seenThemes={},seenGroups={},subjects=new Set(),out=[];
   const subjectsOf=type==='name'||type==='bid'?q=>(q.choices||[q]).map(topic=>topic.id):q=>[subjectOf(q)];
   let fresh=pool.filter(q=>!room.used.has(q.id)&&!room.dealt.has(q.id));
   if(fresh.length<count){pool.forEach(q=>room.used.delete(q.id));fresh=pool.filter(q=>!room.dealt.has(q.id));}
@@ -67,6 +72,10 @@ function draw(room,type,count){
     if(type==='estimate'&&theme==='wissen'){const want=weighted([['physical',7],['speed',2],['other',1]]);narrow(q=>kind(q)===want);}
     // Flüsse, Gebirge, Geschichte und Städte sollen sich auf der Karte abwechseln.
     if(type==='map'){const want=weighted([...new Set(list.map(q=>q.topic))].map(t=>[t,Math.sqrt(list.filter(q=>q.topic===t).length)/(1+4*(seenGroups['topic '+t]||0))]));narrow(q=>q.topic===want);}
+    if(type==='dictation'){
+      const level=warmup&&out.length===0?'standard':count===1?'advanced':dictationOrder[out.length];
+      narrow(q=>q.difficulty===level);
+    }
     narrow(q=>subjectsOf(q).every(subject=>!subjects.has(subject)));
     const least=Math.min(...list.map(q=>seenGroups[group(q)]||0));narrow(q=>(seenGroups[group(q)]||0)===least);
     const q=pick(list);out.push(q);fresh=fresh.filter(x=>x!==q);room.dealt.add(q.id);subjectsOf(q).forEach(subject=>subjects.add(subject));

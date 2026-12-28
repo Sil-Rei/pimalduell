@@ -1,5 +1,6 @@
 const assert=require('node:assert/strict');
 const {match,current,toGuess,post,run,forward,get,dealt}=require('./test-helpers');
+const deck=require('./deck');
 const {replay,course}=require('./public/js/run.mjs');
 const {compareDictation,clean,dictation}=require('./studio-questions');
 run('Diktat und Gametime',async()=>{
@@ -19,10 +20,13 @@ run('Diktat und Gametime',async()=>{
  assert.equal(typo.edits.map(edit=>edit.typed).join(''),'die Tür war verschlossen doch das Fenster stand offen.!');
  assert.equal(typo.edits.map(edit=>edit.expected).join(''),'Die Tür war verschlossen, doch das Fenster stand offen.');
  const d=await match({games:['dictation']});
- // Jeder gezogene Satzblock enthält beide erhöhten Schwierigkeitsstufen.
+ // Höchstens ein Einstieg am Anfang, danach zwei Fachwortsätze in den ersten fünf Runden.
  const batch=dealt(d);
- assert.ok(batch.filter(q=>q.difficulty!=='standard').length>=4);
- assert.deepEqual(new Set(batch.slice(0,3).map(q=>q.difficulty)),new Set(['standard','spelling','advanced']));
+ assert.equal(batch.slice(0,5).filter(q=>q.difficulty==='advanced').length,2);
+ assert.ok(batch.slice(1).every(q=>q.difficulty!=='standard'));
+ assert.ok(dictation.filter(q=>q.difficulty==='standard').length<=10);
+ assert.ok(!dictation.some(q=>q.id==='satz-0'));
+ assert.equal(deck.spare(d.room,'dictation').difficulty,'advanced');
  const s=await toGuess(d),answer=current(d).answer;
  assert.ok(!JSON.stringify(s).includes(answer));
  assert.ok(!('edits' in s.question));
