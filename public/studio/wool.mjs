@@ -66,6 +66,8 @@ export const light = {
   uDirA: { value: new T.Vector3(-.66, .4, -.62).normalize() }, uDirB: { value: new T.Vector3(.66, .4, -.62).normalize() }, uRimA: { value: new T.Vector3(1.1, .36, .16) }, uRimB: { value: new T.Vector3(.14, .48, 1.15) },
   uBeamP: { value: [0, 1, 2, 3].map(() => new T.Vector3(0, 10, 0)) }, uBeamD: { value: [0, 1, 2, 3].map(() => new T.Vector3(0, -1, 0)) }, uBeamC: { value: [0, 1, 2, 3].map(() => new T.Vector3()) }, uDisco: { value: 0 }, uBall: { value: new T.Vector3(-6.3, 8, -3.2) },
   uFlip: { value: 1 }, uMirror: { value: null }, uView: { value: new T.Vector2(1, 1) }, uShine: { value: 1 }, uDrape: { value: new T.Vector3(.5, .03, .03) }, uFloorA: { value: null }, uFloorB: { value: null }, uWipe: { value: new T.Vector3(99, -1, 0) },
+  // Stromausfall im Studio (0 bis 1), dazu Blaulicht von links und rechts
+  uGloom: { value: new T.Vector3(0, 0, 0) }, uLamp: { value: [0, 0, 1, 0] },   // Lichtfleck im Dunkeln: x, z, Radius, Stärke
   uWool: { value: null }, uShadow: { value: null }, uShadowM: { value: new T.Matrix4() },
 };
 const VERT = /* glsl */`
@@ -107,7 +109,7 @@ void main(){
 }`;
 const FRAG = /* glsl */`
 uniform sampler2DArray uWool; uniform highp sampler2DShadow uShadow; uniform mat4 uShadowM;
-uniform vec3 uKeyDir,uKey,uSky,uGround,uSpot,uSpotX,uBack,uFog,uDirA,uDirB,uRimA,uRimB,uBall,uDrape; uniform vec3 uBeamP[4],uBeamD[4],uBeamC[4]; uniform vec2 uFlash; uniform float uTime,uHouse,uChase,uDisco;
+uniform vec3 uKeyDir,uKey,uSky,uGround,uSpot,uSpotX,uBack,uFog,uDirA,uDirB,uRimA,uRimB,uBall,uDrape; uniform vec3 uBeamP[4],uBeamD[4],uBeamC[4]; uniform vec3 uGloom; uniform vec4 uLamp; uniform vec2 uFlash; uniform float uTime,uHouse,uChase,uDisco;
 #ifdef PRINT
 uniform sampler2D uMap;
 #endif
@@ -192,6 +194,7 @@ void main(){
 #endif
  if(vSlot>200.&&vSlot<250.){ float k=.5+.5*sin(uTime*5.-vSlot*1.257); glow*=mix(.92,.34+.66*k*k,uChase); }
  if(vSlot>200.&&vSlot<250.)col=mix(alb*.4,alb*1.15+vec3(.35,.17,.03),glow); else col=mix(col,alb*.95,glow);
+ if(uGloom.x+uGloom.y+uGloom.z>.001){ float own=step(.5,glow)*step(vSlot,1.); col*=mix(1.-.8*uGloom.x,1.,max(max(own,.8*smoothstep(.55,1.15,beam)),uLamp.w*smoothstep(uLamp.z,uLamp.z*.45,length(vW.xz-uLamp.xy)))); col+=alb*(1.-own)*(vec3(1.1,.09,.05)*uGloom.y*(.2+.8*clamp(.35-N.x,0.,1.))+vec3(.05,.2,1.4)*uGloom.z*(.2+.8*clamp(.35+N.x,0.,1.))); }
  float far=length(cameraPosition-vW); col=mix(col,uFog,smoothstep(17.,52.,far)*.62*(1.-glow));
  col*=1.02; col=col*(2.51*col+.03)/(col*(2.43*col+.59)+.14);
  gl_FragColor=vec4(sqrt(clamp(col,0.,1.)),cover);

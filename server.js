@@ -60,7 +60,7 @@ function start(room) {
   const sets = deck.dealMatch(room); if (!sets) fail('Ihr habt so viele Themen rausgeworfen, dass für die gewählten Spiele zu wenig Fragen übrig sind.');
   room.duel = (room.duel || 0) + 1; room.starter = room.starter === undefined ? crypto.randomInt(2) : 1 - room.starter; room.offer = null; room.refused = [];
   room.sets = sets; room.gameIndex = -1; room.part = 0; room.wins = [0,0]; room.over = true; room.after = 'game';
-  room.history = []; room.roundIndex = -1; room.veto = null; room.seen = new Set(); room.desk = null; room.result = null; room.spent = [{},{}]; room.rolls = [1,1]; room.cones = [1,1]; room.hold = 0; room.doubled = [false,false]; room.paper = [null,null]; room.ice = [null,null]; room.pause = null; room.wish = null; room.breaks = [0,0];
+  room.history = []; room.roundIndex = -1; room.veto = null; room.seen = new Set(); room.desk = null; room.result = null; room.spent = [{},{}]; room.rolls = [1,1]; room.cones = [1,1]; room.hold = 0; room.scandal = false; room.doubled = [false,false]; room.paper = [null,null]; room.ice = [null,null]; room.pause = null; room.wish = null; room.breaks = [0,0];
   room.players.forEach(p => { p.score = 0; p.streak = 0; p.bestStreak = 0; });
   // Nur die Fotos vorladen, die ziemlich sicher drankommen. Der Rest folgt, wenn es knapp wird.
   room.sets.forEach(g => warm(g.questions.slice(0, g.need)));
@@ -251,6 +251,14 @@ function isWild(type, q, { guess, error }) {
   if (q.unit === 'Jahr') return error >= 100;
   return guess > q.answer * 10 || guess < q.answer / 10;
 }
+/* Ganz selten platzt dem Publikum bei so einer Antwort der Kragen: ein Aufstand, oder einer flieht mit der Rakete.
+   Höchstens einmal pro Duell und nur bei jeder vierten hohlen Antwort. Beim nächsten Mal ist die andere Nummer dran. */
+const SCANDALS = { revolt: 21_500, rocket: 21_000 }, SCANDAL_ODDS = 4;
+function scandal(room, wild) {
+  if (room.scandal || !wild.length || crypto.randomInt(SCANDAL_ODDS)) return null;
+  const kinds = Object.keys(SCANDALS).filter(k => k !== room.lastScandal), kind = kinds[crypto.randomInt(kinds.length)];
+  room.scandal = true; room.lastScandal = kind; return { kind, by: wild[crypto.randomInt(wild.length)] };
+}
 function reveal(room) {
   if (room.phase !== 'guess') return;
   const q = question(room), type = typeOf(q);
@@ -286,8 +294,9 @@ function reveal(room) {
   const set = settle(room, entries);
   room.result = { type, id:String(q.id), set, question:q.prompt, answer:q.answer, unit:q.unit, note:q.note, category:q.category, voice:voiceOf(q),
     ...(type==='checkout'?{items:q.items,budget:q.budget}:type==='props'?{items:q.items,layout:q.layout}:type==='color'?{figure:q.figure}:type==='rhythm'?{pattern:q.pattern,bpm:q.bpm,sound:q.sound}:isMap?{region:q.region,place:q.place,topic:q.topic,shape:q.shape,...(q.svg?{photoId:String(q.id)}:{})}:type==='eye'?{setup:eye.setup(q),span:q.span}:isSort?{items:q.items,low:q.low,high:q.high,pairs:sorting.PAIRS}:{photoId:photoOf(q),imageTitle:q.imageTitle,desc:q.desc,...(isTime?{range:timeline.RANGE}:{})}), entries };
-  // Erst fliegen die Tomaten, dann dreht sich das Rad.
-  const wild = entries.some(e => e.wild) ? 7_000 : 0; if (room.hold) room.hold += wild + 2_500;
+  // Erst fliegen die Tomaten oder es gibt einen Skandal, dann dreht sich das Rad.
+  const fools = entries.flatMap((e, i) => e.wild ? [i] : []), uproar = scandal(room, fools); if (uproar) room.result.scandal = uproar;
+  const wild = uproar ? SCANDALS[uproar.kind] : fools.length ? 7_000 : 0; if (room.hold) room.hold += wild + 2_500;
   room.history.push(room.result); setPhase(room, 'reveal', REVEAL_MS + wild + wheelMs(room));
 }
 // Ein Bilderrätsel läuft erst los, wenn der Server das Bild wirklich hat. Fehlt es, kommt das nächste.

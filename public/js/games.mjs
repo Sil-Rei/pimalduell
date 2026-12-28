@@ -355,7 +355,7 @@ export function renderGuess(s,act,draft){
  const render={rhythm:rhythmGuess,checkout:propGameGuess,props:propGameGuess,color:colorGuess,dictation:studioGuess,estimate:numberGuess,price:numberGuess,time:timeGuess,map:mapGuess,plate:mapGuess,flag:mapGuess,eye:eyeGuess,sort:sortGuess}[s.question.type];
  render(s,act,draft);
 }
-export function renderReveal(s, act, finish) { clear(); const done = () => { finish(); $('app').querySelectorAll('.tip-card.wild').forEach(c => splatter(c, 3, 5700)); }; (({ rhythm:rhythmReveal,checkout:propGameReveal,props:propGameReveal,color:colorReveal,dictation:dictationReveal,estimate: numberReveal, price: numberReveal, time: timeReveal, map: mapReveal, plate: mapReveal, flag: mapReveal, eye: eyeReveal, sort: sortReveal })[s.result.type] || deskReveal)(s, act, done); }
+export function renderReveal(s, act, finish) { clear(); const done = () => { finish(); if (!s.result.scandal) $('app').querySelectorAll('.tip-card.wild').forEach(c => splatter(c, 3, 5700)); }; (({ rhythm:rhythmReveal,checkout:propGameReveal,props:propGameReveal,color:colorReveal,dictation:dictationReveal,estimate: numberReveal, price: numberReveal, time: timeReveal, map: mapReveal, plate: mapReveal, flag: mapReveal, eye: eyeReveal, sort: sortReveal })[s.result.type] || deskReveal)(s, act, done); }
 // Eine Zeile je Runde für die Rückschau am Ende.
 export function historyLine(r) {
   if(r.type==='checkout')return {answer:'Budget '+euros(r.budget),tip:e=>e.total===null?'kein Korb':euros(e.total)+(e.total>r.budget?' · über Budget':'')};

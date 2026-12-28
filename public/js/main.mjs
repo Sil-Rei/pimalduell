@@ -425,17 +425,29 @@ export function judge(r) {
   const map = PINS.includes(r.type), eye = r.type === 'eye', limit = map ? badness.map[r.region] : eye ? r.span * .32 : r.type === 'time' ? 45 : r.type === 'sort' ? 7 : r.answer * .85, near = map ? limit * .12 : eye ? r.span * .04 : r.type === 'time' ? 3 : r.type === 'sort' ? 1 : r.answer * .07, best = r.entries[w].error, worst = r.entries[l].error;
   return { kind: best <= (map ? 2 : eye ? r.span * .008 : 0) ? 'exact' : best <= near ? 'close' : 'normal', w, l, disaster: worst >= limit };
 }
+// Die Karte taucht ab, damit man den Schlamassel sieht.
+const duck = on => { app.querySelector('.card')?.classList.toggle('duck', on); [60, 200, 340, 480].forEach(ms => setTimeout(raise, ms)); };
 /* Völlig absurde Antwort: Das Publikum läuft rot an, dann fliegen Tomaten. Wer selbst schuld ist, bekommt auch welche auf den Bildschirm. */
 function riot(s, wild, w) {
   const st = show(), live = () => state?.phase === 'reveal' && state.round === s.round, at = (ms, fn) => setTimeout(() => { if (live()) fn(); }, ms), calm = matchMedia('(prefers-reduced-motion: reduce)').matches || !studio;
   st.mood('rage', 7.4); audio.play('boo', { gain: 1 }); audio.play('gasp', { gain: .6 }); wild.forEach(i => { st.act(i, 'hit'); st.flash(i, 5); }); heckle('tomato', { patience: 9000 }); if (calm) return;
-  // Die Karte taucht ab, damit man den Schlamassel sieht.
-  const duck = on => { app.querySelector('.card')?.classList.toggle('duck', on); [60, 200, 340, 480].forEach(ms => setTimeout(raise, ms)); };
   at(900, () => { duck(true); st.cut(wild[0] ? 'crowdR' : 'crowdL', .6); st.tomatoes(wild, 26 + wild.length * 8, 4); });
   at(2300, () => { st.cut(wild.length > 1 ? 'duel' : 'p' + wild[0], .5); st.focus(wild.length > 1 ? null : wild[0]); audio.play('whoosh', { gain: .5, rate: 1.3 }); });
   at(3600, () => audio.play('laugh', { gain: .7 }));
   if (wild.includes(s.me)) at(4300, () => splatter(null, 4, 0, () => audio.play('splat', { gain: .8, rate: .7 })));
   at(5600, () => { duck(false); st.cut('duel', 1.4); wild.forEach(i => { if (i !== w) st.act(i, 'sad'); }); heckle('tomato', { patience: 5000 }); });
+}
+/* Der ganz seltene Skandal: Aufstand mit Panzer oder ein Zuschauer flieht mit der Rakete. Was auf der Bühne passiert, steht in studio/scandal.mjs,
+   hier kommen Stimmen, Tafel und Karte dazu. rest sind die Sätze, die Joachim Jürgen erst hinterher loswird. */
+const SCANDAL = { revolt: 21_600, rocket: 21_000 }, LEAD = 3600;
+function uproar(s, rest) {
+  const { kind, by } = s.result.scandal, st = show(), live = () => state?.phase === 'reveal' && state.round === s.round, at = (sec, fn) => setTimeout(() => { if (live()) fn(); }, LEAD + sec * 1000), calm = matchMedia('(prefers-reduced-motion: reduce)').matches || !studio, tell = (g, more = []) => audio.say([host(g), ...more], { cut: true }), shout = g => audio.heckle(crowdLine(g), { patience: 1500, over: true, pan: by ? .5 : -.5 }), wall = (top, title, size = 230) => st.wall({ mode: 'title', top, title, size });
+  st.mood('gasp', 3.4); audio.play('gasp', { gain: .7 }); audio.play('murmur', { gain: .6 }); st.act(by, 'facepalm'); st.flash(by, 3.4);
+  at(-.5, () => { if (!calm) duck(true); }); at(0, () => { audio.music(null); st.scandal(kind, by); wall('Eilmeldung', kind === 'revolt' ? 'Aufstand!' : 'Einer geht', kind === 'revolt' ? 230 : 200); tell(kind + '-start'); });
+  if (calm) at(9, () => tell(kind + '-end-' + by, rest));
+  else if (kind === 'revolt') { at(7.3, () => shout('revolt')); at(8.6, () => tell('revolt-tank')); at(9.2, () => wall('Achtung', 'Panzer!', 260)); at(12.8, () => wall('Alle wieder', 'Hinsetzen!', 200)); at(15.7, () => tell('revolt-end-' + by, rest)); }
+  else { at(2.9, () => shout('rocket')); at(4.8, () => wall('Nächster Halt', 'Weltall')); at(6.9, () => tell('rocket-shape')); [3, 2, 1].forEach((n, i) => at(10.4 + i * .27, () => { wall('Start in', String(n), 420); audio.play('count', { gain: .6 }); })); at(11.2, () => wall('Und', 'Tschüss!', 260)); at(14, () => { wall('Publikum', 'Minus 1', 230); tell('rocket-end-' + by, rest); }); }
+  setTimeout(() => { if (!live()) return; duck(false); st.focus(null); st.wall(wallFor(s)); st.cut('duel', 1.4); st.act(by, 'sad'); audio.music('game'); }, SCANDAL[kind] - 300);
 }
 function finish(s) {
   globalThis.director?.react(s.result,stageState(s),-1);
@@ -454,14 +466,15 @@ function finish(s) {
   else if (j.kind === 'missed') { says.push(host('missed-' + j.l)); st.mood('boo', 4); audio.play('boo', { gain: .85 }); heckle('missed', { patience: 9000 }); }
   else if (j.disaster) { says.push(host('bad-' + j.l), j.kind === 'exact' ? host('exact-' + j.w) : null); st.hostAct('point' + j.l, 4); cheer(); setTimeout(() => { if (state?.phase !== 'reveal') return; st.cut('p' + j.l, .9); st.focus(j.l); st.mood('boo', 4.5); audio.play('boo', { gain: .95 }); setTimeout(() => audio.play('laugh', { gain: .55 }), 1500); }, 1900); heckle('disaster', { patience: 12000 }); }
   else { says.push(host(j.kind + '-' + j.w)); cheer(); st.hostAct('point' + j.w, 3); heckle(j.kind, { patience: 9000 }); }
-  if (wild.length) { says.length = known; says.push(host(wild.length > 1 ? 'tomato-both' : 'tomato-' + wild[0])); riot(s, wild, j.w); }
+  if (wild.length) { says.length = known; if (!r.scandal) { says.push(host(wild.length > 1 ? 'tomato-both' : 'tomato-' + wild[0])); riot(s, wild, j.w); } }
   const top = r.set.winners[0], big = top === undefined || !r.set.doubled.some(Boolean) ? null : r.set.doubled[top] ? 'bigmouth-win-' + top : 'bigmouth-lose-' + (1 - top);
   if (r.set.early) says.push(host('early-' + r.set.winners[0]));
   else if (r.set.single && big) says.push(host(big));
   else if (r.set.over && !r.set.single && !r.set.playoff && r.set.winners.length) { says.push(host(big || 'set-' + r.set.winners[0])); if (!wild.length) setTimeout(() => { if (state?.phase !== 'reveal' || state.round !== s.round) return; r.set.winners.forEach(i => { st.flash(i, 3); st.act(i, 'win'); }); st.mood('cheer', 4); audio.play('cheer', { gain: .8 }); }, 1400); }
   // Das Rad wartet kurz, bis Joachim Jürgen das Ergebnis verkündet hat. Die Einzelheiten der letzten Frage spart er sich dann.
-  if (r.set.wheel) { if (!wild.length) says.splice(known, 99, says.slice(known).findLast(Boolean)); const due = Date.now() + (wild.length ? 7600 : 2300), wait = () => audio.isBusy() && Date.now() < due + 2000 ? setTimeout(wait, 120) : wheel(s); setTimeout(wait, due - Date.now()); }
-  audio.say(says, { cut: true }); setTimeout(() => { if (state?.phase === 'reveal' && state.round === s.round) audio.music('game'); }, 4500);
+  if (r.set.wheel) { if (!wild.length) says.splice(known, 99, says.slice(known).findLast(Boolean)); const due = Date.now() + (r.scandal ? SCANDAL[r.scandal.kind] + 300 : wild.length ? 7600 : 2300), wait = () => audio.isBusy() && Date.now() < due + 2000 ? setTimeout(wait, 120) : wheel(s); setTimeout(wait, due - Date.now()); }
+  if (r.scandal) uproar(s, r.set.wheel ? [] : says.splice(known));
+  audio.say(says, { cut: true }); if (!r.scandal) setTimeout(() => { if (state?.phase === 'reveal' && state.round === s.round) audio.music('game'); }, 4500);
 }
 /* Nach einem gewonnenen Spiel dreht Joachim Jürgen auf der Bühne das Glücksrad. Wer erst später dazukommt, sieht nur noch die Auflösung. */
 function wheel(s) {

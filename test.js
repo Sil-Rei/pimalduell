@@ -88,6 +88,13 @@ run('Ablauf, Wertung, Fotos, Raumrechte',async()=>{
   k=await duel({total:3});y=await toGuess(k.d);forward(70_000);await new Promise(r=>setTimeout(r,400));assert.equal(k.d.room.phase,'guess');y=(await post('state',k.d.a))[1];assert.equal(y.phase,'reveal');assert.equal(y.result.set.over,false);
   // Tomaten gibt es nur für völlig absurde Antworten
   k=await duel({total:3,themes:['wissen']});await toGuess(k.d);{const q=current(k.d),far=q.unit==='Jahr'?q.answer+500:q.answer*50;await post('guess',{...k.d.a,round:1,guess:far});y=(await post('guess',{...k.d.b,round:1,guess:q.unit==='Jahr'?q.answer+20:q.answer*3}))[1];assert.deepEqual(y.result.entries.map(e=>e.wild),[true,false]);}
+  // Skandal: nur jede vierte absurde Antwort, höchstens einer pro Duell, nie zweimal derselbe hintereinander, und Weiter wartet die Show ab
+  {const crypto=require('node:crypto'),real=crypto.randomInt;let luck=1;crypto.randomInt=(a,...r)=>a===4&&!r.length?luck:real(a,...r);
+  try{const mad=async()=>{const y0=await toGuess(k.d),q=current(k.d),t=q.answer;await post('guess',{...k.d.a,round:y0.round,guess:t*50});return (await post('guess',{...k.d.b,round:y0.round,guess:t}))[1]};
+  k=await duel({total:3,games:['price']});y=await mad();assert.equal(y.result.entries[0].wild,true);assert.equal(y.result.scandal,undefined);const usual=k.d.room.deadline-Date.now();
+  luck=0;y=await mad();const first=y.result.scandal;assert.ok(['revolt','rocket'].includes(first.kind));assert.equal(first.by,0);assert.ok(k.d.room.deadline-Date.now()>usual+12_000);
+  y=await mad();assert.equal(y.result.entries[0].wild,true);assert.equal(y.result.scandal,undefined);
+  k.d.room.scandal=false;y=await mad();assert.notEqual(y.result.scandal.kind,first.kind);}finally{crypto.randomInt=real}}
   // Mix: alle Spiele gleich oft, nie zweimal hintereinander
   const mix=await match({total:9}),order=mix.room.sets.map(g=>g.type);assert.equal(new Set(order).size,Math.min(9,GAMES.length));assert.ok(order.every((x,i)=>!i||x!==order[i-1]));
   // Rausgeworfen heißt raus, auch bei Fragen mit mehreren Themen. Allgemeinwissen reißt nichts mit.

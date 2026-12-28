@@ -323,6 +323,13 @@ export const HOST = {
   'rate-frf': ['Gemeint ist der alte Franc aus dem neunzehnten Jahrhundert. Einen heutigen Kurs gibt es dafür nicht.'],
   ...both('tomato', ['[gasps] Ach du meine Güte, Pult {A}! In Deckung!', '[deadpan] {A}, das Publikum hätte da eine Anmerkung. Aus Gemüse.', '[nervous] Pult {A}, ich trete mal einen Schritt zur Seite.', '[laughs] {A}, Kopf runter! Das wird saftig!', '[deadpan] {A}, sieh es positiv: Das Abendessen ist gratis.', '[excited] Feuer frei auf Pult {A}! Aber nicht aufs Sakko, das ist geliehen!', '[sarcastic] {A}, für diese Antwort wurde die Tomate überhaupt erst erfunden.']),
   'tomato-both': ['[shouting] Beide völlig absurd! Rette sich, wer kann!', '[excited] Zwei Antworten, null Verstand. Feuer frei!', '[laughs] Beide! Beide! Haben wir überhaupt genug Tomaten?', '[dramatically] Meine Damen und Herren, es ist angerichtet. Doppelte Portion!'],
+  // Skandale, ganz selten: Aufstand mit Panzer, Flucht mit der Rakete
+  'revolt-start': ['[gasps] Oh, was ist denn jetzt los? [nervous] Die Zuschauer sind so sauer auf die Antwort, dass sie den Prager Frühling ausgerufen haben!', '[nervous] Wer hat das Licht ausgemacht? [panicked] Oh nein. Das Publikum hat Mistgabeln. Wo haben die denn Mistgabeln her?', '[whispering] Hört ihr das? [nervous] So eine Antwort gab es zuletzt siebzehnhundertneunundachtzig. Und wir wissen alle, wie das ausging.'],
+  'revolt-tank': ['[shouting] Alle hinsetzen! Dieser Panzer ist aus Pappe, aber ich meine es ernst!', '[shouting] Zurück auf die Plätze! Ich hab einen Panzer und keinen Führerschein!', '[shouting] Schluss mit der Revolution! Security, die Schwimmnudeln!'],
+  ...both('revolt-end', ['[relieved] So. Ruhe im Karton. [deadpan] {A}, nächstes Mal bitte erst denken, dann antworten.', '[deadpan] Die Ordnung ist wiederhergestellt. {A}, du zahlst den Panzer.', '[exhausted] Acht Verhaftungen, ein Kochtopf. [deadpan] Und alles nur wegen deiner Antwort, {A}.']),
+  'rocket-start': ['[confused] Nanu? Wieso steht der Herr da hinten auf?', '[nervous] Moment. Da packt gerade jemand seinen Koffer.', '[confused] Äh, Sie da! Die Sendung läuft noch!'],
+  'rocket-shape': ['[confused] Was ist das denn für eine seltsame Phallusform?', '[deadpan] Was für eine seltsame Phallusform. [sighs] Und das kam durch die Abnahme?', '[suspicious] Also, diese Form. [whispering] Das soll eine Rakete sein, ja?'],
+  ...both('rocket-end', ['[deadpan] {A}, deine Antwort hat soeben einen Menschen vom Planeten vertrieben.', '[sighs] Toll, {A}. Jetzt haben wir ein Loch im Dach und einen Zuschauer weniger.', '[deadpan] Der kommt nicht wieder. {A}, seinen Schuh darfst du behalten.']),
   'best-3': ['Wer zuerst drei Fragen gewinnt, bekommt den Punkt.', '[cheerfully] Drei gewonnene Fragen, und der Punkt gehört euch.', 'Drei Fragen müsst ihr holen, dann gibt es den Punkt.'],
   'best-2': ['Zwei gewonnene Themen bringen den Punkt.', '[cheerfully] Wer zuerst zwei Themen holt, bekommt den Punkt.'],
   'last-question': ['[dramatically] Gleichstand! Alles hängt an dieser Frage.', '[excited] Es steht unentschieden, und das hier ist die letzte Frage.', '[conspiratorially] Diese eine Frage noch. Und jetzt bitte nicht versagen.'],
@@ -394,6 +401,13 @@ export const CROWD = {
     ['grischa', '[deadpan] Gute Tomate. Schade um Tomate.'], ['prof', '[excited] Die Flugbahn ist eine Parabel! Eine wunderschöne Parabel!'], ['ultra', '[shouting] Runter von der Bühne! Runter! Runter!'],
     ['vincent', '[seductively] Rot steht dir ausgezeichnet.'], ['kaan', '[excited] Drei Tomaten, zwei Euro, Bruder! Frische Ware!'],
     ['berlin', '[shouting] Kopp runter, ick hab noch ne Melone!'], ['fiona', '[excited] Kopfschuss! Hundert Punkte!'], ['opa', '[laughs] Wie achtundsechzig! Nur mit Vitaminen!'], ['klara', '[outraged] Das geht aus Wolle nie wieder raus!'], ['rufus', '[laughs] Bloody Mary für alle!'], ['grischa', '[deadpan] Jetzt nur noch Nudeln.'],
+  ],
+  revolt: [
+    ['ultra', '[shouting] Wir sind das Publikum! Wir sind das Publikum!'], ['klara', '[angry] Ich will sofort die Regierung sprechen!'], ['opa', '[shouting] Auf die Barrikaden! Und hilf mir mal einer hoch!'], ['grischa', '[deadpan] Revolution. Endlich.'],
+    ['inge', '[angry] Haltet mal meine Handtasche, ich geh da jetzt runter!'], ['kaan', '[shouting] Holt die Mistgabeln, Bruder!'], ['wien', '[arrogant] Zur Guillotine. Aber bitte mit Stil.'], ['berlin', '[shouting] Jetz is aber Schicht im Schacht!'],
+  ],
+  rocket: [
+    ['grischa', '[deadpan] Genug. Ich verlasse diesen Planeten.'], ['prof', '[panicked] Das geb ich mir nicht mehr! Ich wandere aus! Ins All!'], ['opa', '[angry] Achtzig Jahre hab ich durchgehalten. Jetzt reicht\'s!'], ['wien', '[arrogant] Auf so einem Planeten bleibe ich nicht.'], ['rufus', '[drunk] Ich bin raus! [hiccups] Tschüss, Erde!'], ['kaan', '[outraged] Nee Bruder, das geb ich mir nicht! Ich bin weg!'],
   ],
   missed: [
     ['opa', '[grumpy] Eingeschlafen, oder was? Das ist mein Job!'], ['ultra', '[angry] Drück doch einfach irgendwas!'], ['fiona', '[teasing] Der lädt noch. Bitte haben Sie etwas Geduld.'],

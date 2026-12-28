@@ -107,16 +107,18 @@ export function createCrowd(density = 1, stars = []) {
   const k = new Kit(); tribune(k, seats, stars);
   const tiers = new T.Mesh(k.build(), wool({ shadow: false, side: 2 })); group.add(tiers);
   // ---------- Regie ----------
-  let base = 0, until = 0, speaker = null, speak = 0, wave = -9, dances = [], nextDance = 12; const view = new T.Vector3();
+  let base = 0, until = 0, speaker = null, speak = 0, away = new Set(), wave = -9, dances = [], nextDance = 12; const view = new T.Vector3();
   const change = (kind, t) => { if (mood.b === kind) return; mood.a = mood.b; mood.b = kind; mood.t = t; }, A = new Float32Array(16);
   return {
     group, seats, meshes, tiers, boo, mood(kind, seconds, t) { const id = MOODS[kind] ?? 0; change(id, t); until = id && seconds ? t + seconds : 0; if (!id) base = 0; }, wave(t) { wave = t; },
     /* Wer mitmacht: vor allem die eigene Kurve, dazu ein paar Verstreute. */
     join(id, i, t, seconds) { const own = i ? 1 : -1; dances = dances.filter(d => d.i !== i); dances.push({ id, i, from: t, until: t + seconds, who: g => g.seed * 7.3 % 1 < (g.side === own ? .72 : .16) }); },
     look(x, k) { mood.x = x; mood.k = k; },
+    /* Dieser Gast ist gerade unterwegs, sein Stuhl bleibt leer. Ohne Angabe sitzen alle wieder. */
+    leave(id, gone = true) { if (id === undefined) away.clear(); else gone ? away.add(id) : away.delete(id); },
     kind: () => mood.b,
     /* Wer ruft dazwischen? Am besten jemand, den man gerade sieht. */
-    pick(camera, frame) { const seen = seats.filter(s => { view.set(s.x, s.y + s.size * 2.2, s.z).project(camera); return view.z < 1 && Math.abs(view.x) < .82 && view.y < frame.top - .1 && view.y > frame.bottom + .06; }), front = seen.filter(s => s.row < 3); speaker = (front.length ? front : seen.length ? seen : seats)[Math.random() * (front.length || seen.length || seats.length) | 0]; mood.speaker = speaker.id; return speaker; },
+    pick(camera, frame) { const seen = seats.filter(s => { if (away.has(s.id)) return false; view.set(s.x, s.y + s.size * 2.2, s.z).project(camera); return view.z < 1 && Math.abs(view.x) < .82 && view.y < frame.top - .1 && view.y > frame.bottom + .06; }), front = seen.filter(s => s.row < 3); speaker = (front.length ? front : seen.length ? seen : seats)[Math.random() * (front.length || seen.length || seats.length) | 0]; mood.speaker = speaker.id; return speaker; },
     point(camera, width, height) { if (!speaker) return null; view.set(speaker.x, speaker.y + speaker.size * 2.75 + .3, speaker.z).project(camera); return view.z > 1 ? null : { x: (view.x + 1) / 2 * width, y: (1 - view.y) / 2 * height }; },
     update(t, dt, talking) {
       if (until && t > until) { until = 0; change(base, t); } speak += ((talking ? 1 : 0) - speak) * (1 - Math.exp(-dt * 9)); const w = (t - wave) / 2.6, on = w >= 0 && w < 1, at = mix(-2.1, 2.1, clamp(w)), turn = mood.x * mood.k;
@@ -129,7 +131,7 @@ export function createCrowd(density = 1, stars = []) {
         if (on) { const q = Math.exp(-(((g.ang - at) * 4.2) ** 2)); if (q > .01) { o[0] += q * .5; o[7] = mix(o[7], 1, q); for (const b of [8, 12]) { o[b] = mix(o[b], -2.95, q); o[b + 1] = mix(o[b + 1], .22, q); o[b + 2] = mix(o[b + 2], -.1, q); } } }
         if (g.sign) { const q = .12 * sin(t * 2.2 + s * 20) * (1 + o[0] * 2); o[8] = o[12] = -2.62 + q; o[9] = o[13] = .06; o[10] = o[14] = -.32; } else if (g.finger) { o[12] = mix(o[12], -2.7 + .22 * sin(t * 4 + s * 9), .8); o[13] = mix(o[13], .2, .8); o[14] = mix(o[14], -.12, .8); }
         if (g.id === mood.speaker && speak > .01) { const u = speak; o[0] += .42 * u; o[1] += .1 * u; for (const b of [8, 12]) { o[b] = mix(o[b], -1.75, u); o[b + 1] = mix(o[b + 1], -.12, u); o[b + 2] = mix(o[b + 2], -1.75, u); } o[7] = mix(o[7], .45 + .55 * Math.abs(sin(t * 11) * sin(t * 6.7)), u); o[4] = mix(o[4], -.1 + .06 * sin(t * 9), u); o[15] = mix(o[15], 1, u); }
-        o[5] += turn; if ((t * .23 + s * 7) % 1 > .965) o[15] = .08;
+        o[5] += turn; if ((t * .23 + s * 7) % 1 > .965) o[15] = .08; if (away.has(g.id)) o[0] = -9;
       }
       boo.value = mood.b === 5 || mood.b === 7 ? 1 : 0; for (const m of meshes) m.instanceMatrix.needsUpdate = true;
     },
