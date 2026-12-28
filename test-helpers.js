@@ -6,7 +6,7 @@ const realFetch=globalThis.fetch;
 async function post(action,data){const res=await realFetch(base+'/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});return [res.status,await res.json()];}
 const get=path=>realFetch(base+path);
 async function match(options={}){
-  const [,c]=await post('create',{name:'Ada',total:5,jokers:[],...options}),a={code:c.state.code,token:c.token},[,j]=await post('join',{code:a.code,name:'Bob'}),b={code:a.code,token:j.token};
+  const [,c]=await post('create',{name:'Ada',total:5,jokers:[],pick:false,...options}),a={code:c.state.code,token:c.token},[,j]=await post('join',{code:a.code,name:'Bob'}),b={code:a.code,token:j.token};
   const [,s]=await post('start',a);return {a,b,s,room:rooms.get(a.code)};
 }
 async function next(m,phase){if(phase==='reveal'&&m.room.hold)clock+=Math.max(0,m.room.hold-Date.now())+5;const round=m.room.roundIndex+1;await post('next',{...m.a,phase,round});return (await post('next',{...m.b,phase,round}))[1];}

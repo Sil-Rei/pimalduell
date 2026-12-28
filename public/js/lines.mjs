@@ -220,6 +220,8 @@ export const HOST = {
   ...both('customs-innocent', ['[laughs] Völlig harmlos! {A} kassiert Schmerzensgeld!', '[deadpan] Den schönen Koffer zerrissen. Für nichts. Punkte für {A}!', '[mischievously] {B} wühlt in fremder Unterwäsche. Und {A} bekommt zwei Punkte.']),
   ...both('customs-through', ['[shouting] Durchgeschmuggelt! {A}, du Schlitzohr!', '[laughs] Direkt vor deiner Nase, {B}! Direkt vor deiner Nase!', '[mischievously] {A} lügt, ohne rot zu werden. Respekt!', '[excited] Und weg ist {A}! Mitsamt der Ware!']),
   // Klorollen-Rad
+  ...both('pick', ['[excited] {A} sucht das nächste Spiel aus!', '[mischievously] {A} hat die Wahl. {B} hat die Qual.', '[cheerfully] Drei Karten, eine Entscheidung. {A}, bitte!', '[deadpan] {A} darf wählen. Das geht bestimmt schief.', '[dramatically] Was spielen wir jetzt, {A}?']),
+  'pick-late': ['[sighs] Zu langsam! Dann wähle halt ich.', '[deadpan] Eingeschlafen? Gut, ich nehme das hier.', '[mischievously] Wer nicht will, der hat schon. Ich entscheide!'],
   'wheel-spin': ['[excited] Und jetzt das Klorollen-Rad!', '[mischievously] Dreh, dreh, dreh! Vielleicht gibt es Nachschub!', '[cheerfully] Wer gewinnt, darf am Rad drehen!', '[dramatically] Dreilagig oder leer ausgehen?'],
   ...both('wheel-hit', ['[excited] Eine Rolle extra für {A}!', '[laughs] {A} hat wieder was zum Wickeln! Vorsicht, {B}!', '[shouting] Nachschub für {A}!']),
   'wheel-miss': ['[chuckles] Niete!', '[deadpan] Nix. Dann halt mit der Hand.', '[mischievously] Leer. Wie das Regal damals.', '[sighs] Schade. Kein Blatt, nirgends.'],

@@ -103,12 +103,24 @@ function dealGame(room,type){
 const wrap=type=>({name:desk.nameRound,bid:desk.bidRound,liar:desk.liarRound,curling:desk.curlingRound,tug:desk.tugRound})[type]||(q=>q);
 /* Ersatz für eine annullierte Frage oder Nachschub, wenn ein Spiel länger dauert. Beim Buzzern und beim Bilderrätsel ist es eine einzelne Frage, sonst eine ganze Runde. */
 const spare=(room,type)=>wrap(type)(draw(room,type,1)[0]);
+const deal=(room,type)=>({type,...RULES[type],questions:dealGame(room,type)});
+const playable=room=>{const open=available(room.themes);return room.games.filter(g=>open[g]);};
+/* Drei Spiele zur Auswahl. Das letzte kommt nicht gleich wieder, und was selten dran war oder zuletzt nicht im Angebot lag, hat Vorrang.
+   Die Fragen liegen schon bereit, damit die Fotos laden können. Was niemand wählt, wandert mit release zurück in den Stapel. */
+function offer(room,count,last=[]){
+  const all=playable(room),before=room.sets.at(-1)?.type,games=all.length>2?all.filter(g=>g!==before):all;
+  const rank=new Map(shuffled(games).map((g,i)=>[g,room.sets.filter(s=>s.type===g).length*100+(last.includes(g)?50:0)+i]));
+  return [...rank.keys()].sort((a,b)=>rank.get(a)-rank.get(b)).slice(0,count).map(type=>{const held=new Set(room.dealt),set=deal(room,type);return {type,set,ids:[...room.dealt].filter(id=>!held.has(id))};});
+}
+const release=(room,options)=>options.forEach(o=>o.ids.forEach(id=>room.dealt.delete(id)));
 /* Jedes gewählte Spiel kommt gleich oft und nie zweimal hintereinander. */
 function dealMatch(room){
-  const open=available(room.themes),games=room.games.filter(g=>open[g]),order=[];if(!games.length)return null;
+  const games=playable(room),order=[];if(!games.length)return null;
+  // Wählen die Leute selbst, wird erst vor jedem Spiel ausgeteilt.
+  if(room.pick&&games.length>1){room.dealt=new Set();return [];}
   while(order.length<room.total){const cycle=shuffled(games);if(cycle.length>1&&cycle[0]===order.at(-1))cycle.push(cycle.shift());order.push(...cycle);}
-  room.dealt=new Set();return order.slice(0,room.total).map(type=>({type,...RULES[type],questions:dealGame(room,type)}));
+  room.dealt=new Set();return order.slice(0,room.total).map(type=>deal(room,type));
 }
 /* Stechen um den Gesamtsieg: eine Schätzfrage, wer näher dran ist, gewinnt. Tippen beide gleich, kommt die nächste. */
 const dealPlayoff=room=>({type:'estimate',need:1,playoff:true,questions:draw(room,'estimate',2)});
-module.exports={catalogue:type=>pools[type](),spare,dealPlayoff,bank,eligible,kind,GAMES,RULES,THEMES,available,dealMatch,shuffled,allQuestions,counts:()=>Object.fromEntries(GAMES.map(g=>[g,pools[g]().length]))};
+module.exports={offer,release,catalogue:type=>pools[type](),spare,dealPlayoff,bank,eligible,kind,GAMES,RULES,THEMES,available,dealMatch,shuffled,allQuestions,counts:()=>Object.fromEntries(GAMES.map(g=>[g,pools[g]().length]))};

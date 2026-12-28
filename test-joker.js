@@ -76,7 +76,7 @@ async function wheel(){
     const m=await match({games:['estimate'],total:9,...both});const s=await game(m,1),w=s.result.set.wheel;spins++;hits+=w.hit;
     assert.equal(w.by,1);assert.equal(w.hit,w.hits.includes(w.slot));assert.equal(w.hits.length/w.slots,.3);assert.deepEqual(s.joker.rolls,[1,w.hit?2:1]);assert.equal(w.rolls,s.joker.rolls[1]);
     if(i)continue;
-    const round=m.room.roundIndex+1;for(const p of [m.a,m.b])await post('next',{...p,phase:'reveal',round});assert.equal((await state(m.a)).phase,'reveal');forward(14000);assert.equal((await state(m.a)).phase,'announce');
+    const round=m.room.roundIndex+1;for(const p of [m.a,m.b])await post('next',{...p,phase:'reveal',round});assert.equal((await state(m.a)).phase,'reveal');forward(m.room.hold-Date.now()+50);assert.equal((await state(m.a)).phase,'announce');
   }
   // Zwei Rollen heißt zweimal wickeln, aber nie zwei zugleich.
   const m=await match({games:['estimate'],...both});await toGuess(m);m.room.rolls=[2,1];await joker2(m,0);assert.equal((await joker2(m,0))[0],409);await joker(m,1,'wipe');let s=(await joker2(m,0))[1];assert.deepEqual(s.joker.rolls,[0,1]);assert.equal(s.joker.left[0].paper,false);

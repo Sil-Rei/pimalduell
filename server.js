@@ -24,6 +24,8 @@ const PORT = Number(process.env.PORT || 8080);
 const ROUND_MS = 60_000, SORT_MS = 35_000, REVEAL_MS = 15_000, DESK_REVEAL_MS = 12_000;
 const INTRO_MS = 16_500, ANNOUNCE_LONG_MS = 14_500, ANNOUNCE_SHORT_MS = 6_500;
 const VETO_MS = 20_000;
+// Vor jedem Spiel wählt abwechselnd ein Pult aus drei Vorschlägen. Danach bleibt die gewählte Karte kurz stehen, damit beide sie sehen.
+const PICK_MS = 16_000, PICKED_MS = 1_300, OFFERS = 3;
 // Wer gegen einen Joker kontern will, braucht einen Moment.
 const COUNTER_MS = 7_000, AWAY_MS = 60_000, JOKERS = ['double','paper'];
 // Das Klorollen-Rad nach jedem gewonnenen Spiel: drei von zehn Feldern bringen eine Rolle. Solange es dreht, geht es nicht weiter.
@@ -54,6 +56,7 @@ function bump(room) { room.v = (room.v || 0) + 1; const waiting = room.waiting |
 function setPhase(room, phase, ms) { room.phase = phase; room.phaseMs = ms; room.deadline = ms ? Date.now() + ms : 0; room.ready = new Set(); bump(room); }
 function start(room) {
   const sets = deck.dealMatch(room); if (!sets) fail('Für diese Kategorien gibt es in den gewählten Spielen zu wenig Fragen.');
+  room.starter = room.starter === undefined ? crypto.randomInt(2) : 1 - room.starter; room.offer = null; room.refused = [];
   room.sets = sets; room.gameIndex = -1; room.part = 0; room.wins = [0,0]; room.over = true; room.after = 'game';
   room.history = []; room.roundIndex = -1; room.veto = null; room.seen = new Set(); room.desk = null; room.result = null; room.spent = [{},{}]; room.rolls = [1,1]; room.hold = 0; room.doubled = [false,false]; room.paper = [null,null];
   room.players.forEach(p => { p.score = 0; p.streak = 0; p.bestStreak = 0; });
@@ -78,7 +81,21 @@ function nextRound(room) {
   if (room.after === 'end') return setPhase(room, 'finished', 0);
   if (room.after === 'playoff') room.sets.push(deck.dealPlayoff(room));
   room.gameIndex++; room.roundIndex++; room.part = 0; room.wins = [0,0]; room.over = false; room.doubled = [false,false]; room.paper = [null,null];
-  const { type, playoff } = game(room);
+  return game(room) ? announce(room) : openPick(room);
+}
+/* ---------- Spielauswahl ---------- */
+function openPick(room) {
+  const options = deck.offer(room, OFFERS, room.refused); options.forEach(o => warm(o.set.questions.slice(0, 1)));
+  room.offer = { by: (room.starter + room.gameIndex) % 2, options, chosen: null, late: false };
+  setPhase(room, 'pick', PICK_MS);
+}
+function choose(room, type, late = false) {
+  const o = room.offer, one = o.options.find(x => x.type === type); if (!one) fail('Dieses Spiel steht nicht zur Wahl.');
+  const rest = o.options.filter(x => x !== one); deck.release(room, rest); room.refused = rest.map(x => x.type);
+  room.sets.push({ ...one.set, by: late ? null : o.by }); o.chosen = type; o.late = late; warm(one.set.questions.slice(0, one.set.need)); room.deadline = Date.now() + PICKED_MS; bump(room);
+}
+function announce(room) {
+  const { type, playoff } = game(room); room.offer = null;
   room.firstTime = !room.seen.has(type) && !playoff; room.seen.add(type);
   setPhase(room, 'announce', playoff ? 7_000 : (room.firstTime ? ANNOUNCE_LONG_MS : ANNOUNCE_SHORT_MS + ([0,1].some(i => holds(room, i, 'double')) ? 3_500 : 0)) + (room.gameIndex ? 0 : 3_000));
 }
@@ -251,6 +268,7 @@ function advance(room) {
   if (room.veto) { if (Date.now() >= room.veto.until) endVeto(room, 'timeout'); return; }
   const now = Date.now(), over = room.deadline && now >= room.deadline, both = room.ready?.size === 2;
   if (room.phase === 'intro' && (over || both)) nextRound(room);
+  else if (room.phase === 'pick' && over) { if (room.offer.chosen) announce(room); else choose(room, room.offer.options[crypto.randomInt(room.offer.options.length)].type, true); }
   else if (room.phase === 'announce' && (over || both)) openRound(room);
   else if (room.phase === 'guess' && room.desk) {
     const q = question(room);
@@ -328,12 +346,13 @@ function validateGuess(room, q, guess) {
 const disguise = d => d.kind === 'ears' ? { ...d, clip: d.clip.map(cover), ahead: d.ahead?.map(cover) || null } : d;
 function snapshot(room, p) {
   advance(room);
-  const idx = room.players.indexOf(p), q = question(room), set = game(room), playing = room.phase === 'guess';
+  const idx = room.players.indexOf(p), q = room.phase === 'pick' ? null : question(room), set = room.phase === 'pick' ? null : game(room), playing = room.phase === 'guess';
   return { v: room.v || 0, code: room.code, me: idx, host: idx === 0, phase: room.phase, round: room.roundIndex + 1, total: room.total, game: Math.max(0, room.gameIndex) + 1, part: (room.part || 0) + 1, wins: room.phase === 'guess' && set?.single && room.desk ? [...room.desk.wins] : [...(room.wins || [0,0])], need: set?.need || 0, type: set?.type || null, now: Date.now(), deadline: room.deadline || 0, phaseMs: room.phaseMs || 0,
     players: room.players.map(other => ({name: other.name, score: other.score, streak: other.streak, bestStreak: other.bestStreak, online: Date.now() - other.lastSeen < 12_000, locked: room.guesses?.has(other.id) || false, ready: room.ready?.has(other.id) || false, emote: other.emote || null})),
     jokers: room.jokers, joker: { left: room.players.map((_, i) => ({ double: holds(room, i, 'double'), paper: holds(room, i, 'paper') })), rolls: room.players.map((_, i) => room.jokers.includes('paper') ? room.rolls?.[i] ?? 1 : 0), doubled: [...(room.doubled || [false,false])], mayDouble: mayDouble(room, idx), mayPaper: mayPaper(room, idx), from: playing ? paperFrom(room, q) : 0, paper: room.players.map((_, i) => wrapped(room, i)) },
     games: room.games, scoring: room.scoring, points: pointsOf(room), playoff: Boolean(set?.playoff), matchballs: room.phase === 'announce' ? matchballs(room) : [], early: room.phase === 'finished' && room.gameIndex + 1 < room.total, themes: room.themes, open: room.phase === 'lobby' ? deck.available(room.themes) : undefined,
-    announce: room.phase === 'announce' && q ? {type: typeOf(q), first: room.firstTime} : null,
+    announce: room.phase === 'announce' && q ? {type: typeOf(q), first: room.firstTime, by: set.by ?? null} : null,
+    pick: room.pick, offer: room.phase === 'pick' ? {by: room.offer.by, games: room.offer.options.map(o => o.type), chosen: room.offer.chosen, late: room.offer.late} : null,
     question: playing && q && !room.desk ? publicQuestion(room, q) : null,
     desk: playing && room.desk ? disguise(desk.view(room.desk, q, idx)) : null,
     veto: room.veto ? {by: room.veto.by, since: room.veto.since, until: room.veto.until} : null, vetoEnd: room.vetoEnd || null, mayVeto: mayVeto(room, idx), redo: Boolean(room.redo),
@@ -358,7 +377,7 @@ function auth(code, id) {
   p.lastSeen = Date.now(); room.touched = Date.now(); advance(room);
   return [room,p];
 }
-const routes = new Set(['create','join','state','wait','settings','start','draft','guess','play','veto','joker','emote','next','rematch','leave']);
+const routes = new Set(['create','join','state','wait','settings','start','draft','guess','play','veto','joker','pick','emote','next','rematch','leave']);
 /* Emotes sind reiner Quatsch: Sie ändern nichts am Spiel, deshalb gehen sie immer. Die Bewegungen dazu stehen in public/studio/emotes.mjs. */
 const EMOTES = new Set(['six','roll','beer','sleep','barf','inge','dab','floss','chicken','violin','flex','cry']), EMOTE_REST = 2500;
 function playEmote(room, p, id) {
@@ -430,7 +449,7 @@ const server = http.createServer(async (req,res) => {
     if (action === 'create') {
       const name = cleanName(b.name); if (!name) fail('Gib dir einen Namen.'); limitCreation(req);
       const code = roomCode(), p = player(name);
-      const room = {code,players:[p],phase:'lobby',roundIndex:-1,gameIndex:-1,themes:validThemes(b.themes),total:validTotal(b.total),games:validGames(b.games),scoring:b.scoring==='rising'?'rising':'flat',jokers:validJokers(b.jokers),v:1,deadline:0,used:new Set(),touched:Date.now(),ready:new Set()};
+      const room = {code,players:[p],phase:'lobby',roundIndex:-1,gameIndex:-1,themes:validThemes(b.themes),total:validTotal(b.total),games:validGames(b.games),scoring:b.scoring==='rising'?'rising':'flat',jokers:validJokers(b.jokers),pick:b.pick!==false,v:1,deadline:0,used:new Set(),touched:Date.now(),ready:new Set()};
       rooms.set(code,room); return reply(res,200,{token:p.id,state:snapshot(room,p)});
     }
     if (action === 'join') {
@@ -454,6 +473,7 @@ const server = http.createServer(async (req,res) => {
       if(b.themes!==undefined)room.themes=validThemes(b.themes);
       if(b.scoring!==undefined)room.scoring=b.scoring==='rising'?'rising':'flat';
       if(b.jokers!==undefined)room.jokers=validJokers(b.jokers);
+      if(b.pick!==undefined)room.pick=b.pick!==false;
       bump(room);
     }
     if (action === 'start') {
@@ -474,6 +494,11 @@ const server = http.createServer(async (req,res) => {
     if (action === 'joker') {
       if (b.round !== room.roundIndex + 1) fail('Diese Runde ist vorbei.',409);
       playJoker(room, room.players.indexOf(p), b.move);
+    }
+    if (action === 'pick') {
+      if (room.phase !== 'pick' || b.round !== room.roundIndex + 1 || room.offer.chosen) fail('Die Wahl ist schon gelaufen.',409);
+      if (room.players.indexOf(p) !== room.offer.by) fail('Diesmal wählt das andere Pult.');
+      choose(room, b.type);
     }
     if (action === 'emote') playEmote(room, p, b.id);
     if (action === 'draft') {
