@@ -8,6 +8,7 @@ import { buildFloor, buildGloss, createHouse, createSunburst, createTruss, creat
 import { createGags, STARS, paperRoll } from './gags.mjs';
 import { createPost } from './post.mjs';
 import { EXTRA, RIMS, DRAPE, MORPH, floorMap, createMorph } from './worlds.mjs';
+import { CURTAIN } from './partyworlds.mjs';
 import { level } from '../js/audio.mjs';
 const calm = matchMedia('(prefers-reduced-motion: reduce)'), PLAYER_Y = .44, body = document.body;
 /* Einstellungen: Standort, Blickpunkt, Öffnungswinkel, benötigte halbe Breite, Anhebung bei wenig Platz, Fahrt */
@@ -81,7 +82,7 @@ function build() {
   function world(id, wild = true) {
     if (dressing.id === id) return; const show = wild && !calm.matches && ready > 8 && !document.hidden, first = !dressing.id || ready < 3; if (morph.active) { dressing.settle(t); light.uFloorA.value = light.uFloorB.value; morph.stop(); }
     dressing.show(id, t, first, show ? MORPH[id][1] : 0); light.uFloorA.value = floorMap(lastWorld); light.uFloorB.value = floorMap(id); lastWorld = id; const [a, b, c, d, e, f] = RIMS[id]; rimA.set(a, b, c); rimB.set(d, e, f); drape.set(...[16, 8, 0].map(q => ((DRAPE[id] >> q & 255) / 255) ** 2)); if (first) { light.uDrape.value.copy(drape); light.uRimA.value.copy(rimA); light.uRimB.value.copy(rimB); }
-    if (!show) { light.uFloorA.value = floorMap(id); light.uWipe.value.set(99, 99, 0); return; } light.uWipe.value.set(-99, -1, 1); morph.start(id, t); tours = null; if (body.dataset.phase === 'announce') { body.classList.add('morphing'); clearTimeout(curtain); curtain = setTimeout(() => body.classList.remove('morphing'), (MORPH[id][1] + .75) * 1000); } go('wide', .6); crowd.mood(id === 'map' || id === 'buzz' ? 'gasp' : 'cheer', 3, t); [['map', 'surf', .25], ['buzz', 'crash', .1], ['measure', 'splat', .85], ['photo', 'lock', .3]].forEach(([w, key, at]) => { if (w === id) setTimeout(() => globalThis.Show?.fx(key), at * 1000); }); if (!['map', 'buzz'].includes(id)) globalThis.Show?.fx('sweep');
+    if (!show) { light.uFloorA.value = floorMap(id); light.uWipe.value.set(99, 99, 0); return; } light.uWipe.value.set(-99, -1, 1); morph.start(id, t); dispatchEvent(new CustomEvent('weltwechsel', { detail: id })); tours = null; if (body.dataset.phase === 'announce') { body.classList.add('morphing'); clearTimeout(curtain); curtain = setTimeout(() => body.classList.remove('morphing'), (CURTAIN[id] || MORPH[id][1] + .75) * 1000); } go('wide', .6); crowd.mood(id === 'map' || id === 'buzz' ? 'gasp' : 'cheer', 3, t); [['map', 'surf', .25], ['buzz', 'crash', .1], ['measure', 'splat', .85], ['photo', 'lock', .3]].forEach(([w, key, at]) => { if (w === id) setTimeout(() => globalThis.Show?.fx(key), at * 1000); }); if (!['map', 'buzz', 'casino', 'library', 'ears', 'music', 'bath'].includes(id)) globalThis.Show?.fx('sweep');
   }
   function morphStep(dt) {
     const k = 1 - Math.exp(-dt * 3); light.uRimA.value.lerp(rimA, k); light.uRimB.value.lerp(rimB, k); if (!morph.active || morph.age > MORPH[dressing.id][1] - .4) light.uDrape.value.lerp(drape, k); if (!morph.active) return; const out = morph.update(t); dressing.reach(t, out); light.uWipe.value.set(out.front === null ? -99 : out.front, out.radius === null ? out.front === null && t > 0 && morph.age > MORPH[dressing.id][1] ? 99 : -9 : out.radius, 1);

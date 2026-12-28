@@ -28,13 +28,15 @@ $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():docum
 addEventListener('demoend',()=>audio.music('lobby'));
 /* Rückt das Bild nach oben, je nachdem wie viel die Karte verdeckt. */
 function raise() {
-  const c = app.querySelector('.card'), vh = innerHeight, top = c && (innerWidth <= 820 || !c.classList.contains('door')) ? c.getBoundingClientRect().top - 13 : vh, sub = $('sub'), head = $('top').getBoundingClientRect().bottom;
+  // Beim Studiowechsel ist die Karte unten aus dem Bild geparkt. Gemessen wird immer der Platz, an dem sie landet.
+  const c = app.querySelector('.card'), away = new DOMMatrix(getComputedStyle(app).transform).m42, box = c?.getBoundingClientRect(), rest = c && new DOMRect(box.x, box.y - away, box.width, box.height);
+  const vh = innerHeight, top = c && (innerWidth <= 820 || !c.classList.contains('door')) ? rest.top - 13 : vh, sub = $('sub'), head = $('top').getBoundingClientRect().bottom;
   const wish = Math.min(vh - 90, top - sub.offsetHeight - 16); sub.style.top = Math.max(head + 6, 8, wish) + 'px'; sub.classList.toggle('cramped', wish < head - 6);
   // Bleibt kaum Platz über der Karte, ist die Bühne Kulisse links und rechts davon.
   const strip = c && (state || innerWidth <= 820) && (innerWidth <= 820 || !c.classList.contains('door')) && !c.classList.contains('lobby') && top - head > 110;
   // Am Handy füllt die Karte die Breite: Dann zählt alles über ihr, auch hinter der Kopfzeile.
   const slim = c && innerWidth <= 820 && !strip && top > 70;
-  studio.raise({ top: strip ? head : 0, bottom: strip || slim ? top : vh, card: c && !c.classList.contains('duck') ? c.getBoundingClientRect() : null });
+  studio.raise({ top: strip ? head : 0, bottom: strip || slim ? top : vh, card: c && !c.classList.contains('duck') ? rest : null });
 }
 new ResizeObserver(raise).observe(app); app.addEventListener('animationend', raise); addEventListener('resize', raise); addEventListener('scroll', raise, { passive: true });
 // ---------- Untertitel und Zwischenrufe ----------
@@ -162,7 +164,7 @@ function render(s, before) {
   if (!s.desk) games.clear();
   if (s.phase === 'lobby') return lobby(s);
   if (s.phase === 'intro') { app.innerHTML = `<div class="skip-row"><button class="go plain" id="next">Intro überspringen</button></div>`; $('next').onclick = () => act('next', { phase: 'intro', round: s.round }); return; }
-  if (s.phase === 'announce') { const g = GAMES[s.announce.type], ball = s.playoff ? '' : s.matchballs.length > 1 ? 'Wer dieses Spiel gewinnt, gewinnt die Show' : s.matchballs.length ? 'Matchball für ' + s.players[s.matchballs[0]].name : ''; app.innerHTML = `<section class="card announce">${tape()}${icon(s.playoff ? 'estimate' : s.announce.type)}<p class="round-no">${s.playoff ? 'Es steht unentschieden' : `Spiel ${s.game}, Best of ${s.total}`}</p><h1>${s.playoff ? 'Stechen!' : esc(g.name)}</h1>${ball ? `<p class="matchball ${s.matchballs.length > 1 ? '' : 'side' + s.matchballs[0]}">${esc(ball)}</p>` : ''}<p class="rule">${s.playoff ? 'Eine Schätzfrage. Wer näher dran ist, gewinnt das ganze Duell.' : esc(g.rule)}</p><p class="best" ${s.playoff ? 'hidden' : ''}>Wer zuerst <b>${inWords(s.need)} ${{ checkout:'Körbe', props:'Aufbauten', color:'Farben', arcade:'Läufe', rhythm:'Rhythmen', curling:'Bahnen', ears:'Klänge', dictation:'Sätze', picture: 'Bilder', name: 'Themen', bid: 'Themen', liar: 'Runden', eye: 'Proben' }[s.type] || 'Fragen'}</b> gewinnt, bekommt <b>${s.points === 1 ? 'einen Punkt' : s.points + ' Punkte'}</b>.</p><button class="go" id="next">Bereit</button></section>`; $('next').onclick = () => act('next', { phase: 'announce', round: s.round }); if (PINS.includes(s.announce.type)) ['europe', 'world'].forEach(r => preload(r).catch(() => {})); return; }
+  if (s.phase === 'announce') { const g = GAMES[s.announce.type], ball = s.playoff ? '' : s.matchballs.length > 1 ? 'Wer dieses Spiel gewinnt, gewinnt die Show' : s.matchballs.length ? 'Matchball für ' + s.players[s.matchballs[0]].name : ''; app.innerHTML = `<section class="card announce">${tape()}${icon(s.playoff ? 'estimate' : s.announce.type)}<p class="round-no">${s.playoff ? 'Es steht unentschieden' : `Spiel ${s.game}, Best of ${s.total}`}</p><h1>${s.playoff ? 'Stechen!' : esc(g.name)}</h1>${ball ? `<p class="matchball ${s.matchballs.length > 1 ? '' : 'side' + s.matchballs[0]}">${esc(ball)}</p>` : ''}<p class="rule">${s.playoff ? 'Eine Schätzfrage. Wer näher dran ist, gewinnt das ganze Duell.' : esc(g.rule)}</p><p class="best" ${s.playoff ? 'hidden' : ''}>${s.type === 'allin' ? 'Der größere Haufen gewinnt und' : `Wer zuerst <b>${inWords(s.need)} ${{ checkout:'Körbe', props:'Aufbauten', color:'Farben', arcade:'Läufe', rhythm:'Rhythmen', curling:'Bahnen', ears:'Klänge', lexikon:'Lügenpunkte', dictation:'Sätze', picture: 'Bilder', name: 'Themen', bid: 'Themen', liar: 'Runden', eye: 'Proben' }[s.type] || 'Fragen'}</b> gewinnt,`} bekommt <b>${s.points === 1 ? 'einen Punkt' : s.points + ' Punkte'}</b>.</p><button class="go" id="next">Bereit</button></section>`; $('next').onclick = () => act('next', { phase: 'announce', round: s.round }); if (PINS.includes(s.announce.type)) ['europe', 'world'].forEach(r => preload(r).catch(() => {})); return; }
   if (s.phase === 'guess') return s.desk ? games.renderDesk(s, act, !before?.desk || before.round !== s.round || before.desk.stage === 'choose') : games.renderGuess(s, act, saveDraft);
   if (s.phase === 'reveal') return games.renderReveal(s, act, () => { if (state?.phase === 'reveal' && state.round === s.round && !seen['done' + s.round]) { seen['done' + s.round] = true; finish(state); show().setPlayers(state.players.map((p, i) => ({ ...p, locked: false, wins: state.wins[i], need: state.need }))); bugPatch(state); } });
   finale(s);
@@ -224,6 +226,15 @@ function directDesk(s, before) {
   } else if (PARTY[d.kind]) PARTY[d.kind](s, d, b, st);
   else if (d.kind === 'name') { if (!b) { audio.say([...pressure(s), { key: 'q-' + d.voice, text: d.prompt }], { cut: true }); st.focus(d.turn); } }
 }
+/* Der Ton zu den Verwandlungen: Sekunde, was zu hören ist, Lautstärke. g- sind echte Aufnahmen, + ist Schlagwerk. */
+const WORLD_SOUND = {
+  casino: [[.05, 'whoosh', .7], [.34, '+stomp', 1], [.5, '+wood', .9], [.72, '+stomp', 1], [.8, 'g-spielautomat', .9], [.88, '+wood', .9], [1.12, '+stomp', 1], [1.3, 'g-klimpern', .9], [1.5, '+stomp', .9], [2.3, 'register', .8]],
+  library: [[.1, 'whoosh', .8], [.78, 'hit', 1], [.8, '+stomp', 1], [.95, 'flip', 1], [1.19, 'flip', 1], [1.43, 'flip', 1], [2.0, 'whoosh', .7], [2.3, 'g-eule', .8]],
+  ears: [[.1, 'whoosh', .8], [.7, 'g-luftballon', .8], [1.1, 'g-blubber', .9], [1.75, 'zoom', .7], [1.93, 'g-sektkorken', 1], [2.0, 'splat', .7]],
+  music: [[.2, 'whoosh', .6], [.45, '+drum', 1], [.46, '+stomp', 1], [.85, '+drum', 1], [.86, '+stomp', 1], [1.35, '+stomp', 1], [1.36, '+drum', 1], [1.37, '+pan', .8], [1.4, 'cheer', .5]],
+  bath: [[.1, 'g-klorolle', 1], [.3, '+stomp', .5], [.75, '+stomp', .7], [1.2, '+stomp', .9], [1.75, 'whoosh', .9], [1.95, 'g-klospuelung', 1.1], [2.6, 'g-quietscheente', .7], [3.7, 'g-poempel', .7]],
+};
+addEventListener('weltwechsel', ({ detail }) => (WORLD_SOUND[detail] || []).forEach(([at, what, gain]) => what[0] === '+' ? audio.drum(what.slice(1), at * 1000, { gain }) : setTimeout(() => what.startsWith('g-') ? audio.playClips([what], { gain }).then(h => h && setTimeout(h.stop, 3200)) : audio.play(what, { gain }), at * 1000)));
 const reading = s => s.redo ? host('veto-yes') : null, shout = (s, ms, f) => setTimeout(() => { if (state?.round === s.round && state.desk?.step === s.desk.step) f(); }, ms);
 /* Die Party-Spiele: Was Joachim sagt, wohin die Kamera schaut und wie die Leute reagieren. */
 const PARTY = {

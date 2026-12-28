@@ -1,12 +1,12 @@
 # Pi mal Duell
 
-Browserbasierte 1v1-Gameshow zum Selfhosting: 18 Spiele mit 10.701 spielbaren Fragen und Aufgaben. Keine npm-Abhängigkeiten. Die Spielmechanik läuft vollständig lokal.
+Browserbasierte 1v1-Gameshow zum Selfhosting: 23 Spiele mit 11.416 spielbaren Fragen und Aufgaben. Keine npm-Abhängigkeiten. Die Spielmechanik läuft vollständig lokal.
 
 ## Studio ansehen
 
 Auf der Startseite öffnet **Studio ansehen** eine rund 34 Sekunden lange Vorschau mit Einflug, Tribünenfahrt, Studiowechsel und Tomatenwurf. Escape oder **Verlassen** beendet sie. Die Show ist auf Desktop-Browser mit WebGL 2 ausgelegt. Bei reduzierter Bewegung entfallen die schnellen Kameraschnitte. Ohne WebGL bleiben die Spielformulare verfügbar.
 
-Die Bühne liegt in `public/studio/` und nutzt eine lokale Auswahl aus Three.js 0.188.0. `wool.mjs` rechnet Strick, Häkel, Filz und Pappe beim Start selbst aus, `figures.mjs` baut die Figuren, `crowd.mjs` das Publikum, `gags.mjs` dessen Benehmen, `arena.mjs` das Haus, `set.mjs` Tafel, Pulte und Kulissen je Spiel, `worlds.mjs` Böden, Großrequisiten und die Verwandlungen (Tsunami, Geldregen, Bilderblitz), `fx.mjs` Intro, Tomaten und Konfetti, `post.mjs` Unschärfe, Leuchten und Farblook, `stage.mjs` führt Regie. Wird es für die Grafikkarte eng, schaltet die Bühne stufenweise Flaum, Tiefenunschärfe und Kontaktschatten ab und senkt danach ihre Auflösung. Karten und Text bleiben scharf. Das Intro und die Spielansagen laufen vor dem Start der jeweiligen Frage. Wer vor dem Gegner einloggt, kann während der Wartezeit einen kurzen Schwenk ins Publikum sehen.
+Die Bühne liegt in `public/studio/` und nutzt eine lokale Auswahl aus Three.js 0.188.0. `wool.mjs` rechnet Strick, Häkel, Filz und Pappe beim Start selbst aus, `figures.mjs` baut die Figuren, `crowd.mjs` das Publikum, `gags.mjs` dessen Benehmen, `arena.mjs` das Haus, `set.mjs` Tafel, Pulte und Kulissen je Spiel, `worlds.mjs` Böden, Großrequisiten und die Verwandlungen (Tsunami, Geldregen, Bilderblitz), `partyworlds.mjs` Kasino, Bibliothek, Ohrenkino, Konzertbühne und Badezimmer samt Riesenwürfeln, Riesenbuch und Klospülung, `fx.mjs` Intro, Tomaten und Konfetti, `post.mjs` Unschärfe, Leuchten und Farblook, `stage.mjs` führt Regie. Wird es für die Grafikkarte eng, schaltet die Bühne stufenweise Flaum, Tiefenunschärfe und Kontaktschatten ab und senkt danach ihre Auflösung. Karten und Text bleiben scharf. Das Intro und die Spielansagen laufen vor dem Start der jeweiligen Frage. Wer vor dem Gegner einloggt, kann während der Wartezeit einen kurzen Schwenk ins Publikum sehen.
 
 ## Docker
 
@@ -34,6 +34,7 @@ node test-color.js
 node test-geo.js
 node test-sort.js
 node test-desk.js
+node test-party.js
 node server.js
 ```
 
@@ -61,8 +62,13 @@ Lokal läuft der Server auf Port 8080, im Compose-Setup auf 18743. Änderbar üb
 | Buzzer-Duell | 662 Fragen. Bei falscher Antwort geht die Frage an das andere Pult. |
 | Was seh ich da? | 166 Bilder, die langsam erkennbar werden: unscharf, verdeckt, verpixelt oder ganz nah dran. Wer falsch buzzert, ist bei diesem Bild raus. |
 | Wer lügt? | 137 Behauptungen mit je bis zu zehn Namen. Beide sagen verdeckt Stimmt oder Lügt. Alle Namen werden durchgespielt, wer öfter recht hat, gewinnt. |
+| Alles oder nichts | 240 Fragen aus 48 Themen. Beide starten mit 100 Wollknäueln und sehen erst nur das Thema. Dann wird verdeckt gesetzt, der Mindesteinsatz steigt von 5 auf 40. Fiese Fragen zahlen doppelt. Wer pleite ist, bekommt einmal 25 Knäuel vom Pfandleiher. Nach sechs Fragen gewinnt der größere Haufen. |
+| Fake-Lexikon | 119 Wörter, die es wirklich gibt. Beide erfinden eine Erklärung, dazu kommen die echte und zwei vom Haus. Die Wahrheit finden bringt einen Punkt, das andere Pult reinlegen auch. Bei drei Punkten ist Schluss, sofern einer vorn liegt, spätestens nach fünf Wörtern. |
+| Ohren auf! | 252 Klänge: 149 Geräusche, 55 rückwärts gesprochene Sätze und 48-mal drei Atzen auf einmal. Buzzern, dann eine von vier Antworten wählen. Bei falscher Antwort darf das andere Pult. |
+| Taktgefühl | 62 Rhythmen in steigender Schwierigkeit. Einmal hören, dann mit Leertaste oder Finger nachklopfen. Es zählt die mittlere Abweichung in Millisekunden. Ein gleichmäßiger Versatz durch träge Funkkopfhörer wird herausgerechnet. |
+| Klorollen-Curling | 42 Bahnen mit Kleister, Seife, Gebläse und Hindernissen. Jeder schiebt abwechselnd drei Rollen, gegnerische dürfen weg. Wer am nächsten an der Schüsselmitte liegt, gewinnt die Bahn. |
 
-**Best of 5:** Jedes Spiel läuft, bis jemand drei Fragen gewonnen hat oder nicht mehr einzuholen ist. Dafür gibt es den Punkt. Ein Gleichstand zählt für niemanden. Steht es nach fünf Fragen gleich, folgt ein Stechen mit bis zu zwei Fragen, danach gibt es keinen Punkt. „Nenn mir was“, „Große Klappe“ und „Wer lügt?“ gehen über höchstens drei Runden, zwei gewinnen. Bei „Nenn mir was“ hat jeder einen Notizzettel, der nach jeder Runde leer ist.
+**Best of 5:** Jedes Spiel läuft, bis jemand drei Fragen gewonnen hat oder nicht mehr einzuholen ist. Dafür gibt es den Punkt. Ein Gleichstand zählt für niemanden. Steht es nach fünf Fragen gleich, folgt ein Stechen mit bis zu zwei Fragen, danach gibt es keinen Punkt. „Nenn mir was“, „Große Klappe“ und „Wer lügt?“ gehen über höchstens drei Runden, zwei gewinnen, ebenso die Bahnen beim Curling. „Alles oder nichts“ und „Fake-Lexikon“ sind je ein einziges Spiel am Stück. Bei „Nenn mir was“ hat jeder einen Notizzettel, der nach jeder Runde leer ist.
 
 Bei Spielen mit einem einstellbaren Tipp zählt bei Zeitablauf die letzte gespeicherte Einstellung. Wer vorher abschließen möchte, kann wie gewohnt einloggen.
 
@@ -119,7 +125,7 @@ Die neuen Welterbe-Pins nutzen gerundete Koordinaten und, wo vorhanden, die Koor
 - Landkarte, Flüsse und Gebirge: [Natural Earth](https://www.naturalearthdata.com), gemeinfrei. Aufbereitet mit `tools/build-shapes.py`.
 - Flaggen: [flag-icons](https://github.com/lipis/flag-icons), MIT. Schrift auf den Kennzeichen: Barlow Condensed und Noto Sans, SIL OFL 1.1. Die Kennzeichen sind Nachzeichnungen mit ausgedachten Nummern, aufbereitet mit `tools/build-signs.py`.
 - Relief: NASA-Höhendaten, gemeinfrei, über [three-globe](https://github.com/vasturiano/three-globe).
-- Musik und Geräusche sind berechnet, es stecken keine fremden Aufnahmen darin. Moderator, Spieler und Publikum sind erfunden.
+- Musik und Bühnengeräusche sind berechnet. Die 149 Geräusche aus „Ohren auf!“ hat ElevenLabs erzeugt, einige davon laufen auch bei den Studiowechseln. Fremde Aufnahmen stecken nicht darin. Moderator, Spieler und Publikum sind erfunden.
 
 Referenzwerte sind gerundet, historische Preise beziehen sich auf den genannten Zeitpunkt. Quellen für ausgewählte Fragen:
 
