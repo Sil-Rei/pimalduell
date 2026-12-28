@@ -92,6 +92,18 @@ const contrasts = [
   ['sport','Vereine der Männer-Bundesliga 2024/25','Vereine der zweiten Männer-Bundesliga 2024/25',
     'Ich spielte in der Saison zweitausendvierundzwanzig bis fünfundzwanzig in der ersten Männer-Bundesliga.',
     'Ich spielte in der Saison zweitausendvierundzwanzig bis fünfundzwanzig in der zweiten Männer-Bundesliga.'],
+  ['de','Landkreise in Schleswig-Holstein','Landkreise in Thüringen',
+    'Ich bin ein Landkreis in Schleswig-Holstein.'],
+  ['pop','Studioalben von Radiohead','Studioalben von The Cure',
+    'Ich bin ein Studioalbum von Radiohead.',
+    'Ich bin ein Studioalbum von The Cure.'],
+  ['serien','Figuren aus The Expanse','Figuren aus The West Wing',
+    'Ich bin eine Figur aus der Fernsehserie The Expanse.',
+    'Ich bin eine Figur aus der Fernsehserie The West Wing.'],
+  ['serien','Figuren aus Die Legende von Korra','Figuren aus Modern Family',
+    'Ich komme in der Serie Die Legende von Korra vor.'],
+  ['gaming','Städte und Orte in Hoenn in Rubin und Saphir','Klassische Gebiete in Pokémon Rot und Blau',
+    'Ich bin eine Stadt oder ein Dorf in Pokémon Rubin oder Saphir.'],
 ];
 
 // Use eight entries spread over each source list. This leaves enough variety

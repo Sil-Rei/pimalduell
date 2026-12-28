@@ -33,6 +33,12 @@ export const lines = [...questions, ...each(HOST, hostKey, text => ({ who: 'host
 // Der Fingerabdruck steht im Index. Ändert jemand Text oder Stimme, fällt die alte Aufnahme auf.
 export const print = line => createHash('sha1').update(VOICES[line.who][1] + '|' + line.text).digest('hex').slice(0, 8);
 
+// Lokal gerenderte Fragen sind als Katja-Aufnahmen ausgewiesen. Joachim bleibt als Nachaufnahme im Status sichtbar.
+export const localText = line => line.text.replace(/\[[^\]]*\]\s*/g,'').trim();
+export const localPrint = line => 'katja:' + createHash('sha256').update(localText(line)).digest('hex').slice(0,16);
+export const matchesRecording = (line, entry) => entry?.[3] === print(line) ||
+  (line.who === 'host' && entry?.[3] === localPrint(line));
+
 const dir = path.join(import.meta.dirname, '..', 'voice'), indexFile = path.join(dir, 'index.json'), packFile = n => path.join(dir, `pack-${n}.bin`);
 const RATES = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320];
 // Nur die Tonframes (MPEG-1 Layer III): Bilder, Texte und Prüfdaten vorn im ID3-Block braucht das Spiel nicht.
@@ -57,9 +63,10 @@ export function audioOnly(file, steps = 0) {
 }
 
 function status(index) {
-  const missing = lines.filter(l => !index[l.key]), stale = lines.filter(l => index[l.key] && index[l.key][3] !== print(l));
-  for (const [title, list] of [['fehlt', missing], ['veraltet', stale]]) for (const l of list) console.log(`${title}\t${l.key}\t${VOICES[l.who][1]}\t${l.text}`);
-  console.log(`${lines.length} Zeilen, ${missing.length} fehlen, ${stale.length} veraltet`);
+  const missing = lines.filter(l => !index[l.key]), stale = lines.filter(l => index[l.key] && !matchesRecording(l,index[l.key]));
+  const local = lines.filter(l => l.who==='host'&&index[l.key]?.[3]===localPrint(l));
+  for (const [title, list] of [['fehlt', missing], ['veraltet', stale], ['lokal eingesprochen', local]]) for (const l of list) console.log(`${title}\t${l.key}\t${VOICES[l.who][1]}\t${l.text}`);
+  console.log(`${lines.length} Zeilen, ${missing.length} fehlen, ${stale.length} veraltet, ${local.length} lokal eingesprochen`);
 }
 function pack(index, from) {
   const gains = path.join(from, 'gain.json'), gain = fs.existsSync(gains) ? JSON.parse(fs.readFileSync(gains, 'utf8')) : {};
