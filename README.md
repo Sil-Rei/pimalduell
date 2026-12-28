@@ -102,7 +102,7 @@ Bei Spielen mit einem einstellbaren Tipp zählt bei Zeitablauf die letzte gespei
 
 **Fremde Währungen** zeigen den Kurs in Euro an. Die Kurse sind Stand Dezember 2026 und stehen in `public/js/units.mjs`, die Ansagen dazu in `lines.mjs`.
 
-**Kategorien:** Allgemeinwissen, Deutschland, Pop-Kultur, Streaming, Serien, Filme, Gaming, Sport, Naturwissenschaften, Zeitgeschehen und 2010er lassen sich in der Lobby an- und abwählen. Zeitgeschehen umfasst datierte politische, kulturelle und wissenschaftliche Ereignisse seit der Jahrtausendwende. Die 2010er reichen von 2010 bis einschließlich 2019. Hat ein Spiel für die Auswahl zu wenig Fragen, ist es ausgegraut.
+**Themen:** Gefragt wird aus einem großen Topf. Allgemeinwissen, Deutschland, Pop-Kultur, Streaming, Serien, Filme, Gaming, Sport, Naturwissenschaften, Zeitgeschehen und 2010er lassen sich in der Lobby einzeln rauswerfen. Rausgeworfen heißt raus, auch wenn eine Frage zusätzlich in ein anderes Thema passt. Allgemeinwissen ist die Ausnahme, es reißt nichts anderes mit. Zeitgeschehen umfasst datierte politische, kulturelle und wissenschaftliche Ereignisse seit der Jahrtausendwende. Die 2010er reichen von 2010 bis einschließlich 2019. Hat ein Spiel für die Auswahl zu wenig Fragen, ist es ausgegraut.
 
 In der Lobby stellt der Host außerdem Spiele, Länge (Best of 3 bis 9) und Wertung ein: immer ein Punkt, oder steigend (das dritte Spiel zählt drei Punkte). Alle Spielstände liegen im Arbeitsspeicher, ein Neustart des Servers beendet laufende Duelle.
 

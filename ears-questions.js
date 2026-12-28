@@ -217,7 +217,7 @@ const reversed=rows(REVERSED).map(([who,answer,...wrong],i)=>({...base,id:'rueck
 function crowd(CROWD){
   let seed=20;const rnd=n=>{seed=(Math.imul(seed,1103515245)+12345)>>>0;return Math.floor((seed>>>8)/16777216*n);};
   const plain=t=>t.replace(/\[[^\]]*\]\s*/g,'').trim();
-  const all=Object.entries(CROWD).flatMap(([g,list])=>list.map(([who,text],i)=>({who,text:plain(text),key:`c-${g}-${i}`}))).filter(l=>l.text.length>=18&&l.text.length<=70),left=[...all],out=[];
+  const all=Object.entries(CROWD).flatMap(([g,list])=>list.flatMap((line,i)=>line?[{who:line[0],text:plain(line[1]),key:`c-${g}-${i}`}]:[])).filter(l=>l.text.length>=18&&l.text.length<=70),left=[...all],out=[];
   const take=not=>{const pool=left.filter(l=>!not.has(l.who)),l=pool[rnd(pool.length)];left.splice(left.indexOf(l),1);not.add(l.who);return l;};
   for(let i=0;i<48;i++){
     const names=new Set(),trio=[take(names),take(names),take(names)],it=trio[rnd(3)],rest=Object.keys(WHO).filter(w=>!names.has(w)),keys=trio.map(l=>l.key);
@@ -230,11 +230,12 @@ function crowd(CROWD){
   }
   return out;
 }
-const {CROWD}=require('./public/js/lines.mjs');
+// Nur Stimmen mit Namen: Wer nicht in WHO steht, etwa der Muezzin vom Eisjoker, kann keine Antwort sein.
+const CROWD=Object.fromEntries(Object.entries(require('./public/js/lines.mjs').CROWD).map(([group,lines])=>[group,lines.map(line=>WHO[line[0]]?line:null)]));
 function reverseCrowd() {
-  const spoken = Object.entries(CROWD).flatMap(([group,lines])=>lines.map(([who,text],i)=>({
-    who,key:'c-'+group+'-'+i,text:text.replace(/\[[^\]]*\]\s*/g,'').trim(),
-  }))).filter(line=>line.text.length>=19&&line.text.length<=54);
+  const spoken = Object.entries(CROWD).flatMap(([group,lines])=>lines.flatMap((line,i)=>line?[{
+    who:line[0],key:'c-'+group+'-'+i,text:line[1].replace(/\[[^\]]*\]\s*/g,'').trim(),
+  }]:[])).filter(line=>line.text.length>=19&&line.text.length<=54);
   const known = new Set(reversed.map(q=>q.answer.toLocaleLowerCase('de')));
   const bySpeaker = Map.groupBy(spoken,line=>line.who);
   const out=[];

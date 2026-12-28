@@ -38,14 +38,21 @@ const BIDS=names.filter(n=>(n.choices||[n]).every(topic=>topic.entries.length>=1
 const PRICES=themed(prices.questions,forPrice),TIMES=themed(timeline.questions,forTime),PICTURES=themed(pictures.questions,forPicture);
 // Zwei Fragen mit derselben Lösung sollen nicht im selben Spiel landen.
 const subjectOf=q=>q.type==='color'?q.answer:q.answer?.lat!==undefined?q.answer.lat.toFixed(1)+','+q.answer.lon.toFixed(1):q.imageTitle||q.title||q.claim||(q.accept?q.answer:q.id);
-const inThemes=(type,themes)=>pools[type]().filter(q=>q.themes.some(t=>themes.includes(t)));
+/* Gespielt wird aus einem großen Topf, die Lobby kann Themen rauswerfen. Rausgeworfen heißt raus, auch wenn eine Frage noch in ein anderes Thema passt.
+   Allgemeinwissen ist nur der Rest vom Fest und reißt deshalb nichts mit. Sind mehr Themen draußen als drin und die Auswahl wird zu dünn, zählt wieder jede Frage, die auch dort hineinpasst. */
+const ALL=Object.keys(THEMES),enough=(type,list)=>list.length>=drawn(type)&&(type!=='sort'||new Set(list.map(q=>q.group)).size>=3);
+function inThemes(type,themes){
+  const fits=pools[type]().filter(q=>q.themes.some(t=>themes.includes(t)));if(themes.length===ALL.length)return fits;
+  const clean=fits.filter(q=>q.themes.length===ALL.length||q.themes.every(t=>t==='wissen'||themes.includes(t)));
+  return enough(type,clean)&&(themes.length*2>ALL.length||clean.length>=3*drawn(type))?clean:fits;
+}
 /* Wie viele Fragen gibt es je Spiel für diese Kategorien? 0 heißt: zu wenige für ein ganzes Spiel. */
 const counted=new Map();
 function available(themes){
   const key=themes.join();
   if(!counted.has(key))counted.set(key,Object.fromEntries(GAMES.map(type=>{
-    const list=inThemes(type,themes),enough=list.length>=drawn(type)&&(type!=='sort'||new Set(list.map(q=>q.group)).size>=3);
-    return [type,enough?list.length:0];
+    const list=inThemes(type,themes);
+    return [type,enough(type,list)?list.length:0];
   })));
   return counted.get(key);
 }

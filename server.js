@@ -57,7 +57,7 @@ const typeOf = q => q.type || 'estimate';
 function bump(room) { room.v = (room.v || 0) + 1; const waiting = room.waiting || []; room.waiting = []; waiting.forEach(done => done()); }
 function setPhase(room, phase, ms) { room.phase = phase; room.phaseMs = ms; room.deadline = ms ? Date.now() + ms : 0; room.ready = new Set(); bump(room); }
 function start(room) {
-  const sets = deck.dealMatch(room); if (!sets) fail('Für diese Kategorien gibt es in den gewählten Spielen zu wenig Fragen.');
+  const sets = deck.dealMatch(room); if (!sets) fail('Ihr habt so viele Themen rausgeworfen, dass für die gewählten Spiele zu wenig Fragen übrig sind.');
   room.duel = (room.duel || 0) + 1; room.starter = room.starter === undefined ? crypto.randomInt(2) : 1 - room.starter; room.offer = null; room.refused = [];
   room.sets = sets; room.gameIndex = -1; room.part = 0; room.wins = [0,0]; room.over = true; room.after = 'game';
   room.history = []; room.roundIndex = -1; room.veto = null; room.seen = new Set(); room.desk = null; room.result = null; room.spent = [{},{}]; room.rolls = [1,1]; room.cones = [1,1]; room.hold = 0; room.doubled = [false,false]; room.paper = [null,null]; room.ice = [null,null]; room.pause = null; room.wish = null; room.breaks = [0,0];

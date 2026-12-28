@@ -13,7 +13,7 @@ function catalogues(){
     assert.ok(lexikon.tooTrue(q.meaning,q),q.word+': Die echte Erklärung ginge als Lüge durch');
     assert.ok(q.fakes.length>=3,q.word);for(const f of q.fakes)assert.ok(!lexikon.tooTrue(f,q),q.word+': '+f);
   }
-  for(const q of list('ears')){assert.equal(new Set([q.answer,...q.wrong]).size,4,q.id);for(const k of q.keys)assert.ok(voices[k],q.id+': Aufnahme fehlt '+k);}
+  for(const q of list('ears')){assert.ok([q.answer,...q.wrong].every(Boolean),q.id+' hat eine leere Antwort');assert.equal(new Set([q.answer,...q.wrong]).size,4,q.id);for(const k of q.keys)assert.ok(voices[k],q.id+': Aufnahme fehlt '+k);}
   for(const q of list('rhythm')){assert.match(q.pattern,/^x[x.]+$/,q.title);assert.equal(q.pattern.length%4,0,q.title);assert.equal(beat.rate(beat.hitsOf(q),q).error,0,q.title);}
   for(const q of list('customs')){assert.deepEqual(q.goods.map(g=>g.value),[0,1,2,3],q.title);assert.equal(new Set(q.goods.map(g=>g.name)).size,4,q.title);}
   for(const {ASK,SAY} of [require('./customs-questions')])for(const x of [...ASK,...SAY])assert.ok(x.length<=60,x);
