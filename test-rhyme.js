@@ -22,7 +22,7 @@ async function battle(){
   // Daneben, doppelt oder das Startwort: Die Uhr läuft einfach weiter.
   const until=d().deadline;s=(await say(d().turn,'Blumps'))[1];assert.equal(s.desk.reject.why,'no');s=(await say(d().turn,s.desk.said[0].text))[1];assert.equal(s.desk.reject.why,'taken');s=(await say(d().turn,item.word))[1];assert.equal(s.desk.reject.why,'same');assert.equal(d().deadline,until);assert.equal(d().fails,3);
   // Unbekanntes Wort: Das andere Pult entscheidet, der Sprecher nicht.
-  const fake='Quxkx'+item.clean[0];s=(await say(d().turn,fake))[1];assert.equal(s.desk.stage,'judge');assert.equal(s.desk.claim.text,fake);const t=d().turn,rule=(i,ok,step=d().step)=>play(i,{move:'verdict',ok,step});
+  const fake='Xxzkx'+item.clean[0];s=(await say(d().turn,fake))[1];assert.equal(s.desk.stage,'judge');assert.equal(s.desk.claim.text,fake);const t=d().turn,rule=(i,ok,step=d().step)=>play(i,{move:'verdict',ok,step});
   assert.equal((await rule(t,true))[0],409);assert.equal((await rule(1-t,'ja'))[0],400);assert.equal((await rule(1-t,true,99))[0],409);
   forward(3000);s=(await rule(1-t,false))[1];assert.equal(s.desk.stage,'play');assert.equal(s.desk.turn,t);assert.equal(s.desk.reject.why,'veto');assert.equal(s.desk.said.length,1);assert.ok(s.desk.deadline-s.now>=5900);
   // Durchgewinkt zählt es, und Schweigen gilt als Ja.

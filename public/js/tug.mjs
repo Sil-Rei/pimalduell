@@ -1,4 +1,5 @@
-/* Tauziehen: Zwei Pulte, ein Seil, in der Mitte die Matschgrube. Die Karte steht das ganze Spiel über, nur Seil und Frage wechseln. */
+/* Tauziehen: Gezogen wird vorn auf der Bühne (studio/pit.mjs), hier unten stehen nur Frage und Knöpfe.
+   Startet die 3D-Bühne nicht, gibt es das Seil als gezeichnetes Bild auf der Karte. */
 import { $, esc } from './ui.mjs';
 import { card, duelHead, later, calm, sounding } from './games.mjs';
 import * as audio from './audio.mjs';
@@ -13,7 +14,7 @@ export function tugView(s, act) {
     <div class="pull" id="pull"><div class="pull-hills" aria-hidden="true"></div><div class="mud" aria-hidden="true"><i></i><i></i><i></i><span>${duck}</span></div><div class="rope" id="rope"><u></u><em aria-hidden="true"></em>${puller(0)}${puller(1)}</div><div class="mud front" aria-hidden="true"></div><p class="pull-sign">${esc(s.desk.title)}</p><div class="splash" id="splash" aria-hidden="true">${Array.from({ length: 16 }, (_, i) => `<i style="--a:${(i / 15 * 160 - 80).toFixed(0)}deg;--d:${(9 + i * 7 % 11)}cqw;--s:${(2 + i * 5 % 4)}cqw"></i>`).join('')}</div></div>
     <div class="tug-low" id="tugLow" aria-live="polite"></div>`);
   const clock = () => Date.now() + now.offset;
-  function pop(i, text, bad) { const el = $('tugPop' + i); el.textContent = text; el.className = 'tug-pop' + (bad ? ' bad' : ''); void el.offsetWidth; el.classList.add('go'); const p = $('puller' + i); p.classList.remove('heave', 'oops'); void p.offsetWidth; p.classList.add(bad ? 'oops' : 'heave'); }
+  function pop(i, text, bad, big) { if (!document.body.classList.contains('no-stage')) { const p = globalThis.director?.cues.tugPoint?.(i); if (!p) return; const b = document.createElement('b'); b.className = `tug-shout side${i}${bad ? ' bad' : ''}${big ? ' big' : ''}`; b.textContent = text; b.style.left = Math.max(70, Math.min(innerWidth - 70, p.x)) + 'px'; b.style.top = Math.max(130, p.y) + 'px'; document.body.append(b); setTimeout(() => b.remove(), 1100); return; } const el = $('tugPop' + i); el.textContent = text; el.className = 'tug-pop' + (bad ? ' bad' : ''); void el.offsetWidth; el.classList.add('go'); const p = $('puller' + i); p.classList.remove('heave', 'oops'); void p.offsetWidth; p.classList.add(bad ? 'oops' : 'heave'); }
   function answer(k) {
     const b = app.querySelectorAll('.tug-btn'); if (!b.length || b[0].disabled || now.frozen) return; const n = now.desk.n; b.forEach(x => { x.disabled = true; }); b[k].classList.add('mine');
     act('play', { move: 'pull', n, number: k, round: now.round });
@@ -39,8 +40,8 @@ export function tugView(s, act) {
     if (d.reach < reach) { reach = d.reach; box.classList.remove('quake'); void box.offsetWidth; box.classList.add('quake'); }
     [0, 1].forEach(i => {
       $('tug' + i).innerHTML = `${d.right[i]}${d.streak[i] >= 2 ? `<small>${d.streak[i]} am Stück</small>` : ''}`; if (d.at[i] === at[i]) return; at[i] = d.at[i]; const l = d.last[i], mine = i === me; if (!l) return;
-      pop(i, l.right ? l.by > 1 ? 'Hauruck!' : '+1' : 'Platsch!', !l.right);
-      if (l.right) { if (mine) audio.play('right', { gain: .34, rate: 1 + Math.min(6, d.streak[i]) * .05 }); else audio.detent(.8, 'tock', .35); if (l.by > 1) audio.drum('stomp', 0, { gain: .8, pan: i ? .4 : -.4 }); } else audio.play('splat', { gain: mine ? .7 : .3, rate: mine ? .9 : 1.2 });
+      pop(i, l.right ? l.by > 1 ? 'Hauruck!' : '+1' : 'Platsch!', !l.right, l.right && l.by > 1);
+      if (l.right) { if (mine) audio.play('right', { gain: .34, rate: 1 + Math.min(6, d.streak[i]) * .05 }); else audio.detent(.8, 'tock', .35); if (l.by > 1) audio.drum('stomp', 0, { gain: .8, pan: i ? .4 : -.4 }); } else if (document.body.classList.contains('no-stage')) audio.play('splat', { gain: mine ? .7 : .3, rate: mine ? .9 : 1.2 });
     });
     if (id !== asked) { asked = id; low(d); }
     slip(d); if ($('tugNote')) $('tugNote').textContent = d.reach === 1 ? 'Ein einziger Zug entscheidet!' : d.reach < d.start ? 'Die Grube wächst!' : d.streak[me] % 3 === 2 ? 'Noch eine richtige, dann gibt es ein Hauruck!' : '';

@@ -112,11 +112,11 @@ const FACES = { neutral: [1, 0, 0, 0], happy: [1, 0, .25, .02], joy: [0, 0, 1, .
 const CALM = ['idle', 'think', 'locked', 'read', 'point0', 'point1'];   // stören einen laufenden Emote nicht
 export class Actor {
   constructor(geometry, { shadow = true } = {}) {
-    this.rig = rig(JOINTS); this.goal = new Float32Array(this.rig.pose.length); this.group = new T.Mesh(geometry, wool({ rig: this.rig.out, shadow })); this.group.frustumCulled = false; this.caster = new T.Mesh(geometry, caster(this.rig.out)); this.caster.frustumCulled = false; this.caster.matrixAutoUpdate = false; this.caster.matrixWorld = this.group.matrixWorld;
+    this.rig = rig(JOINTS); this.mud = { value: 0 }; this.goal = new Float32Array(this.rig.pose.length); this.group = new T.Mesh(geometry, wool({ rig: this.rig.out, shadow, mud: this.mud })); this.group.frustumCulled = false; this.caster = new T.Mesh(geometry, caster(this.rig.out)); this.caster.frustumCulled = false; this.caster.matrixAutoUpdate = false; this.caster.matrixWorld = this.group.matrixWorld;
     this.act = 'idle'; this.since = 0; this.press = -9; this.jolt = -9; this.joltSide = 1; this.seed = Math.random() * 9; this.blink = 2; this.gaze = [0, 0]; this.look = [0, 0]; this.talk = 0; this.busy = null; this.emote = null; this.hop = 0;
   }
   /* Flaum nur dort, wo die Kamera nah genug ist */
-  fluffy(v) { if (!this.fuzz) { if (!v) return; this.fuzz = fur(this.group, this.rig.out); } if (this.fluff !== v || this.furOf !== this.group.geometry) { this.fluff = v; this.furOf = this.group.geometry; this.fuzz.show(v); } }
+  fluffy(v) { if (!this.fuzz) { if (!v) return; this.fuzz = fur(this.group, this.rig.out, this.mud); } if (this.fluff !== v || this.furOf !== this.group.geometry) { this.fluff = v; this.furOf = this.group.geometry; this.fuzz.show(v); } }
   swap(geometry) { this.group.geometry.dispose(); this.group.geometry = this.caster.geometry = geometry; }
   play(name, t) { if (this.act === name && name !== 'point' && name !== 'hit') return; if (!CALM.includes(name)) this.emote = null; this.act = name; this.since = t; }
   gesture(kind, seconds, t) { this.busy = { kind, from: t, until: t + seconds }; }

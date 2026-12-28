@@ -144,7 +144,7 @@ function commit(s) {
   if(draftJob&&!draftInPlay(draftJob))discardDraft();
   if(draftJob&&before?.frozen&&!s.frozen)scheduleDraft();
   if (!s.pause) pause.lift(s, before);
-  const key = keyOf(s), fresh = key !== view; if (fresh) { view = key; document.body.dataset.phase = s.phase; document.body.dataset.side = s.me; bug(s); render(s, before); } else if (s.desk?.kind === 'name' && s.desk.stage === 'play') games.renderDesk(s, act, false);
+  tugStage(s); const key = keyOf(s), fresh = key !== view; if (fresh) { view = key; document.body.dataset.phase = s.phase; document.body.dataset.side = s.me; bug(s); render(s, before); } else if (s.desk?.kind === 'name' && s.desk.stage === 'play') games.renderDesk(s, act, false);
   else if (s.desk && !fresh) {
     // Drückt das andere Pult, bleibt die Karte stehen. Ein Neubau würde den eigenen Klick verschlucken.
     games.patchDesk(s); if (['liar', 'tug', 'customs', 'rhyme'].includes(s.desk.kind) && before?.desk && before.desk.step !== s.desk.step) directDesk(s, before);
@@ -156,6 +156,8 @@ function commit(s) {
   else globalThis.director?.sync(frame);
   vetoSheet(s, before); jokerNews(s, before); emotes.react(s, before); notice(s, before); if (fresh) direct(s, false, before); pause.sheet(s, before); closet.react(s); bugPatch(s); seat(s); tick(); raise();
 }
+/* Tauziehen läuft vorn auf der Bühne. In der Auflösung bleibt alles stehen, danach geht die Grube zu. */
+function tugStage(s) { if (s.desk?.kind === 'tug') show().tug(s.desk, s.desk.slip.map(x => x - (Date.now() + offset))); else if (s.phase !== 'reveal' || s.result.type !== 'tug') show().tug(null); }
 /* Pulte besetzen: Namen, Punkte und was die Figuren anhaben */
 function seat(s) {
   show().setPlayers(s.players.map((p, i) => ({ ...p, look: i === s.me ? closet.current(p.look) : p.look, locked: s.phase === 'guess' && p.locked, score: holdScore(s, i), wins: holdWins(s, i), need: s.need })));
@@ -357,10 +359,10 @@ const PARTY = {
   tug(s, d, b, st) {
     const loose = 1 - (d.pos > 0 ? 1 : 0);
     if (d.stage === 'ready') { if (b) return; st.focus(null); st.actAll('think'); st.cut('duel', 1); st.wall({ mode: 'title', top: 'Tauziehen', title: d.title }); audio.music('game'); audio.say([...pressure(s), reading(s), host('tug-ready')], { cut: true }); return; }
-    if (d.stage === 'pull' && b?.stage !== 'pull') { audio.play('hit', { gain: .8 }); audio.play('cheer', { gain: .5 }); st.mood('cheer', 3); st.cut('wide', .8); audio.say(host('tug-go'), { cut: true }); }
-    if (d.stage === 'splash' && b?.stage !== 'splash') { const l = 1 - d.won; audio.music(null); st.focus(l); st.cut('p' + l, .4); st.act(d.won, 'win'); st.act(l, 'hit'); st.flash(d.won, 3); st.wall({ mode: 'title', top: 'Im Matsch', title: s.players[l].name, color: l, titleColor: '#ffffff', size: 300 }); audio.play('whoosh', { gain: .6 }); shout(s, 420, () => { audio.play('splat', { gain: 1, rate: .7 }); audio.playClips(['g-blubber'], { gain: .9 }).then(h => h && setTimeout(h.stop, 1800)); audio.play('laugh', { gain: .8 }); st.mood('laugh', 3); }); audio.say(host('tug-mud-' + l), { cut: true }); if (chance(.7)) heckle('mud', { patience: 5000 }); return; }
+    if (d.stage === 'pull' && b?.stage !== 'pull') { audio.play('hit', { gain: .8 }); audio.play('cheer', { gain: .5 }); st.mood('cheer', 3); st.cut('duel', .8); audio.say(host('tug-go'), { cut: true }); }
+    if (d.stage === 'splash' && b?.stage !== 'splash') { const l = 1 - d.won; audio.music(null); st.focus(l); st.cut('p' + l, .4); st.act(d.won, 'win'); st.act(l, 'hit'); st.flash(d.won, 3); st.wall({ mode: 'title', top: 'Im Matsch', title: s.players[l].name, color: l, titleColor: '#ffffff', size: 300 }); audio.play('whoosh', { gain: .6 }); shout(s, 900, () => { audio.play('pit-dunk', { gain: 1 }); audio.play('splat', { gain: .8, rate: .7 }); if (l === s.me) splatter(null, 3, 900, () => {}, true); audio.playClips(['g-blubber'], { gain: .9 }).then(h => h && setTimeout(h.stop, 1800)); audio.play('laugh', { gain: .8 }); st.mood('laugh', 3); }); audio.say(host('tug-mud-' + l), { cut: true }); if (chance(.7)) heckle('mud', { patience: 5000 }); return; }
     if (d.stage !== 'pull' || !b || b.stage !== 'pull') return;
-    [0, 1].forEach(i => { if (d.at[i] === b.at[i]) return; const l = d.last[i]; if (l.right) { st.press(i); if (l.by > 1) { st.flash(i, 1.5); st.act(i, 'point'); if (!audio.isTalking() && chance(.6)) audio.say(host('tug-heave-' + i)); } } else { st.act(i, 'facepalm'); if (chance(.35)) { st.mood('laugh', 2); audio.play('laugh', { gain: .35 }); } } });
+    [0, 1].forEach(i => { if (d.at[i] === b.at[i]) return; const l = d.last[i]; if (l.right) { if (l.by > 1) { st.flash(i, 1.5); st.act(i, 'point'); if (!audio.isTalking() && chance(.6)) audio.say(host('tug-heave-' + i)); } } else { st.act(i, 'facepalm'); if (chance(.35)) { st.mood('laugh', 2); audio.play('laugh', { gain: .35 }); } } });
     // Wird es eng, zieht die Musik an. Wächst die Grube, sagt Joachim Bescheid.
     const tight = d.pos && d.reach - Math.abs(d.pos) <= 2; if (d.reach < b.reach) { audio.play('hit', { gain: .5 }); st.mood('gasp', 1.5); if (d.reach === d.start - 1 || d.reach === 1) audio.say(host(d.reach === 1 ? 'tug-last' : 'tug-grow')); }
     if (tight && seen.tight !== s.round + ':' + loose) { seen.tight = s.round + ':' + loose; audio.music('tense'); st.mood('tense', 6); st.focus(loose); st.cut('duel', .8); if (!audio.isTalking()) audio.say(host('tug-close-' + loose)); }

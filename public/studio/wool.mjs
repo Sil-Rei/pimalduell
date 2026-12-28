@@ -1,6 +1,8 @@
 /* Material und Bausteine der Bühne. Alles besteht aus Wolle, Filz und Pappe:
    ein einziger Shader, ein Texturstapel, und Geometrie, die beim Aufbau zu wenigen großen Netzen verschmilzt. */
 import * as T from '../three.js';
+/* Augenhöhe der Figuren in Ruhe. Die Matschkleckse sparen die Augen damit aus. */
+export const FACE = 1.88;
 export const KNIT = 0, FELT = 1, KRAFT = 2, CROCHET = 3, YARN = 4, CORR = 5, PLAIN = 6, PAPER = 7, FOIL = 8;
 export const TAU = Math.PI * 2, { sin, cos, abs, max, min, sqrt, PI, floor } = Math;
 export const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, mix = (a, b, k) => a + (b - a) * k;
@@ -67,7 +69,7 @@ export const light = {
   uBeamP: { value: [0, 1, 2, 3].map(() => new T.Vector3(0, 10, 0)) }, uBeamD: { value: [0, 1, 2, 3].map(() => new T.Vector3(0, -1, 0)) }, uBeamC: { value: [0, 1, 2, 3].map(() => new T.Vector3()) }, uDisco: { value: 0 }, uBall: { value: new T.Vector3(-6.3, 8, -3.2) },
   uFlip: { value: 1 }, uMirror: { value: null }, uView: { value: new T.Vector2(1, 1) }, uShine: { value: 1 }, uDrape: { value: new T.Vector3(.5, .03, .03) }, uFloorA: { value: null }, uFloorB: { value: null }, uWipe: { value: new T.Vector3(99, -1, 0) },
   // Stromausfall im Studio (0 bis 1), dazu Blaulicht von links und rechts
-  uGloom: { value: new T.Vector3(0, 0, 0) }, uLamp: { value: [0, 0, 1, 0] },   // Lichtfleck im Dunkeln: x, z, Radius, Stärke
+  uGloom: { value: new T.Vector3(0, 0, 0) }, uLamp: { value: [0, 0, 1, 0] }, uPit: { value: [0, 0, 0, 0] },   // Lichtfleck im Dunkeln: x, z, Radius, Stärke. Loch im Boden: x, z, halbe Breite, halbe Tiefe
   uWool: { value: null }, uShadow: { value: null }, uShadowM: { value: new T.Matrix4() },
 };
 const VERT = /* glsl */`
@@ -77,12 +79,18 @@ uniform float uTime,uFlip;
 #ifdef FUR
 uniform float uShell;
 #endif
+#ifdef MUD
+varying vec4 vO;
+#endif
 #ifdef RIG
 uniform mat4 bones[${BONES}];
 #endif
 //CROWD
 void main(){
  vec3 p=position,n=normal; vUv=uv; vTone=a_tone; vLayer=a_skin.z; vSlot=a_skin.w;
+#ifdef MUD
+ vO=vec4(position,step(8.5,a_skin.x)*(1.-step(10.5,a_skin.x))+step(14.5,a_skin.x)*(1.-step(17.5,a_skin.x)));
+#endif
 #ifdef CROWD
  guest(p,n);
  vec4 w=vec4(p,1.);
@@ -117,7 +125,10 @@ uniform sampler2D uMap;
 uniform sampler2D uSigns;
 #endif
 #ifdef GLOSS
-uniform sampler2D uMirror,uFloorA,uFloorB; uniform vec2 uView; uniform vec3 uWipe; uniform float uShine;
+uniform sampler2D uMirror,uFloorA,uFloorB; uniform vec2 uView; uniform vec3 uWipe; uniform float uShine; uniform vec4 uPit;
+#endif
+#ifdef MUD
+uniform float uMud; varying vec4 vO;
 #endif
 varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying vec4 vTone; flat varying float vLayer; flat varying float vSlot;
 #ifdef FUR
@@ -140,7 +151,7 @@ void main(){
 #endif
  vec3 alb=vTone.rgb;
 #ifdef GLOSS
- float edge=0.; if(vSlot==251.){ vec2 fu=vec2(vW.x,-vW.z)/18.5+.5; float wob=.25*sin(vW.x*3.)+.18*sin(vW.x*7.+vW.z*5.); float k1=uWipe.x-vW.z+wob,k2=uWipe.y-length(vW.xz-vec2(0.,-.75))+wob; float k=max(k1,k2); alb=mix(texture2D(uFloorA,fu).rgb,texture2D(uFloorB,fu).rgb,smoothstep(-.05,.05,k)); edge=exp(-abs(k)*5.)*uWipe.z; }
+ float edge=0.; if(vSlot==251.){ if(uPit.z>.01){ vec2 q=(vW.xz-uPit.xy)/uPit.zw; float w=atan(q.y,q.x); if(length(q)<1.+.05*sin(w*3.+1.)+.035*sin(w*7.))discard; } vec2 fu=vec2(vW.x,-vW.z)/18.5+.5; float wob=.25*sin(vW.x*3.)+.18*sin(vW.x*7.+vW.z*5.); float k1=uWipe.x-vW.z+wob,k2=uWipe.y-length(vW.xz-vec2(0.,-.75))+wob; float k=max(k1,k2); alb=mix(texture2D(uFloorA,fu).rgb,texture2D(uFloorB,fu).rgb,smoothstep(-.05,.05,k)); edge=exp(-abs(k)*5.)*uWipe.z; }
 #endif
 #ifdef PRINT
  vec4 ink=texture2D(uMap,vUv); if(ink.a<.35)discard; alb=ink.rgb;
@@ -154,7 +165,11 @@ void main(){
 #else
  alb=earth(alb,uEarth);
 #endif
- float glow=vTone.a;
+ float glow=vTone.a,wet=0.;
+#ifdef MUD
+ // Matsch auf der Figur: Kleckse, die mit uMud wachsen. Gesichtszüge bleiben sauber, um die Augen ist frei gewischt.
+ if(uMud>.004&&vO.w<.5){ vec3 q=vO.xyz*4.6; float n=sin(q.x*1.3+sin(q.y*1.2)*1.4)*.5+sin(q.y*1.7+q.z*1.9+1.)*.4+sin(q.z*2.3-q.x*1.6+q.y*.6)*.35+(t.a-.5)*.5-vO.y*.14*(1.-uMud); wet=smoothstep(0.,.16,n+mix(-1.25,.8,uMud)); if(vO.z>.2)wet*=smoothstep(.17,.215,length(vec2(abs(vO.x)-.235,(vO.y-FACE_Y)*.9))); alb=mix(alb,vec3(.12,.052,.021)*(.7+.6*t.a),wet*.97); }
+#endif
 #ifndef PRINT
  alb*=t.r*1.12;
 #ifndef FLAT
@@ -188,6 +203,7 @@ void main(){
  float rim=pow(1.-nv,2.6)*FUZZ[L];
  col+=(alb*.75+.05)*rim*(uSky*.9*uHouse+uKey*max(0.,nl)*.4*stage+kick*2.1);
  if(L==6){ vec3 H=normalize(uKeyDir+V); col+=vec3(.7)*pow(max(dot(N,H),0.),48.)+studio(reflect(-V,N))*(.05+.5*pow(1.-nv,4.)); }
+ if(wet>.01){ vec3 H=normalize(uKeyDir+V); col+=wet*vec3(.09)*pow(max(dot(N,H),0.),14.); }
  if(L==8){ col=alb*(studio(reflect(-V,N))*1.25+lit*.28); }
 #ifdef GLOSS
  { vec2 s=gl_FragCoord.xy/uView,j=N.xz*.022; float soft=.0022+.004*smoothstep(3.,14.,length(cameraPosition-vW)); vec3 m=texture2D(uMirror,s+j).rgb*.4+texture2D(uMirror,s+j+vec2(soft,-soft)).rgb*.2+texture2D(uMirror,s+j-vec2(soft,soft)).rgb*.2+texture2D(uMirror,s+j+vec2(0.,-3.*soft)).rgb*.2; m*=m; float F=(.16+.6*pow(1.-nv,3.))*uShine; col=col*(1.-F*.75)+m*F+vec3(1.6,1.,.35)*edge; }
@@ -200,11 +216,11 @@ void main(){
  gl_FragColor=vec4(sqrt(clamp(col,0.,1.)),cover);
 }`;
 /* Flaum: hauchdünne Schalen über der Oberfläche, auf denen nur einzelne Fasern stehen bleiben */
-export function fur(mesh, bones, shells = 5) { const list = []; for (let i = 1; i <= shells; i++) { const m = new T.Mesh(mesh.geometry, wool({ rig: bones, extra: { uShell: { value: i / shells * .92 } } })); m.material.defines.FUR = 1; m.material.alphaToCoverage = true; m.frustumCulled = false; m.renderOrder = 2; mesh.add(m); list.push(m); } return { show(v) { for (const m of list) { m.visible = v; m.geometry = mesh.geometry; } } }; }
+export function fur(mesh, bones, mud, shells = 5) { const list = []; for (let i = 1; i <= shells; i++) { const m = new T.Mesh(mesh.geometry, wool({ rig: bones, mud, extra: { uShell: { value: i / shells * .92 } } })); m.material.defines.FUR = 1; m.material.alphaToCoverage = true; m.frustumCulled = false; m.renderOrder = 2; mesh.add(m); list.push(m); } return { show(v) { for (const m of list) { m.visible = v; m.geometry = mesh.geometry; } } }; }
 /* rig: Knochen-Array, map: Leinwand statt Farbe, crowd: Zusatzcode fürs Publikum */
-export function wool({ rig = null, map = null, crowd = '', shadow = true, flat = false, gloss = false, extra = {}, side } = {}) {
-  const defines = {}; if (rig) defines.RIG = 1; if (map) defines.PRINT = 1; if (crowd) defines.CROWD = 1; if (shadow) defines.SHADOW = 1; if (flat) defines.FLAT = 1; if (gloss) defines.GLOSS = 1;
-  const m = new T.ShaderMaterial({ defines, uniforms: { ...light, ...(rig ? { bones: { value: rig } } : {}), ...(map ? { uMap: { value: map } } : {}), ...extra }, vertexShader: VERT.replace('//CROWD', crowd), fragmentShader: FRAG });
+export function wool({ rig = null, map = null, crowd = '', shadow = true, flat = false, gloss = false, mud = null, extra = {}, side } = {}) {
+  const defines = {}; if (rig) defines.RIG = 1; if (map) defines.PRINT = 1; if (crowd) defines.CROWD = 1; if (shadow) defines.SHADOW = 1; if (flat) defines.FLAT = 1; if (gloss) defines.GLOSS = 1; if (mud) { defines.MUD = 1; defines.FACE_Y = FACE.toFixed(3); }
+  const m = new T.ShaderMaterial({ defines, uniforms: { ...light, ...(rig ? { bones: { value: rig } } : {}), ...(map ? { uMap: { value: map } } : {}), ...(mud ? { uMud: mud } : {}), ...extra }, vertexShader: VERT.replace('//CROWD', crowd), fragmentShader: FRAG });
   if (side) m.side = side; return m;
 }
 export const caster = rig => new T.ShaderMaterial({ defines: rig ? { RIG: 1 } : {}, uniforms: { uTime: light.uTime, uFlip: { value: 1 }, ...(rig ? { bones: { value: rig } } : {}) }, vertexShader: VERT, fragmentShader: 'void main(){gl_FragColor=vec4(1.);}', side: 2 });
