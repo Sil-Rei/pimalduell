@@ -37,6 +37,7 @@ node test-desk.js
 node test-party.js
 node test-joker.js
 node test-emote.js
+node test-music.js
 node server.js
 ```
 
@@ -151,7 +152,7 @@ Die neuen Welterbe-Pins nutzen gerundete Koordinaten und, wo vorhanden, die Koor
 - Landkarte, Flüsse und Gebirge: [Natural Earth](https://www.naturalearthdata.com), gemeinfrei. Aufbereitet mit `tools/build-shapes.py`.
 - Flaggen: [flag-icons](https://github.com/lipis/flag-icons), MIT. Schrift auf den Kennzeichen: Barlow Condensed und Noto Sans, SIL OFL 1.1. Die Kennzeichen sind Nachzeichnungen mit ausgedachten Nummern, aufbereitet mit `tools/build-signs.py`.
 - Relief: NASA-Höhendaten, gemeinfrei, über [three-globe](https://github.com/vasturiano/three-globe).
-- Musik und Bühnengeräusche sind berechnet. Die 149 Geräusche aus „Ohren auf!“ hat ElevenLabs erzeugt, einige davon laufen auch bei den Studiowechseln. Fremde Aufnahmen stecken nicht darin. Moderator, Spieler und Publikum sind erfunden.
+- Jede Studiowelt hat eigene Musik, dazu wechseln Lobby- und Spannungsstücke durch. 21 Stücke hat ElevenLabs erzeugt (Modell Eleven Music v2.5), die übrigen drei und die Bühnengeräusche sind berechnet. Schleifen, Lautstärke und Zuordnung stehen in `public/js/tracks.mjs`. Die 149 Geräusche aus „Ohren auf!“ hat ElevenLabs erzeugt, einige davon laufen auch bei den Studiowechseln. Fremde Aufnahmen stecken nicht darin. Moderator, Spieler und Publikum sind erfunden.
 
 Referenzwerte sind gerundet, historische Preise beziehen sich auf den genannten Zeitpunkt. Quellen für ausgewählte Fragen:
 

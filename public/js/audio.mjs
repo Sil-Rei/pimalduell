@@ -1,8 +1,7 @@
 /* Ton der Show: Geräusche, Musik, Moderator und Publikum über Web Audio.
    Ohne Klick darf ein Browser nichts abspielen, deshalb startet alles erst mit unlock(). */
+import { TRACKS, MOODS, WORLD_OF, lengthOf } from './tracks.mjs';
 const VOICES = 3;   // hochzählen, wenn Aufnahmen neu eingesprochen wurden, sonst spielt der Browser einen Tag lang die alten
-const LOOPS = { lobby: 18.4615, think: 20.8696, tense: 7.619, desk: 14.5455 };
-const MUSIC_GAIN = { lobby: .34, think: .3, tense: .4, desk: .36 };
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
 // Lautstärken von 0 bis 1, pro Gerät gespeichert.
 export const CHANNELS = { master: 'Gesamt', host: 'Moderator', crowd: 'Publikum', music: 'Musik', sfx: 'Effekte' };
@@ -110,17 +109,55 @@ let lastDetent = 0;
 export function detent(rate = 1, name = 'detent', gain = .5) { const now = performance.now(); if (now - lastDetent < 26) return; lastDetent = now; play(name, { rate, gain }); }
 export function fadeOut(handle, seconds = .4) { if (!handle || !ctx) return; handle.g.gain.setTargetAtTime(0, ctx.currentTime, seconds / 3); try { handle.src.stop(ctx.currentTime + seconds * 2); } catch {} }
 // ---------- Musik ----------
+const songs = new Map(), places = new Map(), turn = { lobby: Math.floor(Math.random() * 3), tense: Math.floor(Math.random() * 3) };
+let world = null, gameNo = null, fading = null, swap = 0;
+/* Schneidet die Schleife heraus und blendet ihr Ende in den Takt davor über, so hört man keine Naht. */
+function seamless(b, t) {
+  const rate = b.sampleRate, from = Math.round(t.at * rate), n = Math.min(b.length - from, Math.round(lengthOf(t) * rate)), fadeN = Math.min(from, Math.round(.09 * rate)), out = ctx.createBuffer(b.numberOfChannels, n, rate);
+  for (let c = 0; c < b.numberOfChannels; c++) {
+    const a = b.getChannelData(c), d = out.getChannelData(c); d.set(a.subarray(from, from + n));
+    for (let i = 0; i < fadeN; i++) { const w = (i + .5) / fadeN * Math.PI / 2; d[n - fadeN + i] = a[from + n - fadeN + i] * Math.cos(w) + a[from - fadeN + i] * Math.sin(w); }
+  }
+  return out;
+}
+// Ausgepackt braucht ein Stück gut 20 MB, darum bleiben nur die drei zuletzt gebrauchten im Speicher.
+function song(name) {
+  const known = songs.get(name) || decode('/audio/music-' + name + '.mp3').then(b => seamless(b, TRACKS[name])).catch(() => { songs.delete(name); return null; });
+  songs.delete(name); songs.set(name, known); while (songs.size > 3) songs.delete(songs.keys().next().value);
+  return known;
+}
+/* 'game' ist die Musik der aktuellen Studiowelt, alles andere eine Stimmung. */
+const trackFor = mood => { const list = MOODS[mood]; return !mood ? null : list ? list[(turn[mood] || 0) % list.length] : world || 'think'; };
+function leave(old) {
+  if (!old?.handle) return; const t = TRACKS[old.name], bar = 240 / t.bpm;
+  // Beim nächsten Mal geht es an dieser Stelle weiter statt immer wieder von vorn.
+  places.set(old.name, Math.floor((old.from + ctx.currentTime - old.since) % lengthOf(t) / bar) * bar); fadeOut(old.handle, .7); old.handle = null;
+}
 async function applyMusic() {
   if (!available()) return;
-  const name = wanted;
+  const name = trackFor(wanted);
   if (loop?.name === name) return;
-  const old = loop; loop = { name };
-  if (old?.handle) fadeOut(old.handle, .7);
-  if (!name) return;
-  const mine = loop, b = await buffer('music-' + name); if (!b || loop !== mine) return;
-  mine.handle = source(b, bus.music, { gain: MUSIC_GAIN[name], loop: LOOPS[name] }); duck();
+  clearTimeout(swap); if (loop?.handle) { leave(fading); fading = loop; } loop = { name };
+  if (!name) { leave(fading); fading = null; return; }
+  const mine = loop; let b = await song(name); if (loop !== mine) return;
+  if (!b && name !== 'think') { b = await song('think'); if (loop !== mine) return; mine.name = 'think'; }
+  // Das alte Stück läuft weiter, bis das neue geladen ist.
+  leave(fading); fading = null; if (!b) return;
+  mine.from = wanted === 'tense' ? 0 : places.get(mine.name) || 0; mine.since = ctx.currentTime;
+  mine.handle = songSource(b, TRACKS[mine.name].gain, mine.from, wanted === 'tense' ? .03 : .35); duck();
+  if (wanted === 'lobby') swap = setTimeout(() => { turn.lobby++; applyMusic(); }, 110_000);
 }
-export function music(name) { wanted = name; applyMusic(); }
+function songSource(b, gain, offset, rise) {
+  const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = b; src.loop = true; g.gain.value = 0; g.gain.setTargetAtTime(gain, ctx.currentTime, rise / 3);
+  src.connect(g); g.connect(bus.music); src.start(ctx.currentTime, offset); return { src, g };
+}
+export function music(mood) { wanted = mood; applyMusic(); }
+/* Sagt der Musik, welches Spiel läuft. Lädt dessen Stück und das Spannungsstück schon vor. */
+export function setting(type, no = null) {
+  const next = WORLD_OF[type] || null; if (next === world && no === gameNo) return;
+  if (no !== gameNo) { if (no) turn.tense++; else turn.lobby++; } world = next; gameNo = no;
+  if (world && available()) song(world).then(() => { if (world === next && gameNo === no) song(trackFor('tense')); });
+}
 let theme = null;
 export async function playTheme(name, offset = 0) { if (theme) fadeOut(theme); theme = null; if (!available()) return; const b = await buffer(name); if (b && offset < b.duration) theme = source(b, bus.theme, { gain: name === 'theme' ? .85 : 1.1, offset }); }
 export function stopTheme() { fadeOut(theme, .5); theme = null; }
