@@ -99,7 +99,13 @@ async function wheel(){
   // Zwei Rollen heißt zweimal wickeln, aber nie zwei zugleich.
   const m=await match({games:['estimate'],...both});await toGuess(m);m.room.rolls=[2,1];await joker2(m,0);assert.equal((await joker2(m,0))[0],409);await joker(m,1,'wipe');let s=(await joker2(m,0))[1];assert.deepEqual(s.joker.rolls,[0,1]);assert.equal(s.joker.left[0].paper,false);
   // Einspruch gegen das entscheidende Spiel: Die gewonnene Rolle ist wieder weg.
-  let v,r;do{v=await match({games:['estimate'],...both});r=await game(v,0);}while(!r.result.set.wheel.hit);
+  let v,r;
+  do {
+    // Wiederholte Probepartien sollen das Raumlimit pro Minute nicht ausreizen.
+    forward(60_000);
+    v=await match({games:['estimate'],...both});
+    r=await game(v,0);
+  } while(!r.result.set.wheel.hit);
   const round=v.room.roundIndex+1;await post('veto',{...v.b,move:'ask',round});await post('veto',{...v.a,move:'yes',round});assert.deepEqual((await state(v.a)).joker.rolls,[1,1]);
   // Ohne Klopapier-Joker, mitten im Spiel und nach dem letzten Spiel dreht sich nichts.
   const n=await match({games:['estimate'],total:3,jokers:['double']});assert.equal((await game(n,0)).result.set.wheel,null);
