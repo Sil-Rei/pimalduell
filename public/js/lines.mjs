@@ -47,14 +47,6 @@ export const HOST = {
     '[cheerfully] Preise raten! Vom Toaster bis zum Mittelstürmer ist alles dabei. Wer näher dran liegt, holt die Frage.',
     '[deadpan] Ihr seht etwas, das ihr euch nicht leisten könnt. Sagt mir trotzdem, was es kostet. Der nähere Tipp gewinnt.',
   ],
-  'rules-checkout': [
-    '[excited] Kassensturz! Packt die Artikel in euren Korb. Nutzt möglichst viel vom Budget, ohne drüber zu kommen.',
-    '[cheerfully] Einkaufen mit Joachim Jürgen! Macht den Korb so teuer wie möglich, aber nicht einen Cent über das Budget. Sonst geht ihr leer aus.',
-    '[mischievously] Kassensturz! Der vollere Korb gewinnt. Wer überzieht, legt alles zurück und schämt sich vor der ganzen Schlange.',
-  ],
-  'title-checkout': [
-    'Die Kassen sind offen.', '[cheerfully] Kassensturz! Zweite Kasse, bitte!', '[mischievously] Einmal alles, aber bitte im Budget!', '[deadpan] Sammeln Sie Punkte? Heute schon.', '[excited] Körbe raus, es wird eingekauft!',
-  ],
   'rules-props': [
     '[cheerfully] Requisiten-Memory! Ihr habt fünf Sekunden für einen Blick auf die Bühne. Danach stellt ihr alles an den alten Platz.',
     '[mischievously] Fünf Sekunden gucken, dann ist alles weg. Und ihr räumt auf. Jeder richtige Platz zählt. Fast wie zu Hause, nur mit Mitarbeit.',
@@ -228,6 +220,27 @@ export const HOST = {
   'wheel-fisch': ['[laughs] Klatsch! Frischer Fisch, frisch ins Gesicht!', '[deadpan] Ein Fisch. Der guckt genauso dumm wie du.'],
   'wheel-furz': ['[laughs] Ein Furzkissen! Und weg ist es!', '[deadpan] Das war das Kissen. Ganz sicher.'],
   'wheel-miss': ['[chuckles] Niete!', '[deadpan] Nix. Dann halt mit der Hand.', '[mischievously] Leer. Wie das Regal damals.', '[sighs] Schade. Kein Blatt, nirgends.'],
+  // IQ-Test
+  'rules-iq': [
+    '[mischievously] Der große IQ-Test! Zahlen, Figuren, Logik. Beide knobeln gleichzeitig, wer zuerst richtig liegt, kriegt den Punkt. Wer danebenliegt, ist raus. Bei der Aufgabe. Und in der Familie.',
+    '[deadpan] Jetzt messen wir, was da oben los ist. Muster erkennen, richtig drücken, ein Versuch pro Aufgabe. Alles streng wissenschaftlich. Ich habe einen Kittel.',
+    '[excited] Hirn an! Ich zeige euch eine Reihe, ihr findet, was fehlt. Der Affe dahinten schreibt übrigens mit. Und er liegt vorn.',
+  ],
+  'title-iq': ['[dramatically] Der IQ-Test!', '[proudly] Professor Doktor Joachim Jürgen übernimmt! Den Titel habe ich gekauft.', '[mischievously] IQ-Test! Heute kommt alles raus.', '[deadpan] Intelligenztest. Für euch habe ich extra die Skala nach unten verlängert.'],
+  'iq-zahl': ['[curious] Zahlen! Die Dinger ohne Emojis.', '[mischievously] Was kommt da rein?', '[deadpan] Eine Zahlenreihe. Finger dürfen benutzt werden.'],
+  'iq-buch': ['[curious] Buchstaben! Alle bekannt, hoffe ich.', '[mischievously] Das Alphabet hilft. Falls vorhanden.'],
+  'iq-bild': ['[curious] Bunte Bildchen. Was kommt als Nächstes?', '[mischievously] Genau hingucken. Mit beiden Augen!'],
+  'iq-dreh': ['[mischievously] Einmal drehen, bitte. Die Figur, nicht den Kopf!', '[deadpan] Einparken können hilft hier.'],
+  'iq-feld': ['[dramatically] Die Matrix! Rote oder blaue Socke?', '[curious] Neun Felder, eins fehlt. Wie bei manchen im Oberstübchen.'],
+  'iq-analog': ['[curious] Das eine ist zum anderen wie das nächste zu was?', '[mischievously] Um die Ecke denken! Aber wiederkommen!'],
+  'iq-logik': ['[mischievously] Achtung, das ist eine Falle!', '[conspiratorially] Erst lesen. Dann denken. Dann drücken. In der Reihenfolge!'],
+  'iq-alltag': ['[laughs] Hier hilft kein Studium, hier hilft Lebenserfahrung!', '[mischievously] Wie geht das wohl aus?'],
+  'iq-fehler': ['[curious] Einer gehört nicht dazu. Kenn ich von Familienfeiern.', '[mischievously] Wer tanzt hier aus der Reihe?'],
+  'iq-right': ['[surprised] Richtig! Da brennt ja doch Licht!', '[excited] Stimmt! Der IQ steigt!', '[proudly] Korrekt! Ich hätte es auch gewusst. Ich habe ja die Lösung.', '[laughs] Richtig! Der Affe macht sich Notizen!'],
+  'iq-fast': ['[shocked] So schnell? Haben wir hier ein Genie?', '[excited] Zack! Das Hirn dampft ja richtig!', '[suspicious] Das ging aber flott. Handy auf den Tisch!'],
+  ...both('iq-wrong', ['[laughs] Falsch, {A}! Der Affe schüttelt den Kopf!', '[deadpan] {A} liegt daneben. Der IQ sinkt messbar.', '[mischievously] Leider nein! {B}, du hast alle Zeit der Welt!', '[wincing] Uff, {A}. Das Toastbrot hatte das richtig.']),
+  'iq-both': ['[laughs] Beide falsch! Zusammen seid ihr eine Zimmerpflanze!', '[sighs] Beide daneben. Ich rufe eure Lehrer an.', '[deadpan] Zwei Köpfe, kein Gedanke.'],
+  'iq-nobody': ['[sighs] Zeit um! Ich höre den Wind durch die Köpfe pfeifen.', '[deadpan] Keiner? Der Affe war nach vier Sekunden fertig.'],
   // Reim dich!
   'rules-rhyme': [
     '[excited] Reim dich! Ich werfe euch ein Wort hin, und ihr reimt abwechselnd. Mit jedem Reim wird die Zeit knapper. Wem nichts mehr einfällt, der fliegt!',

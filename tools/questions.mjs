@@ -28,7 +28,7 @@ const stable = q => {
   if (q.kind === 'count') return q.answer;
   if (q.type === 'eye') return [q.kind,q.size,q.slice,q.answer];
   if (q.type === 'props') return [q.layout.id,q.answer];
-  if (q.type === 'checkout') return [q.budget,q.items.map(i=>[i.id,i.price]).sort()];
+  if (q.type === 'iq') return [q.text || q.cells,q.answer];
   if (q.type === 'curling') return q.rink;
   if (q.type === 'tug') return q.asks;
   if (q.type === 'customs') return q.goods;

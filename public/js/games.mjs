@@ -5,7 +5,7 @@ import { mountMap } from './map.mjs';
 import { mountTimeline } from './timeline.mjs';
 import { createPuzzle } from './picture.mjs';
 import {mountMixer,comparison} from './color.mjs';
-import {mountCheckout,mountProps,checkoutResult,propsResult,scanBaskets,euros} from './prop-games.mjs';
+import {mountProps,propsResult} from './prop-games.mjs';
 import {mountDictation} from './studio-games.mjs';
 export const syncStudio=s=>live?.syncStudio?.(s);
 import { mountEye, solved } from './eye.mjs';
@@ -14,8 +14,9 @@ import { splatter } from './splat.mjs';
 import { allinView, lexikonView, earsView, curlingView, rhythmGuess, rhythmReveal, patchDesk as patchParty, complain, unveil, curveOf, drawResult } from './party.mjs';
 import { tugView } from './tug.mjs';
 import { rhymeView, poemOf } from './rhyme.mjs';
+import { iqView, diplomas, wallOf } from './iq.mjs';
 import { customsView, SEARCH } from './customs.mjs';
-export { complain, unveil, SEARCH };
+export { complain, unveil, SEARCH, wallOf };
 export function patchDesk(s) { if (s.desk.kind === 'liar') { const el = $('liarWait'); if (el) el.textContent = liarWait(s); } else patchParty(s); }
 let live = null, timers = [], puzzle = null, puzzleLoop = 0;
 export const sounding = handle => { live = handle; };
@@ -293,11 +294,11 @@ function bidView(s, act) {
   if ($('reply')) { $('field').focus({ preventScroll: true }); $('reply').onsubmit = e => { e.preventDefault(); if ($('field').value.trim()) act('play', { move: 'say', text: $('field').value, round: s.round }); }; }
 }
 let bidSeen = '';
-export function renderDesk(s, act, fresh, draft) { if (s.desk.stage === 'choose') return topicChoiceView(s, act); if (s.desk.kind === 'name') return nameView(s, act, fresh); if (s.desk.kind === 'bid') return bidView(s, act); clear(); return ({ picture: pictureView, liar: liarView, allin: allinView, lexikon: lexikonView, ears: earsView, curling: curlingView, tug: tugView, customs: customsView, rhyme: rhymeView }[s.desk.kind] || buzzerView)(s, act, draft); }
+export function renderDesk(s, act, fresh, draft) { if (s.desk.stage === 'choose') return topicChoiceView(s, act); if (s.desk.kind === 'name') return nameView(s, act, fresh); if (s.desk.kind === 'bid') return bidView(s, act); clear(); return ({ picture: pictureView, liar: liarView, allin: allinView, lexikon: lexikonView, ears: earsView, curling: curlingView, tug: tugView, customs: customsView, rhyme: rhymeView, iq: iqView }[s.desk.kind] || buzzerView)(s, act, draft); }
 function deskReveal(s, act, done) {
   const r = s.result, why = { timeout: r.winner === null ? '' : `${esc(s.players[1 - r.winner].name)} ist nichts mehr eingefallen.`, complete: 'Ihr habt alles gefunden.', score: '', missing: 'Die Bilder waren gerade nicht erreichbar.', count: '', even: 'Alle zehn Namen durch, und ihr habt gleich oft recht gehabt.', proved: r.bidder == null ? '' : `${esc(s.players[r.bidder].name)} hat wirklich geliefert.`, bluff: r.bidder == null ? '' : `${esc(s.players[r.bidder].name)} hat den Mund zu voll genommen.`, silent: 'Keiner hat sich getraut.',
-    broke: r.winner === null ? '' : `${esc(s.players[1 - r.winner].name)} hat alles verzockt.`, chips: 'Die Wolle wird gezählt.', points: '', near: '', empty: 'Alles im Graben gelandet.', mud: r.winner === null ? '' : `${esc(s.players[1 - r.winner].name)} liegt bis zum Hals im Matsch.`, border: 'Die Grenze ist dicht.' }[r.reason] || '', one = !r.set.single, win = r.reason === 'missing' ? 'Dieses Spiel fällt aus' : r.winner === null ? 'Unentschieden, zählt für niemanden' : esc(s.players[r.winner].name) + (one ? ' gewinnt die Runde' : ' gewinnt das Spiel');
-  $('app').innerHTML = card(r.type, `<p class="asked">${esc(r.title)}${r.trail || r.type === 'bid' ? ` <span class="claim-note">${esc(r.question)}</span>` : ''}</p><h1 class="desk-win ${r.winner === null ? '' : 'side' + r.winner}">${win}</h1><p class="note">${why} ${esc(r.detail)}.</p>${tips(s, e => esc(e.tally), e => r.reason === 'missing' ? 'Nicht gewertet' : e.tie ? 'Unentschieden' : e.won ? one ? 'Runde gewonnen' : 'Spiel gewonnen' : one ? 'Runde verloren' : 'Spiel verloren')}${r.poem ? poemOf(r) : ''}${r.curve ? curveOf(s) : ''}${r.rolls ? '<canvas id="rink" class="late" aria-label="Endstand auf der Bahn"></canvas>' : ''}${r.missing?.length ? `<p class="missing"><b>Gefehlt haben zum Beispiel:</b> ${r.missing.map(esc).join(', ')}${r.more ? ` und ${r.more} weitere` : ''}</p>` : ''}${r.trail ? `<ul class="trail-list">${r.trail.map(t => `<li class="${t.truth ? 'yes' : 'no'}">${t.truth ? '✓' : '✗'} ${esc(t.name)}</li>`).join('')}</ul>` : ''}${nextRow(s)}`); wireNext(s, act); if (r.rolls) drawResult(s); later(done, 60);
+    broke: r.winner === null ? '' : `${esc(s.players[1 - r.winner].name)} hat alles verzockt.`, chips: 'Die Wolle wird gezählt.', points: '', near: '', empty: 'Alles im Graben gelandet.', mud: r.winner === null ? '' : `${esc(s.players[1 - r.winner].name)} liegt bis zum Hals im Matsch.`, border: 'Die Grenze ist dicht.', iq: 'Alle Angaben ohne Gewähr und ohne jede Wissenschaft.' }[r.reason] || '', one = !r.set.single, win = r.reason === 'missing' ? 'Dieses Spiel fällt aus' : r.winner === null ? 'Unentschieden, zählt für niemanden' : esc(s.players[r.winner].name) + (one ? ' gewinnt die Runde' : ' gewinnt das Spiel');
+  $('app').innerHTML = card(r.type, `<p class="asked">${esc(r.title)}${r.trail || r.type === 'bid' ? ` <span class="claim-note">${esc(r.question)}</span>` : ''}</p><h1 class="desk-win ${r.winner === null ? '' : 'side' + r.winner}">${win}</h1><p class="note">${why} ${esc(r.detail)}.</p>${tips(s, e => esc(e.tally), e => r.reason === 'missing' ? 'Nicht gewertet' : e.tie ? 'Unentschieden' : e.won ? one ? 'Runde gewonnen' : 'Spiel gewonnen' : one ? 'Runde verloren' : 'Spiel verloren')}${r.iq ? diplomas(s) : ''}${r.poem ? poemOf(r) : ''}${r.curve ? curveOf(s) : ''}${r.rolls ? '<canvas id="rink" class="late" aria-label="Endstand auf der Bahn"></canvas>' : ''}${r.missing?.length ? `<p class="missing"><b>Gefehlt haben zum Beispiel:</b> ${r.missing.map(esc).join(', ')}${r.more ? ` und ${r.more} weitere` : ''}</p>` : ''}${r.trail ? `<ul class="trail-list">${r.trail.map(t => `<li class="${t.truth ? 'yes' : 'no'}">${t.truth ? '✓' : '✗'} ${esc(t.name)}</li>`).join('')}</ul>` : ''}${nextRow(s)}`); wireNext(s, act); if (r.rolls) drawResult(s); later(done, 60);
 }
 function colorGuess(s,act,draft){
  $('app').innerHTML=card('color','<div id="palette"></div>');
@@ -308,16 +309,13 @@ function colorReveal(s,act,done){
  wireNext(s,act);later(done,750);
 }
 function propGameGuess(s,act,draft){
- const mount=s.type==='checkout'?mountCheckout:mountProps;
  $('app').innerHTML=card(s.type,'<div id="propGame"></div>');
- live=mount($('propGame'),s,guess=>act('guess',{round:s.round,guess}),draft);
+ live=mountProps($('propGame'),s,guess=>act('guess',{round:s.round,guess}),draft);
 }
 function propGameReveal(s,act,done){
- const checkout=s.result.type==='checkout';
- $('app').innerHTML=card(s.result.type,(checkout?checkoutResult(s):propsResult(s))+nextRow(s));
+ $('app').innerHTML=card(s.result.type,propsResult(s)+nextRow(s));
  wireNext(s,act);
- if(checkout)scanBaskets($('app'),s,later,done);
- else later(done,650);
+ later(done,650);
 }
 function studioGuess(s,act,draft){
  $('app').innerHTML=card(s.type,'<div id="playset"></div>');
@@ -352,13 +350,12 @@ function dictationReveal(s,act,done){
 }
 export function renderGuess(s,act,draft){
  clear();
- const render={rhythm:rhythmGuess,checkout:propGameGuess,props:propGameGuess,color:colorGuess,dictation:studioGuess,estimate:numberGuess,price:numberGuess,time:timeGuess,map:mapGuess,plate:mapGuess,flag:mapGuess,eye:eyeGuess,sort:sortGuess}[s.question.type];
+ const render={rhythm:rhythmGuess,props:propGameGuess,color:colorGuess,dictation:studioGuess,estimate:numberGuess,price:numberGuess,time:timeGuess,map:mapGuess,plate:mapGuess,flag:mapGuess,eye:eyeGuess,sort:sortGuess}[s.question.type];
  render(s,act,draft);
 }
-export function renderReveal(s, act, finish) { clear(); const done = () => { finish(); if (!s.result.scandal) $('app').querySelectorAll('.tip-card.wild').forEach(c => splatter(c, 3, 5700)); }; (({ rhythm:rhythmReveal,checkout:propGameReveal,props:propGameReveal,color:colorReveal,dictation:dictationReveal,estimate: numberReveal, price: numberReveal, time: timeReveal, map: mapReveal, plate: mapReveal, flag: mapReveal, eye: eyeReveal, sort: sortReveal })[s.result.type] || deskReveal)(s, act, done); }
+export function renderReveal(s, act, finish) { clear(); const done = () => { finish(); if (!s.result.scandal) $('app').querySelectorAll('.tip-card.wild').forEach(c => splatter(c, 3, 5700)); }; (({ rhythm:rhythmReveal,props:propGameReveal,color:colorReveal,dictation:dictationReveal,estimate: numberReveal, price: numberReveal, time: timeReveal, map: mapReveal, plate: mapReveal, flag: mapReveal, eye: eyeReveal, sort: sortReveal })[s.result.type] || deskReveal)(s, act, done); }
 // Eine Zeile je Runde für die Rückschau am Ende.
 export function historyLine(r) {
-  if(r.type==='checkout')return {answer:'Budget '+euros(r.budget),tip:e=>e.total===null?'kein Korb':euros(e.total)+(e.total>r.budget?' · über Budget':'')};
   if(r.type==='props')return {answer:'6 Requisiten',tip:e=>e.hits===null?'kein Aufbau':e.hits+' von 6 richtig'};
   if(r.type==='rhythm')return {answer:r.answer+' Schläge',tip:e=>e.error===null?'nicht geklopft':e.error+' ms daneben'};
   if(r.type==='color'||r.type==='dictation')return {answer:r.answer,tip:e=>e.guess??'–'};

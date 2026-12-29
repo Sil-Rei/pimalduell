@@ -36,7 +36,7 @@ run('Pause',async()=>{
   // Was man sich einprägen soll, bleibt danach genauso lange stehen.
   m=await match({games:['color']});s=await toGuess(m);const show=s.question.until-s.now;await pause(m.a,'ask');forward(50000);s=await resume(m);near(s.question.until-s.now,show);assert.ok(s.question.sample);
   // Spiele mit eigener Uhr: Buzzer, Tauziehen, Zoll, Lexikon.
-  for(const type of ['buzzer','tug','customs','lexikon','bid','liar','curling','ears','allin','rhyme']){m=await match({games:[type]});s=await toGuess(m);const {stage}=s.desk,was=left(s),old=s.now-s.desk.since;await pause(m.a,'ask');
+  for(const type of ['buzzer','tug','customs','lexikon','bid','liar','curling','ears','allin','rhyme','iq']){m=await match({games:[type]});s=await toGuess(m);const {stage}=s.desk,was=left(s),old=s.now-s.desk.since;await pause(m.a,'ask');
     assert.equal((await post('play',{...m.b,round:1,step:s.desk.step,move:'buzz'}))[0],409,type);forward(120000);s=await resume(m);assert.equal(s.desk.stage,stage,type);near(left(s),was);near(s.now-s.desk.since,old);}
   return 'mit Countdown, Vormerken und neun Spieluhren';
 });

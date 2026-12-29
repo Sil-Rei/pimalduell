@@ -9,7 +9,6 @@ export const inWords = n => WORDS[n] || String(n);
 /* Teilstriche wie auf dem Maßband: So viele Fragen hat jemand in diesem Spiel schon gewonnen. */
 export const pips = (n, need) => `<span class="pips" role="img" aria-label="${n} von ${need} Fragen">${Array.from({ length: Math.max(need, n) }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
 export const GAMES = {
-  checkout:{name:'Kassensturz',short:'Kassensturz',rule:'Sechs Artikel, sichtbare Preise und ein Budget. Pack den teuersten Korb, den du dir leisten kannst. Wer das Budget überschreitet, geht leer aus.'},
   props:{name:'Requisiten-Memory',short:'Requisiten',rule:'Präge dir die Bühne fünf Sekunden lang ein. Setze danach die Requisiten auf ihre ursprünglichen Plätze. Jeder richtige Platz zählt.'},
   color:{name:'Farbgefühl',short:'Farbgefühl',rule:'Präge dir die bunte Wolle ein. Nach viereinhalb Sekunden verschwindet die Farbe. Mische sie mit den drei Reglern nach. Der kleinere Farbabstand gewinnt.'},
   dictation:{name:'Diktat',short:'Diktat',rule:'Schreib den Satz samt Satzzeichen auf. Jeder falsche, fehlende oder zusätzliche Buchstabe zählt. Bei gleich vielen Fehlern ist die Runde unentschieden.'},
@@ -32,6 +31,7 @@ export const GAMES = {
   curling: { name: 'Klorollen-Curling', short: 'Schieben', rule: 'Jeder schiebt abwechselnd drei Klorollen Richtung Schüssel. Gegnerische Rollen wegkicken ist ausdrücklich erwünscht. Wer am Ende am nächsten liegt, gewinnt.' },
   tug: { name: 'Tauziehen', short: 'Schnelle Fragen', rule: 'Schnelle Fragen, zwei Antworten, jeder in seinem Tempo. Richtig zieht das Seil zu dir, falsch lässt dich ausrutschen. Drei richtige am Stück ziehen doppelt. Wer in die Matschgrube fällt, verliert.' },
   customs: { name: 'Zoll!', short: 'Schmuggeln und bluffen', rule: 'Einer packt heimlich einen Koffer, der andere kontrolliert. Durchgewinkte Schmuggelware bringt ein bis drei Punkte, erwischte bekommt der Zoll. Reißt er einen harmlosen Koffer auf, gibt es zwei Punkte Schmerzensgeld.' },
+  iq: { name: 'IQ-Test', short: 'IQ-Test', rule: 'Zahlenreihen, Matrizen, gedrehte Figuren und fiese Logik. Beide knobeln gleichzeitig, wer zuerst richtig liegt, kriegt den Punkt. Wer danebenliegt, ist bei dieser Aufgabe raus. Euer IQ läuft live mit, völlig unwissenschaftlich.' },
   rhyme: { name: 'Reim dich!', short: 'Reim-Battle', rule: 'Ein Wort, und ihr reimt abwechselnd darauf. Mit jedem Reim wird die Zeit knapper. Kennt keiner das Wort, entscheidet das andere Pult, ob es gilt. Wem nichts mehr einfällt, der verliert.' },
   liar: { name: 'Wer lügt?', short: 'Wahrheit oder Lüge', rule: 'Eine Behauptung, viele Namen. Zehn Mal stimmt oder gelogen. Wer öfter richtig liegt, gewinnt.' },
 };

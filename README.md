@@ -35,6 +35,7 @@ node test-geo.js
 node test-sort.js
 node test-desk.js
 node test-party.js
+node test-iq.js
 node test-joker.js
 node test-pick.js
 node test-pause.js
@@ -50,7 +51,6 @@ Lokal läuft der Server auf Port 8080, im Compose-Setup auf 18743. Änderbar üb
 
 | Spiel | So geht es |
 |---|---|
-| Kassensturz | 144 Warenkörbe mit je sechs Artikeln und 35 Sekunden Zeit. Wer mehr vom Budget ausgibt, ohne es zu überschreiten, gewinnt. |
 | Requisiten-Memory | 144 Bühnenaufbauten auf acht unterschiedlichen Anordnungen. Fünf Sekunden einprägen, dann 25 Sekunden zum Zurückstellen. Jeder richtige Platz zählt. |
 | Farbgefühl | Acht Märchenfiguren mit 32 Wollfarben. 4,5 Sekunden merken, dann 25 Sekunden nachmischen. Der kleinere Abstand in OKLab gewinnt. |
 | Diktat | 333 deutsche Aufnahmen mit der Windows-Stimme Katja. Gelegentlich startet die Partie mit einem kurzen Einstieg. In den ersten fünf Runden sind zwei Fachwort-Diktate vorgesehen. Die übrigen Sätze prüfen unter anderem Pflichtkommas sowie Groß-, Klein- und Zusammenschreibung. 45 Sekunden pro Satz. Weniger Zeichenfehler gewinnen. Bei gleich vielen Fehlern endet die Frage unentschieden. Leerzeichen werden vereinheitlicht. |
@@ -62,8 +62,8 @@ Lokal läuft der Server auf Port 8080, im Compose-Setup auf 18743. Änderbar üb
 | Flagge zeigen | 195 Flaggen dem richtigen Land zuordnen. |
 | Augenmaß | 134 Proben ohne Wissen: Uhr blind stoppen, Maß zapfen, Winkel öffnen, Kreise angleichen, Tomaten zählen. |
 | Ordnung muss sein | 179 Themen in 4.091 Zusammenstellungen, fünf Karten, 35 Sekunden. |
-| Nenn mir was | 388 Einzellisten und 10.105 spielbare Themenrunden. Bei zwei Themen wählt der Startspieler eines für beide aus. Wem in 16 Sekunden nichts einfällt, der verliert. |
-| Große Klappe | 6.578 Themenrunden. Bei zwei Themen wählt, wer das Bieten eröffnet. Jedes Thema hat mindestens 14 Einträge. Überbietet euch, wie viele Begriffe ihr schafft, bis einer „Zeig’s mir!“ sagt. Dann muss der andere liefern. |
+| Nenn mir was | 388 Listen und 9.717 Themenpaare. In jeder Runde stehen zwei Themen zur Wahl, ausgesucht wird abwechselnd. Wem in 16 Sekunden nichts einfällt, der verliert. |
+| Große Klappe | 6.264 Themenpaare. In jeder Runde stehen zwei Themen zur Wahl. Abwechselnd sucht ein Pult aus und eröffnet das Bieten. Jedes Thema hat mindestens 14 Einträge. Überbietet euch, wie viele Begriffe ihr schafft, bis einer „Zeig’s mir!“ sagt. Dann muss der andere liefern. |
 | Buzzer-Duell | 1.001 Fragen. Bei falscher Antwort geht die Frage an das andere Pult. |
 | Was seh ich da? | 166 Bilder, die langsam erkennbar werden: unscharf, verdeckt, verpixelt oder ganz nah dran. Wer falsch buzzert, ist bei diesem Bild raus. |
 | Wer lügt? | 194 Behauptungen mit je bis zu zehn Namen. Beide sagen verdeckt Stimmt oder Lügt. Alle Namen werden durchgespielt, wer öfter recht hat, gewinnt. |
@@ -75,8 +75,9 @@ Lokal läuft der Server auf Port 8080, im Compose-Setup auf 18743. Änderbar üb
 | Tauziehen | Vorn auf der Bühne klappt der Boden auf, und beide Figuren ziehen über einer Matschgrube am Seil. 50 Themen, immer zwei Antworten zur Wahl. Beide antworten gleichzeitig und so schnell sie können. Richtig zieht das Seil zu sich, falsch lässt ausrutschen, jede dritte Richtige am Stück zieht doppelt. Mit der Zeit wächst die Matschgrube, bis ein Zug reicht. |
 | Zoll! | 44 Reisen mit je vier Mitbringseln. Einer packt heimlich, der andere stellt bis zu drei Fragen, lässt einmal Dackel Uwe schnüffeln und winkt durch oder reißt auf. Je dreister die Ware, desto mehr Punkte. Wer einen harmlosen Koffer aufreißt, zahlt zwei Punkte. Schluss ist bei fünf Punkten, sobald beide gleich oft geschmuggelt haben. |
 | Reim dich! | 64 Startwörter mit je einem Zweizeiler und rund 2.400 hinterlegten Reimen. Beide reimen abwechselnd. Mit jedem Reim schrumpft die Zeit, von 16 auf bis zu 3 Sekunden. Doppelte Wörter und das Startwort selbst zählen nicht. Kennt das Spiel ein Wort nicht, entscheidet das andere Pult, ob es gilt. Nach einem Nein gibt es zweimal etwas Zeit zurück. Wem nichts mehr einfällt, der verliert die Runde. |
+| IQ-Test | 956 Aufgaben nach klassischem Vorbild: Zahlen-, Buchstaben- und Figurenreihen, 3×3-Matrizen, gedrehte Figuren, Analogien, Logikfallen, Ausreißer und ein paar Reihen aus dem echten Leben. Beide knobeln gleichzeitig und haben je einen Versuch pro Aufgabe. Wer zuerst richtig liegt, bekommt den Punkt. Der mitlaufende IQ ist reiner Unfug und zählt nicht. |
 
-**Best of 5:** Jedes Spiel läuft, bis jemand drei Fragen gewonnen hat. Dafür gibt es den Punkt. Antwortet niemand oder steht es unentschieden, zählt die Frage für keinen und es kommt einfach die nächste. Ein Spiel endet nie ohne Sieger, außer die Bilder beim Bilderrätsel sind nicht erreichbar. Bei „Nenn mir was“, „Große Klappe“, „Wer lügt?“, beim Curling, beim Tauziehen und bei „Reim dich!“ reichen zwei gewonnene Runden. Sind beide Browser länger als eine Minute weg, wartet das Spiel. „Alles oder nichts“, „Fake-Lexikon“ und „Zoll!“ sind je ein einziges Spiel am Stück. Liegt nach den sechs Fragen von „Alles oder nichts“ keiner vorn, geht es weiter, bis einer mehr Knäuel hat. Bei „Nenn mir was“ hat jeder einen Notizzettel, der nach jeder Runde leer ist.
+**Best of 5:** Jedes Spiel läuft, bis jemand drei Fragen gewonnen hat. Dafür gibt es den Punkt. Antwortet niemand oder steht es unentschieden, zählt die Frage für keinen und es kommt einfach die nächste. Ein Spiel endet nie ohne Sieger, außer die Bilder beim Bilderrätsel sind nicht erreichbar. Bei „Nenn mir was“, „Große Klappe“, „Wer lügt?“, beim Curling, beim Tauziehen und bei „Reim dich!“ reichen zwei gewonnene Runden. Der „IQ-Test“ braucht vier gelöste Aufgaben. Sind beide Browser länger als eine Minute weg, wartet das Spiel. „Alles oder nichts“, „Fake-Lexikon“ und „Zoll!“ sind je ein einziges Spiel am Stück. Liegt nach den sechs Fragen von „Alles oder nichts“ keiner vorn, geht es weiter, bis einer mehr Knäuel hat. Bei „Nenn mir was“ hat jeder einen Notizzettel, der nach jeder Runde leer ist.
 
 Bei Spielen mit einem einstellbaren Tipp zählt bei Zeitablauf die letzte gespeicherte Einstellung. Wer vorher abschließen möchte, kann wie gewohnt einloggen.
 

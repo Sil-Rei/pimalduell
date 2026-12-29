@@ -18,19 +18,19 @@ const BEST={need:3,deal:7};
 const SHORT={need:2,deal:4};
 const studio=require('./studio-questions');
 const propGames=require('./prop-questions');
-const RULES={checkout:BEST,props:BEST,color:BEST,dictation:BEST,estimate:BEST,price:BEST,time:BEST,map:BEST,plate:BEST,flag:BEST,sort:BEST,eye:BEST,liar:SHORT,name:SHORT,bid:SHORT,buzzer:{...BEST,single:true},picture:{need:3,deal:10,single:true},
-  allin:{need:1,deal:8,single:true},lexikon:{need:3,deal:5,single:true},rhythm:BEST,ears:{...BEST,single:true},curling:SHORT,tug:SHORT,customs:{need:5,deal:6,single:true},rhyme:SHORT};
+const RULES={props:BEST,color:BEST,dictation:BEST,estimate:BEST,price:BEST,time:BEST,map:BEST,plate:BEST,flag:BEST,sort:BEST,eye:BEST,liar:SHORT,name:SHORT,bid:SHORT,buzzer:{...BEST,single:true},picture:{need:3,deal:10,single:true},
+  allin:{need:1,deal:8,single:true},lexikon:{need:3,deal:5,single:true},rhythm:BEST,ears:{...BEST,single:true},curling:SHORT,tug:SHORT,customs:{need:5,deal:6,single:true},rhyme:SHORT,iq:{need:4,deal:9,single:true}};
 // Spiele, bei denen alle Fragen in einer einzigen Runde stecken.
-const DUELS=['allin','lexikon','ears','customs'];
+const DUELS=['allin','lexikon','ears','customs','iq'];
 const GAMES=Object.keys(RULES);
 const drawn=type=>RULES[type].deal;
-const groupOf={rhyme:q=>q.family,allin:q=>q.topic,rhythm:q=>q.level,ears:q=>q.sort,curling:q=>q.kind,props:q=>q.layout.id,name:q=>q.choices?'duo':'single',bid:q=>q.choices?'duo':'single',dictation:q=>q.difficulty,color:q=>q.figure,estimate:q=>q.category,price:q=>q.unit,time:q=>Math.floor((q.answer-1820)/35),map:q=>q.region,plate:q=>q.topic,flag:q=>q.region,eye:q=>q.kind,sort:q=>q.group,picture:q=>q.kind};
+const groupOf={iq:q=>q.kind,rhyme:q=>q.family,allin:q=>q.topic,rhythm:q=>q.level,ears:q=>q.sort,curling:q=>q.kind,props:q=>q.layout.id,dictation:q=>q.difficulty,color:q=>q.figure,estimate:q=>q.category,price:q=>q.unit,time:q=>Math.floor((q.answer-1820)/35),map:q=>q.region,plate:q=>q.topic,flag:q=>q.region,eye:q=>q.kind,sort:q=>q.group,picture:q=>q.kind};
 // Ohne Aufnahme kann man nichts hören. Was noch nicht eingesprochen ist, kommt gar nicht erst in den Topf.
 const voices=(()=>{try{return require('./voice/index.json');}catch{return {};}})();
 const recorded=q=>q.keys.every(k=>Object.hasOwn(voices,k));
-const pools={checkout:()=>propGames.checkout,props:()=>propGames.props,color:()=>require('./color-questions').questions,dictation:()=>studio.dictation,
+const pools={props:()=>propGames.props,color:()=>require('./color-questions').questions,dictation:()=>studio.dictation,
   estimate:()=>bank,price:()=>PRICES,time:()=>TIMES,map:()=>geo.questions,sort:()=>sorting.questions,plate:()=>plates,flag:()=>flags,eye:()=>eye.questions,name:()=>names,bid:()=>BIDS,buzzer:()=>buzzer,liar:()=>topics,
-  allin:()=>require('./allin-questions').questions,lexikon:()=>require('./lexikon-questions').questions,rhythm:()=>require('./rhythm-questions').questions,ears:()=>require('./ears-questions').questions.filter(recorded),curling:()=>require('./curling-questions').questions,tug:()=>require('./tug-questions').questions,customs:()=>require('./customs-questions').questions,rhyme:()=>require('./rhyme-questions').questions,
+  allin:()=>require('./allin-questions').questions,lexikon:()=>require('./lexikon-questions').questions,rhythm:()=>require('./rhythm-questions').questions,ears:()=>require('./ears-questions').questions.filter(recorded),curling:()=>require('./curling-questions').questions,tug:()=>require('./tug-questions').questions,customs:()=>require('./customs-questions').questions,rhyme:()=>require('./rhyme-questions').questions,iq:()=>require('./iq-questions').questions,
   picture:()=>[...PICTURES,...themed(pictures.own(),forPicture)],
 };
 // Fürs Reizen braucht ein Thema genug Einträge, sonst ist nach zwei Geboten Schluss.
@@ -41,8 +41,10 @@ const subjectOf=q=>q.type==='color'?q.answer:q.answer?.lat!==undefined?q.answer.
 /* Gespielt wird aus einem großen Topf, die Lobby kann Themen rauswerfen. Rausgeworfen heißt raus, auch wenn eine Frage noch in ein anderes Thema passt.
    Allgemeinwissen ist nur der Rest vom Fest und reißt deshalb nichts mit. Sind mehr Themen draußen als drin und die Auswahl wird zu dünn, zählt wieder jede Frage, die auch dort hineinpasst. */
 const ALL=Object.keys(THEMES),enough=(type,list)=>list.length>=drawn(type)&&(type!=='sort'||new Set(list.map(q=>q.group)).size>=3);
+const TWO=new Set(['name','bid']);
 function inThemes(type,themes){
-  const fits=pools[type]().filter(q=>q.themes.some(t=>themes.includes(t)));if(themes.length===ALL.length)return fits;
+  // Bei Nenn mir was und Große Klappe liegen immer zwei Themen zur Wahl. Die einzelnen stehen nur im Topf, damit Joachim sie einsprechen kann.
+  const fits=pools[type]().filter(q=>(!TWO.has(type)||q.choices)&&q.themes.some(t=>themes.includes(t)));if(themes.length===ALL.length)return fits;
   const clean=fits.filter(q=>q.themes.length===ALL.length||q.themes.every(t=>t==='wissen'||themes.includes(t)));
   return enough(type,clean)&&(themes.length*2>ALL.length||clean.length>=3*drawn(type))?clean:fits;
 }
@@ -67,11 +69,14 @@ function draw(room,type,count){
   const warmup=warmups.length&&crypto.randomInt(4)===0 ? pick(warmups) : null;
   const pool=type==='dictation'?available.filter(q=>q.difficulty!=='standard'||q===warmup):available;
   const group=groupOf[type]||(()=>''),seenThemes={},seenGroups={},subjects=new Set(),out=[];
-  const subjectsOf=type==='name'||type==='bid'?q=>(q.choices||[q]).map(topic=>topic.id):q=>[subjectOf(q)];
+  const subjectsOf=TWO.has(type)?q=>q.choices.map(topic=>topic.id):q=>[subjectOf(q)];
   let fresh=pool.filter(q=>!room.used.has(q.id)&&!room.dealt.has(q.id));
   if(fresh.length<count){pool.forEach(q=>room.used.delete(q.id));fresh=pool.filter(q=>!room.dealt.has(q.id));}
   // Alles schon ausgeteilt: Was am längsten her ist, darf wieder rein.
   if(fresh.length<count){const ids=new Set(pool.map(q=>q.id)),old=[...room.dealt].filter(id=>ids.has(id));old.slice(0,Math.max(count,Math.ceil(old.length/2))).forEach(id=>room.dealt.delete(id));fresh=pool.filter(q=>!room.dealt.has(q.id));}
+  // Ein Thema soll nicht in einem anderen Paar gleich wieder auftauchen. Erst wenn alle dran waren, geht es von vorne los.
+  const rested=q=>q.choices.every(t=>!room.used.has(t.id)&&!room.dealt.has(t.id));
+  if(TWO.has(type)&&fresh.filter(rested).length<count)pool.forEach(q=>q.choices.forEach(t=>{room.used.delete(t.id);room.dealt.delete(t.id);}));
   while(out.length<count){
     const theme=weighted(room.themes.map(t=>{const n=fresh.filter(q=>q.themes.includes(t)).length;return [t,Math.sqrt(n)/(1+3*(seenThemes[t]||0))];}).filter(o=>o[1]>0));
     let list=fresh.filter(q=>q.themes.includes(theme));const narrow=f=>{const x=list.filter(f);if(x.length)list=x;};
@@ -83,9 +88,10 @@ function draw(room,type,count){
       const level=warmup&&out.length===0?'standard':count===1?'advanced':dictationOrder[out.length];
       narrow(q=>q.difficulty===level);
     }
+    if(TWO.has(type))narrow(rested);
     narrow(q=>subjectsOf(q).every(subject=>!subjects.has(subject)));
     const least=Math.min(...list.map(q=>seenGroups[group(q)]||0));narrow(q=>(seenGroups[group(q)]||0)===least);
-    const q=pick(list);out.push(q);fresh=fresh.filter(x=>x!==q);room.dealt.add(q.id);subjectsOf(q).forEach(subject=>subjects.add(subject));
+    const q=pick(list);out.push(q);fresh=fresh.filter(x=>x!==q);room.dealt.add(q.id);if(q.choices)q.choices.forEach(t=>room.dealt.add(t.id));subjectsOf(q).forEach(subject=>subjects.add(subject));
     seenThemes[theme]=(seenThemes[theme]||0)+1;seenGroups[group(q)]=(seenGroups[group(q)]||0)+1;if(type==='map')seenGroups['topic '+q.topic]=(seenGroups['topic '+q.topic]||0)+1;
   }
   return out;
@@ -102,6 +108,8 @@ function dealGame(room,type){
   if(type==='picture')return [desk.pictureDuel(drawPictures(room))];
   const items=draw(room,type,drawn(type));
   if(type==='buzzer')return [desk.buzzerDuel(items)];
+  // Zum Warmwerden die leichten Aufgaben zuerst.
+  if(type==='iq')items.sort((a,b)=>a.level-b.level);
   if(DUELS.includes(type))return [desk.partyDuel(type,items)];
   // Der Takt wird von Runde zu Runde fieser.
   if(type==='rhythm')items.sort((a,b)=>a.level-b.level);

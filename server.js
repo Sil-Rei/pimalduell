@@ -9,7 +9,7 @@ const desk = require('./desk-games');
 const {compareDictation,clean}=require('./studio-questions');
 const colors=require('./color-questions');
 const propGames=require('./prop-questions');
-const PROP_ROUND_MS={checkout:35000,props:propGames.previewMs+25000};
+const PROP_ROUND_MS={props:propGames.previewMs+25000};
 const eye = require('./eye-questions');
 const photos = require('./photos');
 const zlib = require('node:zlib');
@@ -30,7 +30,7 @@ const COUNTER_MS = 7_000, AWAY_MS = 60_000, JOKERS = ['double','paper','ice'];
 // Das Klorollen-Rad nach jedem gewonnenen Spiel: drei von zehn Feldern bringen eine Rolle. Solange es dreht, geht es nicht weiter.
 // Was auf dem Rad klebt: zweimal Klopapier, zweimal Törken Tücke und vier Nieten, jede mit eigenem Auftritt.
 const WHEEL = ['haufen','paper','kaktus','ice','fisch','paper','furz','ice'], WHEEL_MS = 12_500, ICE_MS = 12_000;
-const DESK = new Set(['name','bid','buzzer','picture','liar','allin','lexikon','ears','curling','tug','customs','rhyme']), PINS = new Set(['map','plate','flag']);
+const DESK = new Set(['name','bid','buzzer','picture','liar','allin','lexikon','ears','curling','tug','customs','rhyme','iq']), PINS = new Set(['map','plate','flag']);
 const rooms = new Map();
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const token = () => crypto.randomBytes(24).toString('base64url');
@@ -105,7 +105,7 @@ function openRound(room) {
   const current = question(room);
   room.drafts = new Map(); room.paper = [null,null]; room.ice = [null,null];
   room.vetoed = new Set(); room.vetoEnd = null; room.undo = { players: room.players.map(({ score, streak, bestStreak }) => ({ score, streak, bestStreak })), wins: [...room.wins] };
-  room.used.add(current.id);
+  room.used.add(current.id); if (DESK.has(current.type)) current.items?.[0]?.choices?.forEach(topic => room.used.add(topic.id));
   if (current.type === 'sort') {
     // Everyone gets the same scrambled selection, never an almost-solved order.
     let order, error;
@@ -241,7 +241,7 @@ function revealDesk(room) {
 /* Utopisch daneben: Zahlen um mehr als das Zehnfache, Jahre um ein Jahrhundert, Orte am anderen Ende der Karte. Dann fliegen Tomaten. */
 const WILD_KM = { germany: 480, europe: 2200, world: 9000, america: 3000 };
 function isWild(type, q, { guess, error }) {
-  if (type==='checkout'||type==='props'||type==='color'||type==='dictation') return false;
+  if (type==='props'||type==='color'||type==='dictation') return false;
   if (type==='rhythm') return error !== null && error >= 170;
   if (guess === null || !error) return false;
   if (PINS.has(type)) return error >= WILD_KM[q.region];
@@ -270,10 +270,7 @@ function reveal(room) {
       const {error,edits}=compareDictation(guess,q.answer);
       return {name:p.name,guess,error,edits,won:false,accuracy:Math.max(0,100*(1-error/[...q.answer].length))};
     }
-    if(type==='checkout'||type==='props'){
-      const score=type==='checkout'?propGames.checkoutScore:propGames.propScore;
-      return {name:p.name,guess,won:false,...score(guess,q)};
-    }
+    if(type==='props')return {name:p.name,guess,won:false,...propGames.propScore(guess,q)};
     if(type==='rhythm'){
       const {error,taps,extra,missed}=beat.rate(guess,q);
       return {name:p.name,guess:error===null?null:guess,error,taps,extra,missed,won:false,accuracy:error===null?0:Math.max(0,100-error*.6)};
@@ -293,7 +290,7 @@ function reveal(room) {
   });
   const set = settle(room, entries);
   room.result = { type, id:String(q.id), set, question:q.prompt, answer:q.answer, unit:q.unit, note:q.note, category:q.category, voice:voiceOf(q),
-    ...(type==='checkout'?{items:q.items,budget:q.budget}:type==='props'?{items:q.items,layout:q.layout}:type==='color'?{figure:q.figure}:type==='rhythm'?{pattern:q.pattern,bpm:q.bpm,sound:q.sound}:isMap?{region:q.region,place:q.place,topic:q.topic,shape:q.shape,...(q.svg?{photoId:String(q.id)}:{})}:type==='eye'?{setup:eye.setup(q),span:q.span}:isSort?{items:q.items,low:q.low,high:q.high,pairs:sorting.PAIRS}:{photoId:photoOf(q),imageTitle:q.imageTitle,desc:q.desc,...(isTime?{range:timeline.RANGE}:{})}), entries };
+    ...(type==='props'?{items:q.items,layout:q.layout}:type==='color'?{figure:q.figure}:type==='rhythm'?{pattern:q.pattern,bpm:q.bpm,sound:q.sound}:isMap?{region:q.region,place:q.place,topic:q.topic,shape:q.shape,...(q.svg?{photoId:String(q.id)}:{})}:type==='eye'?{setup:eye.setup(q),span:q.span}:isSort?{items:q.items,low:q.low,high:q.high,pairs:sorting.PAIRS}:{photoId:photoOf(q),imageTitle:q.imageTitle,desc:q.desc,...(isTime?{range:timeline.RANGE}:{})}), entries };
   // Erst fliegen die Tomaten oder es gibt einen Skandal, dann dreht sich das Rad.
   const fools = entries.flatMap((e, i) => e.wild ? [i] : []), uproar = scandal(room, fools); if (uproar) room.result.scandal = uproar;
   const wild = uproar ? SCANDALS[uproar.kind] : fools.length ? 7_000 : 0; if (room.hold) room.hold += wild + 2_500;
@@ -341,7 +338,6 @@ function publicQuestion(room, q) {
     const until=room.opened+colors.previewMs;
     return {type,prompt:q.prompt,figure:q.figure,until,sample:(frozen(room)?.since??Date.now())<until?q.answer:null};
   }
-  if(type==='checkout')return {...base,items:q.items,budget:q.budget};
   if(type==='props'){
     const until=room.opened+propGames.previewMs;
     const sample=(frozen(room)?.since??Date.now())<until?q.answer:null;
@@ -362,10 +358,9 @@ function validateGuess(room, q, guess) {
   }else if(q.type==='sort'){
     if(!sorting.validGuess(guess,q))fail('Ordne alle fünf Karten genau einmal an.');
     return [...guess];
-  }else if(q.type==='checkout'||q.type==='props'){
-    const placement=q.type==='props';
-    if(placement&&Date.now()<room.opened+propGames.previewMs)fail('Präge dir erst die Bühne ein.');
-    if(!propGames.validSelection(guess,q,placement))fail(placement?'Setze mindestens eine Requisite und verwende jede nur einmal.':'Wähle mindestens einen Artikel und lege jeden nur einmal in den Korb.');
+  }else if(q.type==='props'){
+    if(Date.now()<room.opened+propGames.previewMs)fail('Präge dir erst die Bühne ein.');
+    if(!propGames.validSelection(guess,q))fail('Setze mindestens eine Requisite und verwende jede nur einmal.');
     return [...guess];
   }else if(q.type==='color'){
     if(Date.now()<room.opened+colors.previewMs)fail('Präge dir zuerst die Farbe ein.');

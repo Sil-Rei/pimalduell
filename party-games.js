@@ -1,11 +1,11 @@
 'use strict';
-/* Die Pult-Spiele mit eigenem Spielbrett: Alles oder nichts, Fake-Lexikon, Ohren auf, Klorollen-Curling, Tauziehen, Zoll! und Reim dich!
+/* Die Pult-Spiele mit eigenem Spielbrett: Alles oder nichts, Fake-Lexikon, Ohren auf, Klorollen-Curling, Tauziehen, Zoll!, Reim dich! und IQ-Test.
    Jedes liefert begin, tick, play, view, result und redo. Entschieden wird nur hier auf dem Server. */
 const crypto=require('node:crypto');
 const {mixed,set,finish,NEED,reached,ahead}=require('./desk-core');
 const lexikon=require('./lexikon-questions');
-const curl=require('./public/js/curling.mjs'),rope=require('./tug-questions'),{ASK,SAY}=require('./customs-questions'),rhymes=require('./rhyme-questions');
-const T={stake:18_000,ask:20_000,pay:6_500,write:55_000,vote:32_000,truth:15_000,listen:26_000,guess:9_000,heard:5_500,aim:22_000,ready:3_600,pull:40_000,squeeze:7_000,slip:1_500,splash:3_200,pack:22_000,check:50_000,answer:16_000,open:10_500,judge:9_000};
+const curl=require('./public/js/curling.mjs'),rope=require('./tug-questions'),{ASK,SAY}=require('./customs-questions'),rhymes=require('./rhyme-questions'),{NAMES:SORTS,key}=require('./iq-questions');
+const T={stake:18_000,ask:20_000,pay:6_500,write:55_000,vote:32_000,truth:15_000,listen:26_000,guess:9_000,heard:5_500,aim:22_000,ready:3_600,pull:40_000,squeeze:7_000,slip:1_500,splash:3_200,pack:22_000,check:50_000,answer:16_000,open:10_500,judge:9_000,think:36_000,hard:46_000,last:13_000,solved:7_500};
 const other=i=>1-i;
 
 /* ---------- Alles oder nichts ---------- */
@@ -310,5 +310,46 @@ const rhyme={
     return {title:'Reim dich!',question:item.word,detail:`${n} ${n===1?'Reim':'Reime'} auf „${item.word}“`,poem:d.said.map(s=>({by:s.by,text:s.text})),missing:rest.slice(0,14),more:Math.max(0,rest.length-14),tallies:[0,1].map(i=>{const own=d.said.filter(s=>s.by===i).length;return own+(own===1?' Reim':' Reime');})};
   },
 };
-const GAMES={allin,lexikon:lexikonGame,ears,curling,tug,customs,rhyme};
+/* ---------- IQ-Test ---------- */
+// Beide knobeln gleichzeitig. Wer zuerst richtig liegt, kriegt den Punkt. Wer falsch liegt, ist bei dieser Aufgabe raus, das andere Pult hat den Rest für sich.
+// Nebenbei läuft ein völlig unseriöser IQ mit: Schnelle Treffer treiben ihn hoch, Schnellschüsse runter.
+const MIND=4,thinkMs=item=>item.kind==='logik'||item.level===3?T.hard:T.think,showMs=item=>item.text?2_200:1_100+item.cells.length*170;
+const brainy=n=>Math.max(41,Math.min(159,n));
+function puzzle(d,q,now,extra=0){d.out=[false,false];d.wrong=[];d.gone=[];d.options=null;d.last=null;set(d,'reveal',showMs(q.items[d.index])+extra,now);}
+function solved(d,q,by,now){
+  const item=q.items[d.index],speed=Math.max(0,Math.min(1,(d.deadline-now)/thinkMs(item)));
+  d.undo={wins:[...d.wins],iq:[...d.start]};if(by!==null){d.wins[by]++;d.iq[by]=brainy(d.iq[by]+7+Math.round(speed*9));if(!d.out[other(by)])d.iq[other(by)]=brainy(d.iq[other(by)]-2);}
+  d.last={by,wrong:d.wrong,right:item.kind==='fehler'?item.hole:d.options.findIndex(o=>key(o)===key(item.answer)),change:d.iq.map((n,i)=>n-d.start[i]),why:item.why};set(d,'solved',T.solved,now);
+}
+const iq={
+  begin(q,turn,now){const d={kind:'iq',step:0,index:0,since:now,wins:[0,0],iq:[100,100]};d.start=[...d.iq];puzzle(d,q,now,2500);return d;},
+  tick(d,q,now){
+    const item=q.items[d.index];
+    if(d.stage==='reveal'){d.options=item.kind==='fehler'?null:mixed([item.answer,...item.wrong]);return set(d,'think',thinkMs(item),now);}
+    if(d.stage==='think')return solved(d,q,null,now);
+    if(Math.max(...d.wins)>=MIND)return finish(d,ahead(d.wins),'iq');
+    d.index++;d.start=[...d.iq];puzzle(d,q,now);
+  },
+  play(d,q,who,b,now,fail){
+    // Geprüft wird die Nummer der Aufgabe, nicht der Schritt: Sonst ginge ein richtiger Tipp verloren, nur weil das andere Pult kurz vorher danebenlag.
+    if(b.move!=='pick'||d.stage!=='think'||b.index!==d.index)fail('Zu spät, die Aufgabe ist durch.',409);
+    if(d.out[who])fail('Du bist bei dieser Aufgabe raus.',409);
+    const item=q.items[d.index],list=d.options||item.cells;if(!Number.isInteger(b.number)||!list[b.number]||d.gone.includes(b.number))fail('Wähle eine der Antworten.');
+    const right=d.options?key(list[b.number])===key(item.answer):b.number===item.hole;if(right)return solved(d,q,who,now);
+    d.out[who]=true;d.wrong.push({by:who,number:b.number});d.gone.push(b.number);d.iq[who]=brainy(d.iq[who]-9);
+    if(d.out.every(Boolean))return solved(d,q,null,now);
+    d.deadline=Math.max(d.deadline,now+T.last);d.step++;
+  },
+  view(d,q){
+    const item=q.items[d.index],show=d.stage==='solved',odd=item.kind==='fehler';
+    return {index:d.index,need:MIND,sort:item.kind,name:SORTS[item.kind],level:item.level,prompt:item.prompt,text:item.text||null,cells:item.cells.map((c,i)=>i===item.hole&&!odd&&!show?null:c),odd,options:d.options,
+      out:d.out,gone:d.gone,wins:[...d.wins],iq:[...d.iq],hole:show?item.hole:null,fix:show?item.fix||null:null,steps:show?item.steps||null:null,last:show?d.last:null};
+  },
+  result(d){return {title:'IQ-Test',question:'IQ-Test',detail:`Endstand ${d.wins[0]} zu ${d.wins[1]}`,tallies:d.iq.map(n=>'IQ '+n),iq:[...d.iq]};},
+  redo(d,q,item,now){
+    if(d.stage==='solved')d.wins=d.undo.wins;d.iq=[...d.start];
+    q.items[d.index]=item;d.done=null;puzzle(d,q,now);
+  },
+};
+const GAMES={allin,lexikon:lexikonGame,ears,curling,tug,customs,rhyme,iq};
 module.exports={GAMES,T,START,ROUNDS,BLINDS,LOAN,ROLLS,REACH,BORDER};

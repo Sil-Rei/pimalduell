@@ -86,6 +86,15 @@ run('Pult-Spiele',async()=>{
     assert.equal(fallback.deadline-fallback.since,mode==='name'?T.name:T.open);
     assert.ok(paired.choices.some(topic=>topic.prompt===fallback.prompt));
   }
+  // Jede Runde liegen zwei Themen aus, gewählt wird immer abwechselnd, und kein Thema kommt im selben Duell zweimal.
+  for(const mode of ['name','bid'])for(const themes of [undefined,['zehner'],['zeitgeschehen','natur']]){
+    const m=await match({games:[mode],total:9,...(themes?{themes}:{})}),shown=[];
+    for(let g=1;g<=6;g++){
+      const s=await toGuess(m);assert.equal(s.desk.stage,'choose',mode+' ohne Auswahl');assert.equal(s.desk.choices.length,2);assert.equal(s.desk.turn,(s.game-1+s.part-1)%2);shown.push(...s.desk.choices.map(c=>c.title));
+      await play([m.a,m.b][s.desk.turn],s.round,{move:'choose',choice:0,step:s.desk.step});let after=await state(m.a);for(let i=0;i<4&&after.phase==='guess';i++){forward(T.proof(40));after=await state(m.a);}
+    }
+    if(!themes)assert.equal(new Set(shown).size,shown.length,mode+' wiederholt ein Thema');
+  }
   const reusable=liars.topics.find(topic=>topic.claim==='Ich bin ein Pokémon der zweiten Generation.');
   assert.ok(reusable.entries.some(e=>e.name==='Endivie'&&e.truth));
   assert.ok(reusable.entries.some(e=>e.name==='Bisasam'&&!e.truth));

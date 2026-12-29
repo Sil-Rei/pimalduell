@@ -13,7 +13,7 @@ const buzzerDuel=items=>({id:'buzzer-'+items[0].id,type:'buzzer',category:'Buzze
 const nameRound=item=>({id:item.id,type:'name',category:'Nenn mir was',items:[item]});
 const pictureDuel=items=>({id:'picture-'+items[0].id,type:'picture',category:'Was seh ich da?',items,effects:mixed(EFFECTS)});
 const bidRound=item=>({id:'bid-'+item.id,type:'bid',category:'Große Klappe',items:[item]});
-// Mehrere Fragen am Stück: Alles oder nichts, Fake-Lexikon, Ohren auf und Zoll!.
+// Mehrere Fragen am Stück: Alles oder nichts, Fake-Lexikon, Ohren auf, Zoll! und IQ-Test.
 const partyDuel=(type,items)=>({id:type+'-'+items[0].id,type,category:items[0].category,items});
 const curlingRound=item=>({id:item.id,type:'curling',category:'Klorollen-Curling',items:[item]});
 const tugRound=item=>({id:item.id,type:'tug',category:'Tauziehen',items:[item]});
@@ -119,7 +119,7 @@ function redo(d,q,item,now){
   set(d,'read',T.read,now);
 }
 /* Kann dieses Pult gerade etwas tun? Nur dann lohnt sich der Klopapier-Joker. */
-const BUSY={pull:()=>true,judge:(d,i)=>d.turn!==i,pack:(d,i)=>d.turn===i,check:(d,i)=>d.turn!==i||d.asked.at(-1)?.a===null,read:(d,i)=>!d.out?.[i],answer:(d,i)=>d.by===i,listen:()=>true,guess:(d,i)=>d.by===i,stake:(d,i)=>d.stakes[i]===null,ask:(d,i)=>d.picks[i]===null,write:(d,i)=>d.texts[i]===null,vote:(d,i)=>d.picks[i]===null,aim:(d,i)=>d.turn===i,choose:(d,i)=>d.turn===i,play:(d,i)=>d.turn===i,bid:(d,i)=>d.turn===i,proof:(d,i)=>d.turn===i};
+const BUSY={think:(d,i)=>!d.out[i],pull:()=>true,judge:(d,i)=>d.turn!==i,pack:(d,i)=>d.turn===i,check:(d,i)=>d.turn!==i||d.asked.at(-1)?.a===null,read:(d,i)=>!d.out?.[i],answer:(d,i)=>d.by===i,listen:()=>true,guess:(d,i)=>d.by===i,stake:(d,i)=>d.stakes[i]===null,ask:(d,i)=>d.picks[i]===null,write:(d,i)=>d.texts[i]===null,vote:(d,i)=>d.picks[i]===null,aim:(d,i)=>d.turn===i,choose:(d,i)=>d.turn===i,play:(d,i)=>d.turn===i,bid:(d,i)=>d.turn===i,proof:(d,i)=>d.turn===i};
 const busy=(d,i)=>!d.done&&Boolean(BUSY[d.stage]?.(d,i));
 /* Während eines Einspruchs steht die Uhr. */
 function pause(d,ms){d.since+=ms;d.deadline+=ms;d.step++;if(d.slip)d.slip=d.slip.map(t=>t&&t+ms);}

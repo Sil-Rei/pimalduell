@@ -1,18 +1,12 @@
 'use strict';
 const assert=require('node:assert/strict');
 const {match,current,toGuess,post,run,forward,next}=require('./test-helpers');
-const {checkout,props,checkoutScore,previewMs}=require('./prop-questions');
+const {props,previewMs}=require('./prop-questions');
 
 const state=async player=>(await post('state',player))[1];
 const guess=(player,round,input)=>post('guess',{...player,round,guess:input});
 
-run('Kassensturz und Requisiten-Memory',async()=>{
- for(const q of checkout){
-  assert.equal(new Set(q.items.map(i=>i.id)).size,6);
-  assert.ok(q.items.every(i=>Number.isSafeInteger(i.price)&&i.price>0));
-  assert.ok(q.budget>=1800&&q.budget<=2300);
-  assert.ok(q.items.reduce((sum,i)=>sum+i.price,0)>q.budget,'Das Budget kann überschritten werden.');
- }
+run('Requisiten-Memory',async()=>{
  const layouts=new Set();
  for(const q of props){
   assert.equal(new Set(q.answer).size,6);
@@ -28,34 +22,6 @@ run('Kassensturz und Requisiten-Memory',async()=>{
   }
  }
  assert.equal(layouts.size,8);
- const shop=await match({games:['checkout']});
- const opened=await toGuess(shop);
- const q=current(shop);
- const goods=q.items.map(i=>i.id);
- const options=Array.from({length:63},(_,i)=>goods.filter((_,k)=>(i+1)&(1<<k)));
- const feasible=options.filter(selection=>checkoutScore(selection,q).error!==null)
-  .sort((a,b)=>checkoutScore(a,q).error-checkoutScore(b,q).error);
- assert.deepEqual(opened.question,(await state(shop.b)).question);
- assert.equal(opened.phaseMs,35000);
- for(const wrong of [[],[goods[0],goods[0]],['kaboom'],[null],{price:0}])assert.equal((await guess(shop.a,1,wrong))[0],400);
- await guess(shop.a,1,goods);
- assert.equal((await state(shop.b)).myGuess,null);
- const [,sold]=await guess(shop.b,1,feasible[0]);
- assert.ok(sold.result.entries[0].total>q.budget);
- assert.equal(sold.result.entries[0].error,null);
- assert.equal(sold.result.entries[1].won,true);
- assert.deepEqual(sold.wins,[0,1]);
- await toGuess(shop);
- const same=[current(shop).items[0].id];
- await guess(shop.a,2,same);forward(800);
- const [,sameTotal]=await guess(shop.b,2,same);
- assert.ok(sameTotal.result.entries.every(e=>e.tie&&!e.won));
- await toGuess(shop);
- const tooMany=current(shop).items.map(i=>i.id);
- await guess(shop.a,3,tooMany);
- const [,bothOver]=await guess(shop.b,3,tooMany);
- assert.ok(bothOver.result.entries.every(e=>!e.won&&e.total>current(shop).budget));
-
  const memory=await match({games:['props']});
  assert.equal(new Set(memory.room.sets[0].questions.map(q=>q.layout.id)).size,7);
  const shown=await toGuess(memory);
