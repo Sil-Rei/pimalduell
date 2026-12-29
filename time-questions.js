@@ -90,7 +90,7 @@ function card(id, file, year, prompt, note, themes){
   return {id,type:'time',category:'Zeitreise',prompt,answer,unit:'Jahr',note,photo:{file},...(themes?{themes}:{})};
 }
 const questions=raw.split('\n').map((line,i)=>card('time-'+i,...line.split('|')));
-for(const [prefix,raw] of [['time-r4-',require('./time-round4-questions')],['time-themes-',require('./time-theme-questions')],['time-fill-',require('./time-fill-questions')],['time-knowledge-',require('./time-knowledge-questions')]]){
+for(const [prefix,raw] of [['time-r4-',require('./time-round4-questions')],['time-themes-',require('./time-theme-questions')],['time-fill-',require('./time-fill-questions')],['time-knowledge-',require('./time-knowledge-questions')],['time-knowledge-r2-',require('./time-knowledge-round2-questions')]]){
   for(const [i,line] of raw.split('\n').entries()){
     const [themes,year,file,prompt,note]=line.split('|');
     questions.push(card(prefix+i,file,year,prompt,note,themes.split(',')));

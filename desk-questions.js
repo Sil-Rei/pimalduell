@@ -144,7 +144,8 @@ const buzzer = [...buzzerRaw.split('\n').map((line,i)=>readBuzzer(line,'buzz-'+i
   ...Object.entries(require('./buzzer-round3-questions')).flatMap(([theme,text])=>text.split('\n').map((line,i)=>readBuzzer(line,'buzz-r3-'+theme+'-'+i,[theme]))),
   ...Object.entries(require('./buzzer-theme-questions')).flatMap(([theme,text])=>text.split('\n').map((line,i)=>readBuzzer(line,'buzz-themes-'+theme+'-'+i,[theme]))),
   ...Object.entries(require('./buzzer-fill-questions')).flatMap(([theme,text])=>text.split('\n').map((line,i)=>readBuzzer(line,'buzz-fill-'+theme+'-'+i,[theme]))),
-  ...require('./buzzer-knowledge-questions').split('\n').map((line,i)=>readBuzzer(line,'buzz-knowledge-'+i,['wissen']))];
+  ...require('./buzzer-knowledge-questions').split('\n').map((line,i)=>readBuzzer(line,'buzz-knowledge-'+i,['wissen'])),
+  ...require('./buzzer-knowledge-round2-questions').split('\n').map((line,i)=>readBuzzer(line,'buzz-knowledge-r2-'+i,['wissen']))];
 const checkBuzzer=(q,text)=>matches(text,q.accept);
 
 // Titel | Auftrag; danach die Einträge, Varianten mit / getrennt.
