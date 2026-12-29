@@ -238,7 +238,7 @@ function revealDesk(room) {
   room.result = {type:q.type,category:q.category,...r,entries,set};
   room.history.push(room.result); setPhase(room,'reveal',DESK_REVEAL_MS+wheelMs(room));
 }
-/* Utopisch daneben: Zahlen um mehr als das Zehnfache, Jahre um ein Jahrhundert, Orte am anderen Ende der Karte. Dann fliegen Tomaten. */
+/* Utopisch daneben: Zahlen um mehr als das Fünffache, Jahre um ein Jahrhundert, Orte am anderen Ende der Karte. Dann fliegen Tomaten. */
 const WILD_KM = { germany: 480, europe: 2200, world: 9000, america: 3000 };
 function isWild(type, q, { guess, error }) {
   if (type==='props'||type==='color'||type==='dictation') return false;
@@ -249,7 +249,7 @@ function isWild(type, q, { guess, error }) {
   if (type === 'sort') return error >= 9;
   if (type === 'time') return error >= 100;
   if (q.unit === 'Jahr') return error >= 100;
-  return guess > q.answer * 10 || guess < q.answer / 10;
+  return guess > q.answer * 5 || guess < q.answer / 5;
 }
 /* Selten platzt dem Publikum bei so einer Antwort der Kragen: ein Aufstand, oder einer flieht mit der Rakete.
    Höchstens einmal pro Duell und nur bei jeder dritten hohlen Antwort. Beim nächsten Mal ist die andere Nummer dran. */

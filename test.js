@@ -87,7 +87,7 @@ run('Ablauf, Wertung, Fotos, Raumrechte',async()=>{
   // Sind beide weg, bleibt das Spiel stehen, bis wieder jemand schaut
   k=await duel({total:3});y=await toGuess(k.d);forward(70_000);await new Promise(r=>setTimeout(r,400));assert.equal(k.d.room.phase,'guess');y=(await post('state',k.d.a))[1];assert.equal(y.phase,'reveal');assert.equal(y.result.set.over,false);
   // Tomaten gibt es nur für völlig absurde Antworten
-  k=await duel({total:3,themes:['wissen']});await toGuess(k.d);{const q=current(k.d),far=q.unit==='Jahr'?q.answer+500:q.answer*50;await post('guess',{...k.d.a,round:1,guess:far});y=(await post('guess',{...k.d.b,round:1,guess:q.unit==='Jahr'?q.answer+20:q.answer*3}))[1];assert.deepEqual(y.result.entries.map(e=>e.wild),[true,false]);}
+  k=await duel({total:3,themes:['wissen']});await toGuess(k.d);{const q=current(k.d),far=q.unit==='Jahr'?q.answer+500:q.answer*6;await post('guess',{...k.d.a,round:1,guess:far});y=(await post('guess',{...k.d.b,round:1,guess:q.unit==='Jahr'?q.answer+20:q.answer*3}))[1];assert.deepEqual(y.result.entries.map(e=>e.wild),[true,false]);}
   // Skandal: nur jede dritte absurde Antwort, höchstens einer pro Duell, nie zweimal derselbe hintereinander, und Weiter wartet die Show ab
   {const crypto=require('node:crypto'),real=crypto.randomInt;let luck=1;crypto.randomInt=(a,...r)=>a===3&&!r.length?luck:real(a,...r);
   try{const mad=async()=>{const y0=await toGuess(k.d),q=current(k.d),t=q.answer;await post('guess',{...k.d.a,round:y0.round,guess:t*50});return (await post('guess',{...k.d.b,round:y0.round,guess:t}))[1]};
