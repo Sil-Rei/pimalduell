@@ -356,7 +356,7 @@ Wer hält den Weltrekord über 100 Meter?|Usain Bolt|Carl Lewis
 Was macht man mit einer Hantel?|Heben|Werfen
 Wie viele Spieler hat ein Volleyballteam auf dem Feld?|Sechs|Sieben`;
 const questions=[];
-for(const line of [raw,require('./tug-theme-questions')].join('\n').split('\n')){
+for(const line of [raw,require('./tug-theme-questions'),require('./tug-knowledge-questions')].join('\n').split('\n')){
   if(line[0]==='@'){const [theme,title]=line.slice(1).split('|');questions.push({type:'tug',id:'seil-'+questions.length,title,themes:[theme],category:'Tauziehen',asks:[]});continue;}
   const [q,yes,no]=line.split('|');questions.at(-1).asks.push({q,yes,no});
 }
@@ -374,6 +374,9 @@ Object.assign(GROUPS,{
   'world-expos-recent':{q:'Wo war die Weltausstellung früher?',low:true},
   'world-events-news':{q:'Was geschah früher?',low:true},
   '2010-series-launches':FIRST,'2010-games-releases':FIRST,'2010-cinema-premieres':FIRST,
+  'know-orbits':{q:'Welcher Planet braucht länger um die Sonne?'},'know-lake-area':{q:'Welcher See ist größer?'},
+  'know-lake-depth':{q:'Welcher See ist tiefer?'},'know-material-density':{q:'Welcher Stoff ist dichter?'},
+  'know-history-documents':{q:'Welches Dokument ist älter?',low:true},'know-rail-world':FIRST,
 });
 const lists={};
 for(const s of sorting.questions){const g=GROUPS[s.group];if(!g)continue;for(const t of s.themes)((lists[t]??={})[s.group]??=new Map());for(const t of s.themes)for(const i of s.items)if(i.label.length<=30)lists[t][s.group].set(i.id,i);}
@@ -381,7 +384,7 @@ const roll=n=>crypto.randomInt(n);
 /* Klar genug auseinander? Bei Jahren und Koordinaten zählt der Abstand, sonst das Verhältnis. */
 const clear=(group,a,b)=>GROUPS[group].low?Math.abs(a-b)>=3:/itude|lat$/.test(group)?Math.abs(a-b)>=.8:Math.max(a,b)>=1.35*Math.min(a,b);
 function compare(theme){
-  const groups=Object.entries(lists[theme]||{});if(!groups.length)return null;
+  const groups=Object.entries(lists[theme]||{}).filter(([,items])=>items.size>=2);if(!groups.length)return null;
   for(let n=0;n<40;n++){
     const [group,map]=groups[roll(groups.length)],all=[...map.values()],a=all[roll(all.length)],b=all[roll(all.length)];if(a===b||!clear(group,a.value,b.value))continue;
     const {q,low}=GROUPS[group],first=low?a.value<b.value:a.value>b.value;return {q,yes:(first?a:b).label,no:(first?b:a).label};
