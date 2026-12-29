@@ -99,7 +99,7 @@ Bei Spielen mit einem einstellbaren Tipp zählt bei Zeitablauf die letzte gespei
 
 **Das ganze Duell** geht als Best of 3, 5, 7 oder 9 und endet, sobald die Führung nicht mehr einzuholen ist. Steht es am Ende gleich, entscheidet eine Schätzfrage im Stechen.
 
-**Tomaten** fliegen bei völlig absurden Antworten: Zahlen um mehr als das Zehnfache daneben, Jahre um ein Jahrhundert, Orte am anderen Ende der Karte. Die Grenzen stehen in `server.js` bei `isWild`. Höchstens einmal pro Duell, und auch dann nur bei etwa jeder vierten absurden Antwort, artet es aus: Entweder stürmt das Publikum das Pult und Joachim Jürgen räumt mit Panzer und Schwimmnudeln auf, oder jemand hält es nicht mehr aus und fliegt mit der Rakete durchs Dach. Der Platz bleibt leer und das Loch offen, bis das Duell vorbei ist (`studio/scandal.mjs`, Auswahl und Dauer in `server.js` bei `SCANDALS`).
+**Tomaten** fliegen bei völlig absurden Antworten: Zahlen um mehr als das Zehnfache daneben, Jahre um ein Jahrhundert, Orte am anderen Ende der Karte. Die Grenzen stehen in `server.js` bei `isWild`. Höchstens einmal pro Duell, und auch dann nur bei etwa jeder dritten absurden Antwort, artet es aus: Entweder stürmt das Publikum das Pult und Joachim Jürgen räumt mit Panzer und Schwimmnudeln auf, oder jemand hält es nicht mehr aus und fliegt mit der Rakete durchs Dach. Der Platz bleibt leer und das Loch offen, bis das Duell vorbei ist (`studio/scandal.mjs`, Auswahl und Dauer in `server.js` bei `SCANDALS`).
 
 **Fremde Währungen** zeigen den Kurs in Euro an. Die Kurse sind Stand Dezember 2026 und stehen in `public/js/units.mjs`, die Ansagen dazu in `lines.mjs`.
 

@@ -251,9 +251,9 @@ function isWild(type, q, { guess, error }) {
   if (q.unit === 'Jahr') return error >= 100;
   return guess > q.answer * 10 || guess < q.answer / 10;
 }
-/* Ganz selten platzt dem Publikum bei so einer Antwort der Kragen: ein Aufstand, oder einer flieht mit der Rakete.
-   Höchstens einmal pro Duell und nur bei jeder vierten hohlen Antwort. Beim nächsten Mal ist die andere Nummer dran. */
-const SCANDALS = { revolt: 21_500, rocket: 21_000 }, SCANDAL_ODDS = 4;
+/* Selten platzt dem Publikum bei so einer Antwort der Kragen: ein Aufstand, oder einer flieht mit der Rakete.
+   Höchstens einmal pro Duell und nur bei jeder dritten hohlen Antwort. Beim nächsten Mal ist die andere Nummer dran. */
+const SCANDALS = { revolt: 21_500, rocket: 21_000 }, SCANDAL_ODDS = 3;
 function scandal(room, wild) {
   if (room.scandal || !wild.length || crypto.randomInt(SCANDAL_ODDS)) return null;
   const kinds = Object.keys(SCANDALS).filter(k => k !== room.lastScandal), kind = kinds[crypto.randomInt(kinds.length)];

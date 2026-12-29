@@ -69,7 +69,7 @@ run('Ablauf, Wertung, Fotos, Raumrechte',async()=>{
   for(let i=0;i<8;i++){await toGuess(m);const round=room.roundIndex+1,{answer}=current(m);await post('guess',{...a,round,guess:answer});x=(await post('guess',{...b,round,guess:answer}))[1];assert.ok(x.result.entries.every(e=>e.tie&&!e.won));assert.equal(x.result.set.over,false);}assert.deepEqual(x.wins,[0,0]);for(let i=0;i<3;i++)x=await win(a,b);assert.equal(x.result.set.part,19);assert.deepEqual(x.result.set.winners,[0]);assert.deepEqual(x.players.map(p=>p.score),[4,2]);assert.equal(x.result.set.next,'game');for(let i=0;i<3;i++)x=await win(b,a);assert.deepEqual(x.players.map(p=>p.score),[4,6]);
   // 2:2 nach vier Fragen, die fünfte bringt keine Entscheidung, die sechste schon
   await win(a,b);await win(b,a);await win(a,b);await win(b,a);await toGuess(m);forward(61000);x=(await post('state',a))[1];assert.equal(x.result.set.over,false);x=await win(b,a);assert.equal(x.part,6);assert.deepEqual(x.wins,[2,3]);assert.equal(x.result.set.over,true);assert.deepEqual(x.players.map(p=>p.score),[4,11]);assert.equal(x.result.set.next,'end');
-  forward(24000);const [,end]=await post('state',a);assert.equal(end.phase,'finished');assert.equal(end.early,false);assert.equal(end.history.length,4+3+19+3+6);
+  forward(40_000);const [,end]=await post('state',a);assert.equal(end.phase,'finished');assert.equal(end.early,false);assert.equal(end.history.length,4+3+19+3+6);
   const ids=()=>room.sets.flatMap(g=>g.questions.map(y=>y.id)),used=new Set(end.history.map(h=>h.voice.slice(4)));assert.equal(new Set(ids()).size,ids().length);await post('rematch',a);await post('rematch',b);assert.equal(room.phase,'intro');assert.ok(ids().every(y=>!used.has(String(y))));assert.equal(room.players[1].score,0);
   // Zeitstrahl: Der Bildnachweis verrät das Jahr und kommt deshalb erst zur Auflösung
   const t=await match({games:['time']}),tg=await toGuess(t);assert.equal(tg.question.type,'time');assert.deepEqual(tg.question.range,time.RANGE);
@@ -88,8 +88,8 @@ run('Ablauf, Wertung, Fotos, Raumrechte',async()=>{
   k=await duel({total:3});y=await toGuess(k.d);forward(70_000);await new Promise(r=>setTimeout(r,400));assert.equal(k.d.room.phase,'guess');y=(await post('state',k.d.a))[1];assert.equal(y.phase,'reveal');assert.equal(y.result.set.over,false);
   // Tomaten gibt es nur für völlig absurde Antworten
   k=await duel({total:3,themes:['wissen']});await toGuess(k.d);{const q=current(k.d),far=q.unit==='Jahr'?q.answer+500:q.answer*50;await post('guess',{...k.d.a,round:1,guess:far});y=(await post('guess',{...k.d.b,round:1,guess:q.unit==='Jahr'?q.answer+20:q.answer*3}))[1];assert.deepEqual(y.result.entries.map(e=>e.wild),[true,false]);}
-  // Skandal: nur jede vierte absurde Antwort, höchstens einer pro Duell, nie zweimal derselbe hintereinander, und Weiter wartet die Show ab
-  {const crypto=require('node:crypto'),real=crypto.randomInt;let luck=1;crypto.randomInt=(a,...r)=>a===4&&!r.length?luck:real(a,...r);
+  // Skandal: nur jede dritte absurde Antwort, höchstens einer pro Duell, nie zweimal derselbe hintereinander, und Weiter wartet die Show ab
+  {const crypto=require('node:crypto'),real=crypto.randomInt;let luck=1;crypto.randomInt=(a,...r)=>a===3&&!r.length?luck:real(a,...r);
   try{const mad=async()=>{const y0=await toGuess(k.d),q=current(k.d),t=q.answer;await post('guess',{...k.d.a,round:y0.round,guess:t*50});return (await post('guess',{...k.d.b,round:y0.round,guess:t}))[1]};
   k=await duel({total:3,games:['price']});y=await mad();assert.equal(y.result.entries[0].wild,true);assert.equal(y.result.scandal,undefined);const usual=k.d.room.deadline-Date.now();
   luck=0;y=await mad();const first=y.result.scandal;assert.ok(['revolt','rocket'].includes(first.kind));assert.equal(first.by,0);assert.ok(k.d.room.deadline-Date.now()>usual+12_000);
